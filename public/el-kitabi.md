@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.1.0
+Sürüm 0.2.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -139,3 +139,85 @@ Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli ka
 [CDC · Acil durumda su güvenliği](https://www.cdc.gov/water-emergency/about/)
 
 [NPS · Açık alanda ateş güvenliği](https://www.nps.gov/glac/learn/nature/fire-safety.htm)
+
+## İlk Araçlar ve Ortak Ölçü
+
+Eldeki malzemeyle basit bir araç seç ve okunabilir, tekrar edilebilir bir ölçü kur.
+
+### İşe göre malzeme seç
+
+Bir araç için önce işi tarif et. İşaretleme çubuğunda düz kenar, bir bağda esneklik, bir kapta ise kullanım amacına uygun malzeme gerekir.
+
+**Gerekenler** Düz kâğıt şeritler veya incelenebilir kuru dallar, bir düz kenar ve kalem.
+
+1. Bağlama, işaretleme veya taşıma işinden birini seç ve parçaya uygulanacak kuvveti düşün.
+2. Numuneleri çatlak, eğrilik ve yüzey düzensizliği açısından karşılaştır.
+3. Aynı boyuttaki iki parçayı aynı hafif yük altında karşılaştır. Esneme ve biçim değişimini ayrı kaydet.
+4. Kullanım sınırını etikete yaz. Uygun aracı seçtiğinde karşılaştırma numunelerinden birini sakla.
+
+**Başarı kontrolü** Bir başkası aynı numuneyi seçip hangi özelliği ölçtüğünü açıklayabiliyor.
+
+**Sorun çıkarsa** Sonuç farklıysa parçaların boyutu, lif yönü ve yük koşullarını karşılaştır.
+
+**Durma koşulu** Kırık, zehirli veya tanınmayan malzemeyi gıda, yük taşıma ya da insan güvenliği için kullanma.
+
+**Tarihten bir not** Kenya’daki Lomekwi buluntuları yaklaşık 3,3 milyon yıl öncesine tarihlenir. Taş alet, gövdenin tek başına yapamadığı işi uygun biçimde seçilen malzemeye devreder.
+
+[Harmand ve diğerleri · Lomekwi 3](https://pubmed.ncbi.nlm.nih.gov/25993961/)
+
+### Herkesin kullanabileceği bir cetvel yap
+
+Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel bir referans eşit parçalara bölünebilir. Santimetre diye etiketlemek için güvenilir bir santimetre referansı gerekir.
+
+**Gerekenler** Düz şerit, kalem, kâğıt ve varsa güvenilir bir cetvel.
+
+1. Şeride bir sıfır çizgisi koy ve ölçümün hangi kenardan başlayacağını belirt.
+2. Düz bir kâğıt şeridi eşit parçalara katlayıp aralıkları referansa aktar.
+3. Aynı işaretleri ikinci şeride kopyala. Kopyaları sıfır çizgisinden başlayarak karşılaştır.
+4. İki kişi aynı nesneyi okuyup birimiyle yazsın. Referansı sakla ve kenar hasarını kontrol et.
+
+**Başarı kontrolü** Kopyalar sıfırdan hizalandığında çizgiler çakışıyor, iki kişi aynı sonucu birimiyle okuyabiliyor.
+
+**Sorun çıkarsa** Fark düzenli büyüyorsa aralıkları, sabit fark varsa sıfır konumunu kontrol et.
+
+**Durma koşulu** Yerel birimi doğrulanmış SI ölçümü gibi etiketleme.
+
+[NIST · Ölçüm izlenebilirliği](https://www.nist.gov/metrology/metrological-traceability)
+
+### Açıyı ve alanı ölç
+
+3, 4 ve 5 eşit birimlik kenarlara sahip üçgende 3 ve 4 arasındaki açı diktir. Dikdörtgen alanında uzunluk ve genişlik aynı birime çevrilir.
+
+**Gerekenler** Kâğıt şerit veya ip, işaretleyici ve çalışma cetveli.
+
+1. Aynı birimle 3, 4 ve 5 uzunlukları işaretle.
+2. Kısa iki uzunluğu uçlarından aç. Serbest uçları arasındaki mesafe 5 olunca köşeyi işaretle.
+3. Bu açıyı kâğıt üzerindeki köşelere aktar ve iki yönden karşılaştır.
+4. Kenarları aynı birime getirip dikdörtgen alanını hesapla. Sonucun birimini kare olarak yaz.
+
+**Başarı kontrolü** Çizilen köşe referansa uyuyor ve başka bir ölçen aynı alanı buluyor.
+
+**Sorun çıkarsa** Köşe açık kaldıysa ipi sarkıtmadan ve başlangıç işaretini atlamadan ölç.
+
+**Durma koşulu** Geometri deneyi taşıyıcı yapı güvenliğini doğrulamaz.
+
+**Tarihten bir not** Eski Mezopotamya ve Mısır’da yazılı hesaplar tarla, hacim ve paylaşım gibi sorunları çözmek için kullanılıyordu.
+
+[Metropolitan Museum · Ürün dağıtım tableti](https://www.metmuseum.org/art/collection/search/327384)
+
+### Aynı bağlantıya iki parça yap
+
+Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerekir. Mastar, parçanın uygunluğunu aynı sınırlarla kontrol etmeye yarar.
+
+**Gerekenler** Karton, cetvel, kalem, kullanıcıya uygun kesme aracı, bir örnek yuva.
+
+1. Yuvanın iç genişliğini aynı cetvelle iki noktadan ölç.
+2. İlk karton parçayı yuvaya uygun çiz. Ana ölçüyü ve hangi kenardan okunacağını yaz.
+3. Kenarları işaretlenen çizime göre hazırla. Parçayı zorlamadan yuvaya dene.
+4. Çizimi başka birine ver. O kişinin ürettiği parçayı aynı yuvada karşılaştır.
+
+**Başarı kontrolü** Her iki parça da aynı yuvaya zorlamadan giriyor ve hedeflenen sıkılıkta duruyor.
+
+**Sorun çıkarsa** Kopya uymuyorsa çizim birimini, sıfırı ve okuma yönünü kontrol et. Hizalamayı her ölçümde aynı taraftan yap.
+
+**Durma koşulu** Karton uyum testi gerçek makinede yük taşıma ve güvenliğin kanıtı değildir.
