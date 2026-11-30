@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.5.0
+Sürüm 0.6.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -494,3 +494,79 @@ Su alma, arıtma, depolama ve dağıtım ayrı işlevlerdir. Her bağlantı içi
 **Durma koşulu** İçme suyu şebekesini amatör model üzerinden tasarlama. Su kalitesi ve geri akış için yetkin inceleme gerekir.
 
 [DSÖ · Acil durumlarda su hizmeti](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
+
+## Elektrik ve Haberleşme
+
+Hareketin elektrikle ilişkisini ölç. Aynı güçle hangi işin ne kadar sürdüğünü hesapla.
+
+### Hareketi elektrik olarak ölç
+
+Jeneratör hareketten elektrik üretir. Motor elektrik enerjisiyle hareket üretir. Çıkışı değerlendirirken ölçüm koşullarını ve yükün bağlı olup olmadığını yaz.
+
+**Gerekenler** Üretici talimatlı el kranklı eğitim jeneratörü, uyumlu düşük gerilim yükü ve ölçüm ekranı.
+
+1. Eğitim kitinin gerilim sınırını ve uyumlu yükü kılavuzdan kontrol et.
+2. Aynı yükle veya kitin açık devre testinde krankı iki farklı güvenli hızda çevir.
+3. Hız, yük durumu ve ekrandaki ölçüyü kaydet. Gerilimi güçle karıştırma.
+4. Önceki koşula dönüp aynı gözlemin tekrar oluştuğunu dene.
+
+**Başarı kontrolü** İkinci kişi aynı düzenekte hız ve ölçüm değişimini tekrar gözlüyor.
+
+**Sorun çıkarsa** Değer çıkmıyorsa önce kılavuzdaki bağlantıyı ve kitin ölçüm modunu kontrol et.
+
+**Durma koşulu** Şebekeye, bina tesisatına, hasarlı pile veya bilinmeyen kabloya bağlama.
+
+**Tarihten bir not** Michael Faraday 1831’de elektromanyetik indüksiyon üzerine deneyler yaptı. Bu çalışma jeneratörlerin dayandığı fiziksel ilişkinin araştırılmasında önemli bir dönüm noktasıdır.
+
+[Royal Institution · Elektromanyetik indüksiyon halkası](https://www.rigb.org/explore-science/explore/collection/michael-faradays-ring-coil-apparatus)
+
+### Enerjiyi watt-saatle hesapla
+
+Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt ile saat çarpılarak watt-saat olarak bulunur. Kullanılabilir depolama ve kayıp ayrıca hesaba katılır.
+
+**Gerekenler** Etiketli eğitim yükü listesi, zaman tablosu ve hesap sayfası.
+
+1. Her aygıtın çalışırken çektiği gücü ve hedef süreyi yaz.
+2. Dakika verilmişse saate çevir. Her yük için gücü süreyle çarp.
+3. Toplamı kullanılabilir bütçeyle karşılaştır. Dönüştürme kaybı ve yedek süre için pay bırak.
+4. Kritik yükler için bir kesinti koşulu seç. İkinci kişi planı aynı sayı ve birimlerle kontrol etsin.
+
+**Başarı kontrolü** Her yükün watt-saat hesabı ve toplam koşulları yazılı. Farklı sürelerle plan yeniden hesaplanabiliyor.
+
+**Sorun çıkarsa** Toplam tutmuyorsa dakika/saat karışıklığını ve eşzamanlı çalışan aygıtları kontrol et.
+
+**Durma koşulu** Bu hesap tek başına batarya, sigorta veya şebeke tasarımını doğrulamaz.
+
+### Gönderilen mesajı geri okut
+
+İletişimde sembol, kanal ve geri doğrulama ayrı işlerdir. Sıra numarası ve alıcının geri okuması eksik bir kısmı bulmayı kolaylaştırır.
+
+**Gerekenler** İki kişi, üç sembollü ortak kâğıt kodu ve mesaj kartları.
+
+1. İki kopya ortak kod tablosu oluştur.
+2. Mesaj başına sıra numarası koy. Gönderen metni parça parça iletsin.
+3. Alıcı kritik alanı ve sıra numarasını geri okusun. Eksik bölümü seçip yeniden istesin.
+4. İlk denemede bir kısım eksik bırakılıp yanlışın fark edilip edilmediği sınansın.
+
+**Başarı kontrolü** Alıcı eksik mesajı ayırt eder ve yalnız eksik parçayı geri ister. Son kayıt eşleşir.
+
+**Sorun çıkarsa** Sıra numarası iki farklı mesaja verildiyse kod tablosunu ve mesaj kaydını eşleştir.
+
+**Durma koşulu** Hassas sağlık veya kimlik bilgisi için yetkili ve güvenli iletişim kanalı kullan.
+
+### Kesintide kritik yükü önceliklendir
+
+Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. Enerjinin miktarı yeterli görünse bile gerçek donanım uygun gerilim ve güvenli koruma ister.
+
+**Gerekenler** Sanal güç bütçesi, üç yük ve acil haberleşme planı.
+
+1. Her yük için zorunlu süre ve güç yaz.
+2. Kritik hizmetleri sırala ve toplam enerji hesabı yap.
+3. Bütçe düşükse ertelenebilen yükü ayır. Uygun hazır yedek yöntemini belirle.
+4. Kayıtla bir kesinti provası yap. Ekip arkadaşı önceliği ve alternatifi bulsun.
+
+**Başarı kontrolü** Kritik hizmetin bütçesi ve ikinci yol bir başkası tarafından tekrar hesaplanabiliyor.
+
+**Sorun çıkarsa** Gerçek süre beklenenden kısa çıkıyorsa aygıtın çalışma değişimlerini ve depolama kayıplarını incele.
+
+**Durma koşulu** Gerçek şebekeyi arıza sonrası yetkin ekip dışında yeniden enerjilendirme.
