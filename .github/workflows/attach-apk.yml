@@ -1,0 +1,30 @@
+name: Attach signed Android package
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Commit containing the verified APK in release-assets
+        required: true
+        type: string
+      release_tag:
+        description: Published release tag
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+      - name: Attach verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="release-assets/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
+          test -s "$file"
+          gh release upload "$RELEASE_TAG" "$file" --clobber

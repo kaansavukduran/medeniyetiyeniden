@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.3.0
+Sürüm 0.4.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -309,3 +309,85 @@ Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay i�
 [FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
 
 [DSÖ · Güvenli gıdanın beş anahtarı](https://www.who.int/publications/i/item/9789241594639)
+
+## Çark ve Makine Yapımı
+
+Mil, yatak ve dişliyle hareketi aktar. Sürtünmeyi teşhis et ve bir parçayı yeniden yap.
+
+### Kaldıracı dengele
+
+Kaldıraç bir destek noktasının etrafında döner. Kuvvetle destek arasındaki dik mesafe uzadıkça aynı kuvvetin döndürme etkisi artar.
+
+**Gerekenler** Cetvel, kalem şeklinde hafif destek, iki özdeş küçük silgi ve masa.
+
+1. Cetveli ortasından, yerinden kaçmayacak hafif bir destek üzerinde dengele.
+2. Bir küçük yükü desteğe iki birim uzaklığa koy.
+3. Eşit yükü diğer tarafta aynı mesafede dene. Sonra yalnızca mesafesini değiştir.
+4. Hangi ucun indiğini kaydet. Yük ve mesafe birlikte değişirse etkileri ayrı incele.
+
+**Başarı kontrolü** Aynı yükler eşit mesafede dengeye yaklaşıyor. Mesafesi daha büyük olan yükün tarafı ağır basıyor.
+
+**Sorun çıkarsa** Boş cetvel dengede değilse önce destek noktasını bul. Yükleri yerleştirmeden başlangıç durumunu kaydet.
+
+**Durma koşulu** Bu masa deneyi, ağır kaldırma düzeneği için taşıma kapasitesi vermez.
+
+### Mil ve yatakları aynı hizaya al
+
+Mil dönen parçayı taşır. Yatak milin dönmesine izin verir ve konumunu korur. İki delik aynı eksende olmazsa parça sıkışabilir.
+
+**Gerekenler** Karton taban, kâğıt destekler, iki kısa kâğıt boru, hafif küt uçlu çubuk, karton çark.
+
+1. Tabana bir eksen çiz. Eşit yüksekliği ortak cetvelle ölçerek iki desteğe aynı noktayı işaretle.
+2. Kâğıt boruları bu çizgiye ve aynı yüksekliğe göre sabitle. Çubuğu iki borudan geçir.
+3. Çarkın merkezini iki çap çizgisiyle bul. Küt uçlu mil çarka gevşek düşmeyecek biçimde otursun.
+4. Çarkı elle döndür. Bir desteği kontrollü biçimde yerinden oynatıp sürtünmeyi gözle, ardından hizayı geri getir.
+
+**Başarı kontrolü** Çark tüm tur boyunca gövdeye değmeden dönüyor. İkinci karton çark aynı mile oturuyor.
+
+**Sorun çıkarsa** Mil çarksız da sıkıysa önce yatakları hizala. Yalnız çark takılınca sürtüyorsa merkezi ve gövde açıklığını kontrol et.
+
+**Durma koşulu** Hızlı motor veya ağır yük bağlama. Açık hareketli parçalarda parmaklarını arada bırakma.
+
+**Tarihten bir not** Slovenya’daki Ljubljana Bataklıkları’nda yaklaşık 5.200 yıllık ahşap tekerlek ve dingil bulundu. Buluntu, tekerleğin birlikte çalışan parçalarını görmeyi sağlar.
+
+[Ljubljana Şehir Müzesi · Tekerlek ve dingil](https://mgml.si/en/city-museum/exhibitions/211/the-wheel-5200-years/)
+
+### Hızı dişli oranıyla değiştir
+
+Birbirine dıştan kavraşan iki dişli ters yönde döner. Aynı diş boyutuyla küçük giriş çarkı daha büyük çıkış çarkını daha yavaş döndürür.
+
+**Gerekenler** Eğitim seti veya ortak diş aralıklı karton dişliler, işaretleyici ve düşük sürtünmeli iki destek.
+
+1. 12 ve 24 dişli iki çark kullan. Bir dişi işaretle ve çarkların rahatça kavraştığını kontrol et.
+2. 12 dişliyi elle tam iki tur döndür. 24 dişlinin turunu ve yönünü ayrı yaz.
+3. Eksenleri oynatmadan deneyi tekrarla. Dişler atlıyorsa merkezler arasındaki aralığı kontrol et.
+4. Aynı görevi örnek bir makine hareketine bağla. Hız değişse de sürtünme ve yük sınırı ayrı ölçülür.
+
+**Başarı kontrolü** Küçük çark iki tur attığında büyük çark ters yönde bir tur tamamlıyor.
+
+**Sorun çıkarsa** Diş boyutu aynı olmadığı veya eksenler çok yakın olduğu için çark kilitlenebilir.
+
+**Durma koşulu** Eğitim çarkını güç kaynağına bağlama veya yük taşımada kullanma.
+
+![12 ve 24 dişli çark ile iki girişli VE kapısının karşılaştırması.](art/diagrams/levha-1.png)
+
+**Tarihten bir not** Antikythera düzeneği, astronomik çevrimleri bronz dişlilerle temsil ediyordu. Dişliler bir sayısal ilişkiyi somut harekete dönüştürür.
+
+[Freeth ve diğerleri · Antikythera](https://www.nature.com/articles/nature05357)
+
+### Arızayı tek değişkenle bul
+
+Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en son hafif yük. Parçanın görevini doğrulamadan tüm düzeni değiştirme.
+
+**Gerekenler** Elle çalıştırılan eğitim düzeneği, eski çizim, çalışma cetveli ve ikinci bir karton parça.
+
+1. Hareketi durdur. Arıza ortaya çıktığında hangi parça ve koşulun değiştiğini yaz.
+2. Dişli temasını ayırıp mili boşta döndür. Sorun sürüyorsa yatakları ve mili karşılaştır.
+3. Boşta rahat dönüyorsa dişli temasını kur ve elle sayım yap.
+4. Yeni parçayı aynı ölçüyle üret. Değişiklikten önce ve sonra aynı deneyi tekrarla.
+
+**Başarı kontrolü** Sorunu tek bir ayırt edilebilir koşula bağlayabiliyorsun. Yedek parça ile aynı düzenek yeniden çalışıyor.
+
+**Sorun çıkarsa** İki değişikliği birlikte yaptıysan son güvenilir ayara dön ve tek tek dene.
+
+**Durma koşulu** Gerçek makine tam durmadan ve enerjisi güvenli biçimde ayrılmadan bakım yapılmaz.
