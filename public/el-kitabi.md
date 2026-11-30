@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.4.0
+Sürüm 0.5.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -391,3 +391,106 @@ Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en
 **Sorun çıkarsa** İki değişikliği birlikte yaptıysan son güvenilir ayara dön ve tek tek dene.
 
 **Durma koşulu** Gerçek makine tam durmadan ve enerjisi güvenli biçimde ayrılmadan bakım yapılmaz.
+
+## Atölye, Su Gücü ve Altyapı
+
+Bir parçayı tekrar üret. Akış ve yükseklik farkını ölç. Suyu güvenilir bir hizmete bağla.
+
+### Aynı yerde ikinci delik aç
+
+Bir delme kılavuzu iş parçasına her defasında aynı konumdan yaklaşmaya yardım eder. Ana referans iki kenar ve ilk yüzeydir.
+
+**Gerekenler** İki karton numune, çalışma cetveli, kalem, hafif kılavuz parça ve güvenli delgeç.
+
+1. İş parçasının hangi iki kenardan ölçüleceğini çiz.
+2. Şablonda aynı kenarları işaretle. İlk deliğin konumunu iki kenardan ölçerek yerleştir.
+3. Şablonu iki karton üzerine sırayla hizala. Delgeçle yalnız eğitim kartonunu işle.
+4. Üst üste koy ve delik hizasını küt uçlu hafif bir çubukla kontrol et.
+
+**Başarı kontrolü** Her iki karton kılavuza aynı yönde oturuyor ve delikler zorlamadan hizalanıyor.
+
+**Sorun çıkarsa** Kopyalar dönüşümlü olarak ters kayıyorsa birinci yüzü ve hangi köşeden ölçüldüğünü işaretle.
+
+**Durma koşulu** Motorlu delme veya metal işleme için eğitim, doğru sıkma ve koruma gerekir.
+
+[OpenWA · Atölyede iş planlama](https://openwa.pressbooks.pub/intromachining1/part/chapter-6/)
+
+### İlk takım tezgâhının görevlerini ayır
+
+Tornada iş parçası döner, bir takım ise referansa göre kontrollü hareket eder. Bir ilk tezgâh düz kılavuz, hizalı destek, güvenli tutma ve ilerleme kontrolü ister. Daha iyi mil daha iyi yatağı, daha iyi yatak sonraki tezgâhı mümkün kılar.
+
+**Gerekenler** Kâğıt kesit, iki karton destek, hafif küt uçlu çubuk, ortak cetvel. Kuru eğitim modeli.
+
+1. Kesitte yatakları, dönen iş parçasını, iş parçasını tutan noktayı ve takımın ilerleme çizgisini göster.
+2. Destek konumlarını aynı taban referansına göre işaretle. Hareketi yalnız elle döndürülen karton modelde göster.
+3. İşlenen milin benzetim ölçüsünü iki uçta karşılaştır. Çizgideki ve mildeki hatayı ayrı yaz.
+4. Bir sonraki tezgâh sürümünde hangi parçanın daha hassas olması gerektiğini ve nasıl doğrulanacağını tarif et.
+
+**Başarı kontrolü** Başka bir kişi çizimden iş parçası hareketini, takım hareketini ve kontrol noktasını ayırt edebiliyor.
+
+**Sorun çıkarsa** Ölçü uçtan uca değişirse kılavuzun ve dönme ekseninin paralelliğini ayrı incele.
+
+**Durma koşulu** Gerçek döner tezgâhta eğitim, siper, tutma düzeni ve yetkin denetim gerekir. Karton modele elektrik motoru bağlama.
+
+[OpenWA · Torna ve iş bağlama](https://openwa.pressbooks.pub/intromachining1/part/chapter-10/)
+
+### Debiyi ve düşüyü ayır
+
+Debi birim zamanda geçen hacimdir. Düşü, suyun kaynak ve çıkış arasındaki kullanılabilir yükseklik farkıdır. Su gücünü değerlendirirken ikisi de gerekir.
+
+**Gerekenler** Eğitim düzeneğinde su, dereceli kova, saat ve düşüyü temsilen yükseklik cetveli.
+
+1. Suyu güvenli kapalı eğitim düzeneğine ver. Kovaya giren hacmi ve geçen süreyi kaydet.
+2. Hacmi zamana böl ve birimi yaz. Ölçümü üç kez aynı noktadan yap.
+3. Kaynak ile çıkışın dikey yükseklik farkını model üzerinde ölç.
+4. Akış ve düşüyü iki ayrı sütuna yaz. Mevsimsel değişim ve kayıplar için doğrulama ihtiyacını ekle.
+
+**Başarı kontrolü** Başka bir kişi hacim ile zamanı doğru birimle karşılaştırıp aynı debiyi hesaplayabiliyor.
+
+**Sorun çıkarsa** Kova erken doluyorsa ölçüm aralığını küçültüp süreyi kaydet. Her denemede aynı koşulu kullan.
+
+**Durma koşulu** Taşkın, kayma ve derin su riski olan sahada suya girerek ölçüm yapma. Akarsu müdahalesi uzman ve yetkili değerlendirmesi gerektirir.
+
+[ABD Enerji Bakanlığı · Su gücü nasıl çalışır?](https://www.energy.gov/cmei/water/how-hydropower-works)
+
+### Önce doğrudan mekanik işi sına
+
+Bir su çarkı akışın enerjisini dönmeye aktarır. İş dönme gerektiriyorsa mil üzerinden doğrudan aktarım değerlendirilebilir. Bir jeneratör, kablo ve motor eklemek ancak yükün buna ihtiyacı varsa anlamlıdır.
+
+**Gerekenler** Masa üstü su çarkı modeli, hafif mil, toplama kabı ve tur işareti.
+
+1. Modelin eksenini ve güvenli toplama kabını yerleştir.
+2. Aynı miktarda suyla boşta bir sürede kaç tur attığını say.
+3. Hafif bir eğitim yükü bağla. Aynı su ve süreyle ölçümü tekrarla.
+4. Duruşa, aktarımın kaymasına ve su kaybına bak. Yeniden başlatma ve bakım noktasını çiz.
+
+**Başarı kontrolü** Model aynı yük altında iki benzer denemede ölçülebilir dönüş sağlıyor.
+
+**Sorun çıkarsa** Boşta dönüp yükte duruyorsa sürtünme, aktarım kayması ve giriş enerjisini sırayla kontrol et.
+
+**Durma koşulu** Modeli gerçek dere, yüksek debi veya elektrikli ortamda çalıştırma.
+
+![Isı kaynağı, silindir ve piston, mekanik çıkış ve ayrı yoğuşturucunun işlevleri.](art/diagrams/levha-3.png)
+
+**Tarihten bir not** Buhar makineleri de mekanik hareket üretmek için ısıyı kullanır. Watt’ın ayrı yoğuşturucusu, silindirin tekrar tekrar soğutulmasıyla oluşan kaybı azaltmayı amaçlıyordu.
+
+[Science Museum Group · Watt’ın yoğuşturucusu](https://collection.sciencemuseumgroup.org.uk/objects/co50928)
+
+### Su hizmetinin bakım yolunu çiz
+
+Su alma, arıtma, depolama ve dağıtım ayrı işlevlerdir. Her bağlantı için giriş, çıkış, kontrol ve arıza durumunda işlem belirlenir.
+
+**Gerekenler** Su hattını temsil eden kâğıt şema, işaretleyici ve bakım kartı.
+
+1. Kaynak, işlem, depo ve dağıtımı akış yönüyle çiz. Atık akışını ayrı göster.
+2. Hangi bağlantının hangi bölgeyi etkilediğini etiketle. İlgili bakım sorumlusunu yaz.
+3. Bir tıkanma varsay ve güvenli kapanma ile alternatif besleme yolunu şemada göster.
+4. Ekip arkadaşından kaydı kullanarak etkilenen bölgeyi ve sonraki kontrolü bulmasını iste.
+
+**Başarı kontrolü** İkinci kişi kesinti noktasını ve güvenli geri dönüş için gerekli kontrolü biliyor.
+
+**Sorun çıkarsa** Aynı hat iki etiketle anılıyorsa tek kimlik ver, çizimi ve sahadaki etiketleri karşılaştır.
+
+**Durma koşulu** İçme suyu şebekesini amatör model üzerinden tasarlama. Su kalitesi ve geri akış için yetkin inceleme gerekir.
+
+[DSÖ · Acil durumlarda su hizmeti](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
