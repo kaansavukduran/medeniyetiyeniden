@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.6.0
+Sürüm 0.7.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -570,3 +570,93 @@ Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. En
 **Sorun çıkarsa** Gerçek süre beklenenden kısa çıkıyorsa aygıtın çalışma değişimlerini ve depolama kayıplarını incele.
 
 **Durma koşulu** Gerçek şebekeyi arıza sonrası yetkin ekip dışında yeniden enerjilendirme.
+
+## Bilim, Optik, Sağlık ve Endüstri
+
+Tek değişkenle deney kur. Işığı odakla, ölç ve hizmetin güvenilir bakımını planla.
+
+### Tek değişkenle bir fikri sına
+
+Bir hipotez sınanabilir bir açıklamadır. Tek değişkeni değiştir, başlangıç ve ölçüm koşullarını kaydet, deneyi tekrar et.
+
+**Gerekenler** İki eşit kap, oda sıcaklığına yakın su, zamanlayıcı ve güvenli termometre.
+
+1. Başlangıç sıcaklığı, su miktarı ve aynı ölçüm zamanlarını belirle.
+2. Kaplardan birine çıkarılabilir bir yalıtım katmanı koy. Diğer koşulları eşitle.
+3. Her iki kabı aynı aralıkta ölç. Gözlem ve açıklamayı ayrı kaydet.
+4. Düzeni yeniden kur ve sonucu tekrarla. Sistematik fark varsa aletin referansını kontrol et.
+
+**Başarı kontrolü** İkinci kişi kayıttan tek değişkeni söyleyip aynı ölçümü tekrarlayabiliyor.
+
+**Sorun çıkarsa** Kapların başlangıç sıcaklığı farklıysa deney baştan karşılaştırılabilir olmayabilir.
+
+**Durma koşulu** Kaynar veya tehlikeli madde kullanma. Ölçüm aracının güvenli aralığına uy.
+
+[NIST · Ölçüm izlenebilirliği](https://www.nist.gov/metrology/metrological-traceability)
+
+### Mercekle görüntüyü ekrana düşür
+
+Dışbükey mercek, yeterince uzaktaki aydınlık nesnenin ters gerçek görüntüsünü bir ekrana düşürebilir. Uzak nesnede en keskin görüntünün ekrana uzaklığı, merceğin odak uzaklığına yaklaşır.
+
+**Gerekenler** Hazır dışbükey eğitim merceği, sabit tutucu, beyaz kâğıt, cetvel ve oda içindeki aydınlatılmış hedef.
+
+1. Aydınlık bir oda hedefi seç. Hedef, mercek ve kâğıdı yaklaşık aynı düz çizgide tut.
+2. Merceği sabitle. Kâğıdı ileri geri kaydır ve kenarların en net olduğu yeri bul.
+3. Mercek ile kâğıt arasındaki mesafeyi kaydet. Ölçümü iki kez tekrarla.
+4. Başka bir hazır mercekle dene. Görüntü konumu ve netliği farkını ayrı kaydet.
+
+**Başarı kontrolü** Kâğıt üzerinde tekrar bulunabilen net bir görüntü var. Mercek ile ekran mesafesi birimiyle kaydedilmiş.
+
+**Sorun çıkarsa** Hiç görüntü çıkmıyorsa dışbükey merceği, ışığın yönünü ve hedefin yeterince uzakta olup olmadığını kontrol et.
+
+**Durma koşulu** Güneş’e mercek, teleskop veya deney düzeneğiyle bakma. Işığı eline veya yanıcı yüzeye odaklama.
+
+![Prizma ışığı saptırır, mercek odaklar, optik lif ışığı kılavuzlar.](art/diagrams/levha-2.png)
+
+**Tarihten bir not** 1608’de Hollandalı usta Hans Lipperhey erken bir teleskop geliştirdi. Sonraki Galile tipi teleskoplarda dışbükey objektif ve içbükey göz merceği birlikte çalışıyordu.
+
+[Museo Galileo · Teleskop](https://catalogue.museogalileo.it/multimedia/TelescopeBis.html)
+
+[OpenStax · Mercekle görüntü oluşumu](https://openstax.org/books/college-physics-2e/pages/25-6-image-formation-by-lenses)
+
+[NASA · Güneş gözlem güvenliği](https://science.nasa.gov/eclipses/safety/)
+
+### Biçim ile optik kaliteyi ayır
+
+Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölçüm ayrı aşamalardır. Bir görüntü çıkması, yüzeyin bütün alanlarda aynı kalitede olduğu anlamına gelmez.
+
+**Gerekenler** İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Üretim adımları için kâğıt kesit.
+
+1. Kesitte ön yüzeyi, arka yüzeyi ve ortak optik ekseni göster.
+2. Üretim akışında malzeme seçimi, biçimlendirme, yüzey bitirme ve ölçümü sırala.
+3. Hazır örnekleri aynı hedefte ölç. Merkezde ve kenarda netliği ayrı kaydet.
+4. İkinci kişi aynı düzeneği kurup benzer görüntü farkını açıklasın.
+
+**Başarı kontrolü** Okur yüzey biçimi ve görüntü kontrolünü ayrı açıklayabiliyor. İki örnekte netlik karşılaştırması yeniden yapılabiliyor.
+
+**Sorun çıkarsa** Örnekler farklı mesafelerde ölçülmüşse her mercek için en iyi odağı bulup yeniden karşılaştır.
+
+**Durma koşulu** Evde cam taşlama yapma. Profesyonel işlem toz kontrolü, eğitim ve koruyucu donanım ister.
+
+[OpenStax · Mercekle görüntü oluşumu](https://openstax.org/books/college-physics-2e/pages/25-6-image-formation-by-lenses)
+
+### Bir hizmetin koşullarını kaydet
+
+Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır. Sağlık ve gıda gibi hizmetlerde gerçek koşulun ölçülmesi, kaydedilmesi ve gerektiğinde uzman tarafından değerlendirilmesi gerekir.
+
+**Gerekenler** Öğretim senaryosu, saat, sıcaklık kaydı ve yetkili ürün rehberi.
+
+1. Ürün için gerekli koşulu yetkili rehberden bul.
+2. Ölçüm noktasını ve kayıt sıklığını yaz. Kayıt kesintisini fark edecek kişiyi belirle.
+3. Kesinti halinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.
+4. Bir ikinci kişiyle kayıt devrini sına. Gıda, sağlık malzemesi ve ölçüm ekipmanı ayrı işaretlensin.
+
+**Başarı kontrolü** Kayıt, koşulun ne zaman değiştiğini ve hangi ürünün değerlendirilmesi gerektiğini gösteriyor.
+
+**Sorun çıkarsa** Ölçüm yoksa ürünün güvenli olduğunu görünüşe dayanarak varsayma.
+
+**Durma koşulu** Tıbbi ve gıda ürünleri için ürüne özel geçerli saklama talimatlarını kullan.
+
+[DSÖ · Acil durum çevre sağlığı](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
+
+[CDC · Afet sonrası gıda güvenliği](https://www.cdc.gov/food-safety/foods/keep-food-safe-after-emergency.html)
