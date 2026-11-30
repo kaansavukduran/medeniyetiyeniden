@@ -1,0 +1,253 @@
+import './style.css'
+import { chapters, plannedChapters, type Chapter, type Page } from './content'
+import { drawScene, sceneNames } from './scene'
+import { decodeProgress, readAnswer, storageKey } from './state'
+
+declare const __BOOK_VERSION__: string
+
+const app = document.querySelector<HTMLDivElement>('#app')!
+const loading = document.querySelector<HTMLDivElement>('#loading')!
+const loadProgress = document.querySelector<HTMLProgressElement>('#load-progress')!
+const loadStatus = document.querySelector<HTMLParagraphElement>('#load-status')!
+const loadRetry = document.querySelector<HTMLButtonElement>('#load-retry')!
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const sprite = new Image()
+const releases = 'https://github.com/kaansavukduran/medeniyetiyeniden/releases'
+const entries = chapters.flatMap(chapter => chapter.pages.map(page => ({ chapter, page, key: chapter.id + '/' + page.id })))
+
+let stored: string | null = null
+try { stored = localStorage.getItem(storageKey) } catch { /* private storage can be disabled */ }
+let progress = decodeProgress(stored)
+let activeIndex = 0
+let frameRequest = 0
+let focusOnRoute = false
+let previousIndex = 0
+let booting = false
+
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(progress)) } catch { /* reading remains available */ }
+}
+
+const escape = (value: string) => value.replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]!))
+const href = (index: number) => '#/' + entries[index].key
+const arrow = (backward = false) => backward ? '←' : '→'
+const itemCount = (chapter: Chapter) => chapter.pages.filter(page => progress.solved.includes(chapter.id + '/' + page.id)).length
+
+function navigation(current: Chapter, page: Page) {
+  return plannedChapters.map((name, index) => {
+    const chapter = chapters[index]
+    const number = String(index + 1).padStart(2, '0')
+    if (!chapter) return '<li class="planned"><span class="chapter-number">' + number + '</span><span>' + escape(name) + '</span><span class="pending" aria-label="Hazırlanıyor">·</span></li>'
+    const target = entries.findIndex(entry => entry.chapter === chapter)
+    const complete = itemCount(chapter) === chapter.pages.length
+    const pages = chapter === current ? '<ol class="page-list">' + chapter.pages.map(candidate => {
+      const entry = entries.findIndex(value => value.page === candidate)
+      const solved = progress.solved.includes(entries[entry].key)
+      return '<li><a href="' + href(entry) + '"' + (candidate === page ? ' aria-current="page"' : '') + '><span class="page-dot' + (solved ? ' solved' : '') + '" aria-hidden="true"></span><span>' + escape(candidate.title) + '</span></a></li>'
+    }).join('') + '</ol>' : ''
+    return '<li class="chapter-group' + (chapter === current ? ' current' : '') + '"><a class="chapter-link" href="' + href(target) + '"><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span>' + (complete ? '<span class="check-mark" aria-label="Tamamlandı">✓</span>' : '') + '</a>' + pages + '</li>'
+  }).join('')
+}
+
+function challengeMarkup(page: Page) {
+  const challenge = page.challenge
+  const prompt = '<legend>' + escape(challenge.prompt) + '</legend>'
+  if (challenge.kind === 'choice') {
+    return '<fieldset>' + prompt + '<div class="choices">' + challenge.options.map((option, index) =>
+      '<button class="choice" type="button" data-choice="' + index + '"><span class="choice-key" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span>' + escape(option.text) + '</button>'
+    ).join('') + '</div></fieldset>'
+  }
+  if (challenge.kind === 'order') {
+    const order = challenge.items.map((_, index) => index).sort((a, b) => a % 2 - b % 2 || b - a)
+    return '<fieldset>' + prompt + '<ol class="picked" id="picked" aria-label="Seçilen sıra"></ol><div class="choices">' + order.map(index =>
+      '<button class="choice" type="button" data-order="' + index + '">' + escape(challenge.items[index]) + '</button>'
+    ).join('') + '</div><div class="form-actions"><button class="secondary" id="clear-order" type="button">Sırayı temizle</button><button class="primary" id="check-order" type="button" disabled>Sırayı kontrol et</button></div></fieldset>'
+  }
+  return '<form id="number-form"><fieldset>' + prompt + '<div class="number-row"><label for="answer">Yanıt' + (challenge.unit ? ' (' + escape(challenge.unit) + ')' : '') + '</label><input id="answer" name="answer" inputmode="decimal" required autocomplete="off"><button class="primary" type="submit">Kontrol et</button></div></fieldset></form>'
+}
+
+function sourceMarkup(page: Page) {
+  const link = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
+  const links = page.sources?.length ? '<ul class="source-list">' + page.sources.map(source => '<li>' + link(source) + '</li>').join('') + '</ul>' : ''
+  const history = page.history ? '<details class="history"><summary>Tarihten bir not</summary><p>' + escape(page.history.text) + '</p><p class="source-list">' + link(page.history.source) + '</p></details>' : ''
+  return history + links
+}
+
+function drawReaction(canvas: HTMLCanvasElement, page: Page, success: boolean) {
+  cancelAnimationFrame(frameRequest)
+  const wet = page.id === 'ilk-gece'
+  const result = success ? 'success' : 'retry'
+  if (!success || motion.matches) {
+    drawScene(canvas, page.theme, sprite, result, 0, wet)
+    return
+  }
+  const start = performance.now()
+  const animate = (time: number) => {
+    if (!canvas.isConnected) return
+    const elapsed = time - start
+    drawScene(canvas, page.theme, sprite, result, elapsed < 740 ? Math.floor(elapsed / 250) : 2, wet)
+    if (elapsed < 740) frameRequest = requestAnimationFrame(animate)
+  }
+  frameRequest = requestAnimationFrame(animate)
+}
+
+function render(index: number, setFocus: boolean, direction = 0) {
+  cancelAnimationFrame(frameRequest)
+  const { chapter, page, key } = entries[index]
+  const inChapter = chapter.pages.indexOf(page) + 1
+  const chapterIndex = chapters.indexOf(chapter)
+  const prior = index > 0 ? '<a class="pager-link" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : '<span></span>'
+  const next = index + 1 < entries.length ? '<a class="primary next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
+  app.innerHTML =
+    '<a class="skip" href="#main-content">İçeriğe geç</a>' +
+    '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
+    '<div class="shell"><aside class="sidebar" aria-label="İçindekiler"><div class="book-brand">Medeniyeti <br>Yeniden İnşa <br>Etme El Kitabı</div><details id="toc" class="toc" open><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></aside>' +
+    '<main id="main-content" tabindex="-1"' + (direction ? ' class="turn ' + (direction > 0 ? 'forward' : 'backward') + '"' : '') + '><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
+    '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
+    '<figure class="scene"><canvas id="scene" width="360" height="220" aria-hidden="true"></canvas><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
+    '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
+    '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
+    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl></div></details>' + sourceMarkup(page) + '</section>' +
+    (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
+    '<nav class="pager" aria-label="Sayfa çevir">' + prior + next + '</nav></main></div>'
+  document.title = page.title + ' · Medeniyeti Yeniden İnşa'
+  if (matchMedia('(max-width: 720px)').matches) app.querySelector<HTMLDetailsElement>('#toc')!.open = false
+  const canvas = app.querySelector<HTMLCanvasElement>('#scene')!
+  drawScene(canvas, page.theme, sprite, 'idle', 0, page.id === 'ilk-gece')
+  const feedback = app.querySelector<HTMLParagraphElement>('#feedback')!
+  const retry = app.querySelector<HTMLButtonElement>('#retry')!
+  let solved = false
+
+  const respond = (correct: boolean, message: string) => {
+    feedback.textContent = (correct ? '✓ ' : '') + message
+    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect')
+    drawReaction(canvas, page, correct)
+    if (!correct) return
+    solved = true
+    retry.hidden = false
+    for (const item of app.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.activity button:not(#retry), .activity input')) item.disabled = true
+    if (app.contains(document.activeElement) && document.activeElement?.closest('.activity')) {
+      feedback.tabIndex = -1
+      feedback.focus({ preventScroll: true })
+    }
+    if (progress.solved.includes(key)) return
+    progress.solved.push(key)
+    save()
+    app.querySelector('.chapters')!.innerHTML = navigation(chapter, page)
+    const meter = app.querySelector('#chapter-progress')
+    if (meter) meter.textContent = itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı'
+  }
+
+  const challenge = page.challenge
+  if (challenge.kind === 'choice') {
+    app.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(button => button.addEventListener('click', () => {
+      if (solved) return
+      const option = challenge.options[Number(button.dataset.choice)]
+      app.querySelector('[data-selected]')?.removeAttribute('data-selected')
+      button.dataset.selected = option.correct ? 'correct' : 'incorrect'
+      respond(option.correct, option.feedback)
+    }))
+  } else if (challenge.kind === 'order') {
+    const picked = app.querySelector<HTMLOListElement>('#picked')!
+    const check = app.querySelector<HTMLButtonElement>('#check-order')!
+    const options = Array.from(app.querySelectorAll<HTMLButtonElement>('[data-order]'))
+    const selected: number[] = []
+    options.forEach(button => button.addEventListener('click', () => {
+      const value = Number(button.dataset.order)
+      selected.push(value)
+      const item = document.createElement('li')
+      item.textContent = challenge.items[value]
+      picked.append(item)
+      button.disabled = true
+      check.disabled = selected.length !== challenge.items.length
+      ;(options.find(candidate => !candidate.disabled) ?? check).focus({ preventScroll: true })
+    }))
+    app.querySelector('#clear-order')!.addEventListener('click', () => {
+      selected.length = 0
+      picked.replaceChildren()
+      options.forEach(button => button.disabled = false)
+      check.disabled = true
+      feedback.textContent = ''
+      options[0].focus({ preventScroll: true })
+    })
+    check.addEventListener('click', () => {
+      const correct = selected.length === challenge.items.length && selected.every((value, index) => value === index)
+      respond(correct, correct ? challenge.feedback : challenge.hint + ' Sırayı temizleyip tekrar deneyebilirsin.')
+    })
+  } else {
+    app.querySelector('#number-form')!.addEventListener('submit', event => {
+      event.preventDefault()
+      const input = app.querySelector<HTMLInputElement>('#answer')!
+      const value = readAnswer(input.value)
+      const correct = value !== null && Math.abs(value - challenge.answer) < 0.00001
+      respond(correct, correct ? challenge.feedback : value === null ? 'Bir sayı gir. Ondalıklar için virgül kullanabilirsin.' : challenge.hint)
+    })
+  }
+
+  retry.addEventListener('click', () => {
+    render(index, false)
+    app.querySelector<HTMLElement>('.activity button, .activity input')?.focus()
+  })
+  if (setFocus) {
+    window.scrollTo(0, 0)
+    app.querySelector('h1')!.focus({ preventScroll: true })
+  }
+}
+
+function route(focus = false) {
+  const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
+  const index = entries.findIndex(entry => entry.key === address)
+  activeIndex = index < 0 ? 0 : index
+  if (location.hash !== href(activeIndex)) history.replaceState(null, '', href(activeIndex))
+  progress.lastPage = entries[activeIndex].key
+  save()
+  render(activeIndex, focus, activeIndex - previousIndex)
+  previousIndex = activeIndex
+}
+
+async function start() {
+  if (booting) return
+  booting = true
+  loadRetry.hidden = true
+  loadProgress.hidden = false
+  loadStatus.textContent = 'Kitap hazırlanıyor…'
+  try {
+    sprite.src = import.meta.env.BASE_URL + 'art/aion.png'
+    await sprite.decode()
+    if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
+    route(false)
+    loading.hidden = true
+    app.hidden = false
+  } catch {
+    loadProgress.hidden = true
+    loadStatus.textContent = 'Kitap açılırken bir sorun oluştu.'
+    loadRetry.hidden = false
+  } finally {
+    booting = false
+  }
+}
+
+app.addEventListener('click', event => {
+  const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a')
+  if (anchor?.classList.contains('skip')) {
+    event.preventDefault()
+    app.querySelector<HTMLElement>('#main-content')!.focus()
+  } else if (anchor?.getAttribute('href')?.startsWith('#/')) {
+    focusOnRoute = true
+    if (anchor.hash === location.hash) {
+      event.preventDefault()
+      route(true)
+      focusOnRoute = false
+    }
+  }
+})
+window.addEventListener('hashchange', () => {
+  if (app.hidden) return
+  route(focusOnRoute)
+  focusOnRoute = false
+})
+document.querySelector('#build-version')!.textContent = 'v' + __BOOK_VERSION__
+loadRetry.addEventListener('click', () => void start())
+void start()
