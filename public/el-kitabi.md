@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.2.0
+Sürüm 0.3.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -221,3 +221,91 @@ Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerek
 **Sorun çıkarsa** Kopya uymuyorsa çizim birimini, sıfırı ve okuma yönünü kontrol et. Hizalamayı her ölçümde aynı taraftan yap.
 
 **Durma koşulu** Karton uyum testi gerçek makinede yük taşıma ve güvenliğin kanıtı değildir.
+
+## Gıda Üretimi ve Depolama
+
+Tarladan depoya gıda üretimini ölç, izlenebilir partiler oluştur ve tohumluğu ayır.
+
+### İlk tarlayı küçük tut
+
+Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlendir. Güvenilir aynı tohum partisinde bir koşulu değiştirirsen farkın nedenini araştırabilirsin.
+
+**Gerekenler** İki küçük güvenilir yetiştirme yatağı, bilinen tohum, su ve etiket.
+
+1. Yatağın önceki kullanımını ve toprağın güvenliğini kontrol et. Şüpheli toprağı gıda üretimine alma.
+2. İki yatağı işaretle. Aynı tohum partisinden eşit sayıda ek ve başlangıç tarihini yaz.
+3. Bir güvenli koşulu değiştir. Örneğin uygun örtü altında ve örtüsüz iki deneme yap.
+4. Aynı tarihlerde filiz sayısı ve sulamayı yaz. Koşulları karşılaştır, küçük denemeden kesin tarla verimi çıkarma.
+
+**Başarı kontrolü** İkinci kişi neyin değiştiğini ve neyin sabit tutulduğunu kayıttan okuyabiliyor.
+
+**Sorun çıkarsa** Her iki yatakta çıkış yoksa tohum yaşı, toprak ve su koşullarını ayrı kontrol et.
+
+**Durma koşulu** Kirlenme kuşkusunda toprağı yetkin değerlendirme olmadan gıda üretiminde kullanma.
+
+**Tarihten bir not** Avustralya’daki Gunditjmara topluluğunun Budj Bim su sistemi, su yollarını düzenleyerek su ürünleri üretimini destekledi. Üretim biçimi coğrafyaya bağlıdır.
+
+[UNESCO · Budj Bim](https://whc.unesco.org/en/list/1577/)
+
+### Çıkış oranını hesapla
+
+Çıkış oranı gözlenen filiz sayısı ÷ ekilen tohum sayısı × 100. Tarih, tür ve parti bilgisiyle anlam kazanır.
+
+**Gerekenler** Etiketli yatak, aynı sayım günü ve saha defteri.
+
+1. Ekim gününde toplam tohumu yaz.
+2. Türün koşullarına uygun bir gözlem günü seç ve görülen filizleri aynı yöntemle say.
+3. Filiz sayısını toplam tohum sayısına böl. Yüzde için 100 ile çarp.
+4. Sonucu koşullarıyla kaydet. Bir sonraki partiyi aynı yöntemle değerlendir.
+
+**Başarı kontrolü** İkinci kişi aynı sayıları kullanarak aynı yüzdeyi elde ediyor.
+
+**Sorun çıkarsa** Beklenenden düşükse sayım günü, nem ve partinin güvenilirliğini kontrol et.
+
+**Durma koşulu** Küf ve tanımlanamayan bitkileri yemeyi deneme.
+
+[FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
+
+### Hasadı partilere ayır
+
+Bir parti aynı işlemi görmüş, kaynağı belli bir grup üründür. Gıda, tohumluk ve şüpheli ürünler ayrı izlenir.
+
+**Gerekenler** Gıda kullanımına uygun kap, etiket, tartı ve izlenen güvenli saklama rehberi.
+
+1. Kaynak, tür, tarih ve kullanım amacını partiye yaz.
+2. Ürünü ilgili gıda rehberine göre işle ve uygun kapta sakla. Tohumları türüne uygun koşulda ayrı depola.
+3. İşlem öncesi ve sonrası kütleyi, saklama koşulunu ve kontrol tarihini kaydet.
+4. Küf, ıslanma veya kayıp etiket varsa partiyi ayır. Belirsiz partiyi iyi ürünle karıştırma.
+
+**Başarı kontrolü** Depo sorumlusu gıda ve tohumluğu etiketten ayırır ve bir sonraki kontrolü bulur.
+
+**Sorun çıkarsa** Farklı torbalardaki kayıtlar uyuşmuyorsa ayrı tutup kaynağı doğrula.
+
+**Durma koşulu** Küflenmiş partiyi öğüterek veya pişirerek güvenli sayma. Çiğ un ve hamur tüketme.
+
+[DSÖ · Güvenli gıdanın beş anahtarı](https://www.who.int/publications/i/item/9789241594639)
+
+[FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
+
+[FDA · Unun güvenli kullanımı](https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know)
+
+### Bir sonraki ekimi bugünden ayır
+
+Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay için güvenli kullanılabilir miktardan düşülür.
+
+**Gerekenler** Hasat ölçümü, tüketim kaydı ve ayrı tohum kabı.
+
+1. Hasat edilen toplamı birimle yaz.
+2. Tohumluk partiyi tanımla ve bölgesel saklama koşullarını izle.
+3. Kayıpları ayır. Kalan güvenli ürünle bir sonraki hasada kadar tüketimi karşılaştır.
+4. Tohumluğun etiketini, sonraki kontrolü ve yedeğin yerini başka birine aktar.
+
+**Başarı kontrolü** İkinci görevli güvenli gıda stokuyla tohumluğu karıştırmadan bir sonraki kontrolü yapabiliyor.
+
+**Sorun çıkarsa** Stok eksikse neyin tüketildiğini, kayıp ve kayıt hatasını ayrı araştır.
+
+**Durma koşulu** Güvenli kullanım durumu bilinmeyen ürünü tüketime ayırma.
+
+[FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
+
+[DSÖ · Güvenli gıdanın beş anahtarı](https://www.who.int/publications/i/item/9789241594639)

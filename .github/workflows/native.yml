@@ -1,6 +1,11 @@
 name: Native packages
 on:
   workflow_dispatch:
+    inputs:
+      upload_desktop:
+        description: Attach desktop installers to the matching published release
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: read
@@ -33,6 +38,24 @@ jobs:
           name: package-${{ matrix.bundle }}
           path: src-tauri/target/release/bundle/${{ matrix.bundle }}/*
           if-no-files-found: error
+      - name: Check installed Linux startup
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb
+          sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
+          set +e
+          xvfb-run -a timeout 10s /usr/bin/medeniyetiyeniden
+          status=$?
+          if [ "$status" -ne 124 ]; then exit 1; fi
+      - name: Attach desktop installer
+        if: inputs.upload_desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ matrix.bundle }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release upload "v$version" src-tauri/target/release/bundle/"$BUNDLE"/* --clobber
   android:
     runs-on: ubuntu-latest
     steps:
@@ -57,5 +80,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: package-android-unsigned
-          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
+          path: src-tauri/gen/android/app/build/outputs/apk/**/release/*.apk
           if-no-files-found: error
