@@ -1,0 +1,41 @@
+name: Prepare Android package for signing
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Native build run containing the unsigned Android artifact
+        required: true
+        type: string
+      target_version:
+        description: Target application version
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Transfer artifact to a private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ inputs.build_run }}
+          VERSION: ${{ inputs.target_version }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          BUILD_REF=$(gh run view "$RUN" --json headBranch --jq .headBranch)
+          test "$BUILD_REF" = "v$VERSION"
+          gh run download "$RUN" -n package-android-unsigned -D android-build
+          mapfile -t candidates < <(find android-build -type f -name '*.apk' | sort)
+          test "${#candidates[@]}" -eq 1
+          asset="android-build-$VERSION-unsigned.apk"
+          cp "${candidates[0]}" "$asset"
+          tag="android-signing-v$VERSION"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --title "Android signing transfer · $VERSION" --notes 'Internal unsigned build awaiting signing.'
+          fi
+          gh release upload "$tag" "$asset" --clobber

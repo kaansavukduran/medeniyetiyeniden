@@ -17,8 +17,10 @@ jobs:
         include:
           - runner: ubuntu-22.04
             bundle: deb
+            extension: deb
           - runner: windows-latest
             bundle: nsis
+            extension: exe
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.bundle }}
-          path: src-tauri/target/release/bundle/${{ matrix.bundle }}/*
+          path: src-tauri/target/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
           if-no-files-found: error
       - name: Check installed Linux startup
         if: runner.os == 'Linux'
@@ -53,9 +55,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ matrix.bundle }}
+          EXTENSION: ${{ matrix.extension }}
         run: |
           version=$(node -p "require('./package.json').version")
-          gh release upload "v$version" src-tauri/target/release/bundle/"$BUNDLE"/* --clobber
+          gh release upload "v$version" src-tauri/target/release/bundle/"$BUNDLE"/*."$EXTENSION" --clobber
   android:
     runs-on: ubuntu-latest
     steps:
