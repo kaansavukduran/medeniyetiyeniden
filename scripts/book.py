@@ -10,7 +10,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 book = json.loads(Path(argv[1]).read_text())
 font_dir = Path("/usr/share/fonts/truetype/dejavu")
@@ -88,6 +88,11 @@ for chapter in book["chapters"]:
                     story.append(Paragraph(f"{step}. {escape(line)}", par))
             else:
                 story.append(Paragraph(escape(content), par))
+        for diagram in page.get("diagrams", []):
+            story.append(KeepTogether([
+                Image(str(Path("public/art/diagrams") / diagram["image"]), width=150 * mm, height=22.3 * mm),
+                Paragraph(escape(diagram["caption"]), small),
+            ]))
         if "history" in page:
             story.extend([Paragraph("Tarihten bir not", sub), Paragraph(escape(page["history"]["text"]), par), source_link(page["history"]["source"])])
         if page.get("sources"):

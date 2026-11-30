@@ -1,0 +1,32 @@
+name: Version release
+on:
+  push:
+    tags: ['v[0-9]*']
+permissions:
+  contents: write
+jobs:
+  web-and-book:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Publish web and book assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$TAG" = "v$version"
+          cp dist/el-kitabi.pdf "medeniyeti-yeniden-teknik-$TAG.pdf"
+          cp dist/el-kitabi.md "medeniyeti-yeniden-teknik-$TAG.md"
+          (cd dist && zip -qr "../medeniyeti-yeniden-web-$TAG.zip" .)
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --generate-notes
+          fi
+          gh release upload "$TAG" "medeniyeti-yeniden-teknik-$TAG.pdf" "medeniyeti-yeniden-teknik-$TAG.md" "medeniyeti-yeniden-web-$TAG.zip" --clobber

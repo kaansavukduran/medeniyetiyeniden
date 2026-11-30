@@ -126,6 +126,12 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, aion: HTMLIma
     ctx.drawImage(aion, sprite * 48, 0, 48, 48, x - 24, ground - 46, 48, 48)
   }
 
+  if (outcome !== 'idle') {
+    const x = indoors ? 169 : theme === 'field' ? 132 : 207
+    const y = indoors ? 134 : 143
+    rect(outcome === 'success' ? '#d9c788' : '#ce9d7b', x, y, 4, 4)
+    rect(outcome === 'success' ? '#ecdfb3' : '#e0b38b', x + 5, y - 6, 3, 3)
+  }
   if (indoors) {
     actor(139, 177)
     stack(207, 140, 93, 17, 5, '#3d593f', '#64815b', '#8ea477')
@@ -182,5 +188,44 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, aion: HTMLIma
     if (wet) {
       for (let i = 0; i < 32; i++) rect('#82938a', random() * w, 15 + random() * 197, 1, 3)
     }
+  }
+}
+
+export function drawModel(canvas: HTMLCanvasElement, model: 'alignment' | 'focus', values: number[]) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const w = canvas.width
+  const h = canvas.height
+  ctx.fillStyle = '#f0eddf'
+  ctx.fillRect(0, 0, w, h)
+  const line = (color: string, points: Point[], width = 2) => {
+    ctx.beginPath()
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
+    ctx.stroke()
+  }
+  const box = (color: string, x: number, y: number, width: number, height: number) => {
+    ctx.fillStyle = color
+    ctx.fillRect(x, y, width, height)
+  }
+  const value = values[0]
+  if (model === 'alignment') {
+    const y = 83 - (value - 6) * 3
+    line('#a59b80', [[17, 47], [340, 47]], 1)
+    box('#887959', 76, 47, 14, 39)
+    box('#887959', 262, y, 14, 86 - y)
+    box('#525843', 47, 86, 261, 8)
+    line(value === 18 ? '#4c7852' : '#9e6145', [[74, 47], [276, y]], 5)
+    box('#42583f', 112, 26, 7, 42)
+  } else {
+    const screen = 156 + value * 3.1
+    line('#a59b80', [[21, 55], [340, 55]], 1)
+    line('#525843', [[63, 55], [63, 30], [58, 37], [63, 30], [68, 37]], 2)
+    line('#3f7768', [[156, 13], [156, 97]], 4)
+    line('#966a35', [[63, 30], [156, 30], [249, 80], [283, 98]], 1)
+    line('#966a35', [[63, 30], [156, 55], [249, 80], [283, 89]], 1)
+    line(value === 30 ? '#4c7852' : '#6b4b62', [[screen, 14], [screen, 96]], 4)
+    if (value === 30) line('#525843', [[screen - 7, 55], [screen - 7, 80], [screen - 12, 73], [screen - 7, 80], [screen - 2, 73]], 2)
   }
 }

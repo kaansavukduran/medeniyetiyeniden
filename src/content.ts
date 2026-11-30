@@ -13,9 +13,19 @@ export interface Card {
   stop: string
 }
 
+export interface Control {
+  label: string
+  unit: string
+  min: number
+  max: number
+  value: number
+  target: number
+}
+
 export type Challenge =
   | { kind: 'choice'; prompt: string; options: { text: string; correct: boolean; feedback: string }[] }
   | { kind: 'order'; prompt: string; items: string[]; feedback: string; hint: string }
+  | { kind: 'model'; model: 'alignment' | 'focus'; prompt: string; controls: Control[]; feedback: string; hint: string }
   | { kind: 'number'; prompt: string; answer: number; unit: string; feedback: string; hint: string }
 
 export interface Page {
@@ -26,6 +36,7 @@ export interface Page {
   lesson: string
   card: Card
   history?: { text: string; source: Source }
+  diagrams?: { image: string; caption: string }[]
   sources?: Source[]
   challenge: Challenge
 }

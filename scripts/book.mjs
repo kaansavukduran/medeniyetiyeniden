@@ -34,6 +34,7 @@ for (const chapter of chapters) {
       '**Gerekenler** ' + card.materials,
       card.steps.map((step, i) => (i + 1) + '. ' + step).join('\n'),
       '**Başarı kontrolü** ' + card.measure, '**Sorun çıkarsa** ' + card.troubleshoot, '**Durma koşulu** ' + card.stop)
+    for (const diagram of page.diagrams ?? []) markdown.push('![' + diagram.caption + '](art/diagrams/' + diagram.image + ')')
     if (page.history) markdown.push('**Tarihten bir not** ' + page.history.text, '[' + page.history.source.label + '](' + page.history.source.url + ')')
     for (const source of page.sources ?? []) markdown.push('[' + source.label + '](' + source.url + ')')
   }

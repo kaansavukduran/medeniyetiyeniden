@@ -1,6 +1,6 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { drawScene, sceneNames } from './scene'
+import { drawModel, drawScene, sceneNames } from './scene'
 import { decodeProgress, readAnswer, storageKey } from './state'
 
 declare const __BOOK_VERSION__: string
@@ -65,6 +65,15 @@ function challengeMarkup(page: Page) {
       '<button class="choice" type="button" data-order="' + index + '">' + escape(challenge.items[index]) + '</button>'
     ).join('') + '</div><div class="form-actions"><button class="secondary" id="clear-order" type="button">Sırayı temizle</button><button class="primary" id="check-order" type="button" disabled>Sırayı kontrol et</button></div></fieldset>'
   }
+  if (challenge.kind === 'model') {
+    return '<form id="model-form"><fieldset>' + prompt +
+      '<canvas class="model" id="model" width="360" height="110" aria-hidden="true"></canvas>' +
+      challenge.controls.map((control, index) => '<label class="model-control" for="control-' + index + '">' +
+        '<span>' + escape(control.label) + '</span><input id="control-' + index + '" type="range" min="' + control.min + '" max="' +
+        control.max + '" value="' + control.value + '"><output for="control-' + index + '">' + control.value + ' ' +
+        escape(control.unit) + '</output></label>').join('') +
+      '<button class="primary" type="submit">Düzeneği sına</button></fieldset></form>'
+  }
   return '<form id="number-form"><fieldset>' + prompt + '<div class="number-row"><label for="answer">Yanıt' + (challenge.unit ? ' (' + escape(challenge.unit) + ')' : '') + '</label><input id="answer" name="answer" inputmode="decimal" required autocomplete="off"><button class="primary" type="submit">Kontrol et</button></div></fieldset></form>'
 }
 
@@ -73,6 +82,11 @@ function sourceMarkup(page: Page) {
   const links = page.sources?.length ? '<ul class="source-list">' + page.sources.map(source => '<li>' + link(source) + '</li>').join('') + '</ul>' : ''
   const history = page.history ? '<details class="history"><summary>Tarihten bir not</summary><p>' + escape(page.history.text) + '</p><p class="source-list">' + link(page.history.source) + '</p></details>' : ''
   return history + links
+}
+
+function diagramsMarkup(page: Page) {
+  return (page.diagrams ?? []).map(diagram => '<figure class="technical-diagram"><img src="' + import.meta.env.BASE_URL +
+    'art/diagrams/' + escape(diagram.image) + '" alt="' + escape(diagram.caption) + '" loading="lazy" width="620" height="92"></figure>').join('')
 }
 
 function drawReaction(canvas: HTMLCanvasElement, page: Page, success: boolean) {
@@ -109,7 +123,7 @@ function render(index: number, setFocus: boolean, direction = 0) {
     '<figure class="scene"><canvas id="scene" width="360" height="220" aria-hidden="true"></canvas><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
     '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
     '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
-    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl></div></details>' + sourceMarkup(page) + '</section>' +
+    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section>' +
     (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
     '<nav class="pager" aria-label="Sayfa çevir">' + prior + next + '</nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
@@ -127,8 +141,9 @@ function render(index: number, setFocus: boolean, direction = 0) {
     if (!correct) return
     solved = true
     retry.hidden = false
+    const hadActivityFocus = app.contains(document.activeElement) && document.activeElement?.closest('.activity')
     for (const item of app.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.activity button:not(#retry), .activity input')) item.disabled = true
-    if (app.contains(document.activeElement) && document.activeElement?.closest('.activity')) {
+    if (hadActivityFocus) {
       feedback.tabIndex = -1
       feedback.focus({ preventScroll: true })
     }
@@ -175,6 +190,24 @@ function render(index: number, setFocus: boolean, direction = 0) {
     check.addEventListener('click', () => {
       const correct = selected.length === challenge.items.length && selected.every((value, index) => value === index)
       respond(correct, correct ? challenge.feedback : challenge.hint + ' Sırayı temizleyip tekrar deneyebilirsin.')
+    })
+  } else if (challenge.kind === 'model') {
+    const controls = [...app.querySelectorAll<HTMLInputElement>('.model-control input')]
+    const modelCanvas = app.querySelector<HTMLCanvasElement>('#model')!
+    const values = () => controls.map(control => control.valueAsNumber)
+    const update = () => {
+      drawModel(modelCanvas, challenge.model, values())
+      controls.forEach((control, index) => {
+        const output = control.parentElement!.querySelector('output')!
+        output.textContent = control.value + ' ' + challenge.controls[index].unit
+      })
+    }
+    controls.forEach(control => control.addEventListener('input', update))
+    update()
+    app.querySelector('#model-form')!.addEventListener('submit', event => {
+      event.preventDefault()
+      const correct = values().every((value, index) => value === challenge.controls[index].target)
+      respond(correct, correct ? challenge.feedback : challenge.hint)
     })
   } else {
     app.querySelector('#number-form')!.addEventListener('submit', event => {
