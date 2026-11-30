@@ -33,6 +33,7 @@ export interface Page {
   title: string
   theme: Theme
   story: string
+  guide?: 'omer'
   lesson: string
   card: Card
   history?: { text: string; source: Source }

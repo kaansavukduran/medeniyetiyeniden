@@ -11,7 +11,8 @@ const loadProgress = document.querySelector<HTMLProgressElement>('#load-progress
 const loadStatus = document.querySelector<HTMLParagraphElement>('#load-status')!
 const loadRetry = document.querySelector<HTMLButtonElement>('#load-retry')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-const sprite = new Image()
+const guides = { aion: new Image(), omer: new Image() }
+const spriteFor = (page: Page) => guides[page.guide ?? 'aion']
 const releases = 'https://github.com/kaansavukduran/medeniyetiyeniden/releases'
 const entries = chapters.flatMap(chapter => chapter.pages.map(page => ({ chapter, page, key: chapter.id + '/' + page.id })))
 
@@ -94,14 +95,14 @@ function drawReaction(canvas: HTMLCanvasElement, page: Page, success: boolean) {
   const wet = page.id === 'ilk-gece'
   const result = success ? 'success' : 'retry'
   if (!success || motion.matches) {
-    drawScene(canvas, page.theme, sprite, result, 0, wet)
+    drawScene(canvas, page.theme, spriteFor(page), result, 0, wet)
     return
   }
   const start = performance.now()
   const animate = (time: number) => {
     if (!canvas.isConnected) return
     const elapsed = time - start
-    drawScene(canvas, page.theme, sprite, result, elapsed < 740 ? Math.floor(elapsed / 250) : 2, wet)
+    drawScene(canvas, page.theme, spriteFor(page), result, elapsed < 740 ? Math.floor(elapsed / 250) : 2, wet)
     if (elapsed < 740) frameRequest = requestAnimationFrame(animate)
   }
   frameRequest = requestAnimationFrame(animate)
@@ -129,7 +130,7 @@ function render(index: number, setFocus: boolean, direction = 0) {
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
   if (matchMedia('(max-width: 720px)').matches) app.querySelector<HTMLDetailsElement>('#toc')!.open = false
   const canvas = app.querySelector<HTMLCanvasElement>('#scene')!
-  drawScene(canvas, page.theme, sprite, 'idle', 0, page.id === 'ilk-gece')
+  drawScene(canvas, page.theme, spriteFor(page), 'idle', 0, page.id === 'ilk-gece')
   const feedback = app.querySelector<HTMLParagraphElement>('#feedback')!
   const retry = app.querySelector<HTMLButtonElement>('#retry')!
   let solved = false
@@ -247,8 +248,12 @@ async function start() {
   loadProgress.hidden = false
   loadStatus.textContent = 'Kitap hazırlanıyor…'
   try {
-    sprite.src = import.meta.env.BASE_URL + 'art/aion.png'
-    await sprite.decode()
+    const names = new Set(entries.map(({ page }) => page.guide ?? 'aion'))
+    await Promise.all([...names].map(name => {
+      const sprite = guides[name]
+      sprite.src = import.meta.env.BASE_URL + 'art/' + name + '.png'
+      return sprite.decode()
+    }))
     if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
     route(false)
     loading.hidden = true

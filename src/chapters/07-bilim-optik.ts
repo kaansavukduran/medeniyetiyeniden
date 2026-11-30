@@ -26,8 +26,8 @@ export default {
       ]),
     },
     {
-      id: 'odak', title: 'Mercekle görüntüyü ekrana düşür', theme: 'optics',
-      story: 'Aion bir kartı yaklaştırıp uzaklaştırdı. Karşı duvardaki görüntü bir yerde keskinleşti.',
+      id: 'odak', title: 'Mercekle görüntüyü ekrana düşür', theme: 'optics', guide: 'omer',
+      story: 'Baykuş Ömer bir kartı yaklaştırıp uzaklaştırdı. Karşı duvardaki görüntü bir yerde keskinleşti.',
       lesson: 'Dışbükey mercek, yeterince uzaktaki aydınlık nesnenin ters gerçek görüntüsünü bir ekrana düşürebilir. Uzak nesnede en keskin görüntünün ekrana uzaklığı, merceğin odak uzaklığına yaklaşır.',
       card: card('Hazır dışbükey eğitim merceği, sabit tutucu, beyaz kâğıt, cetvel ve oda içindeki aydınlatılmış hedef.', [
         'Aydınlık bir oda hedefi seç. Hedef, mercek ve kâğıdı yaklaşık aynı düz çizgide tut.',
@@ -43,10 +43,11 @@ export default {
       ], 'Ekran 30 cm’de görüntü düzlemine geldi. Bu öğretim örneğinde nesne ve görüntü mercekten eşit uzaklıkta.', 'Sağdaki ekranı ışınların kesiştiği noktaya kaydır. Nesne odak uzaklığının iki katındaysa görüntü de iki kat uzakta olur.'),
     },
     {
-      id: 'mercek-uretimi', title: 'Biçim ile optik kaliteyi ayır', theme: 'optics',
-      story: 'Aion iki mercek örneğinde aynı görüntünün kenarlarda farklı göründüğünü fark etti.',
+      id: 'mercek-uretimi', title: 'Biçim ile optik kaliteyi ayır', theme: 'optics', guide: 'omer',
+      story: 'Baykuş Ömer iki mercek örneğinde aynı görüntünün kenarlarda farklı göründüğünü fark etti.',
       lesson: 'Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölçüm ayrı aşamalardır. Bir görüntü çıkması, yüzeyin bütün alanlarda aynı kalitede olduğu anlamına gelmez.',
-      card: card('İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Üretim adımları için kâğıt kesit.', [
+      card: card('İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Basit model için şeffaf bir plaka, bir damla su ve kâğıt kesit.', [
+        'Şeffaf plakanın üstüne küçük bir su damlası koy ve altına çizgili kâğıt getir. Kavisli damlanın görüntüyü nasıl değiştirdiğini gözle.',
         'Kesitte ön yüzeyi, arka yüzeyi ve ortak optik ekseni göster.',
         'Üretim akışında malzeme seçimi, biçimlendirme, yüzey bitirme ve ölçümü sırala.',
         'Hazır örnekleri aynı hedefte ölç. Merkezde ve kenarda netliği ayrı kaydet.',

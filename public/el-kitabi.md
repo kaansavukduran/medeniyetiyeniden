@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.8.0
+Sürüm 1.0.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -99,6 +99,25 @@ Isı önce kuru katman ve rüzgâr korumasıyla tutulabilir. Ateş uygun açık 
 [Berna ve diğerleri · Wonderwerk araştırması](https://pubmed.ncbi.nlm.nih.gov/22474385/)
 
 [CDC · Karbonmonoksitten korunma](https://www.cdc.gov/natural-disasters/psa-toolkit/avoiding-carbon-monoxide-poisoning.html)
+
+### Hazır tutuşturucu yoksa közü tanı
+
+Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşturur. Soğuk ve ıslak koşullarda zorlanıyorsan güvenli barınak ve kuru yalıtım önce gelir. Yetişkin gözetiminde, izinli açık alan eğitimi için kaynak el kitabının ateş bölümündeki sırayı izle.
+
+**Gerekenler** Kuru ateş tahtası ve mil, sabit yay ipi, üst baskı parçası, kuru çıra yuvası, izinli ateş yeri ve söndürme suyu.
+
+1. Tahtanın çalışacağın kenarında milin oturacağı sığ bir yuva ve kömürleşen odun tozunun birikeceği açıklık hazırla.
+2. Mili yay ipine bir kez sar. Üst baskı parçasıyla mili dik tut. Yayı ileri geri oynatarak kuru tahtada kontrollü sürtünme oluştur.
+3. Koyu odun tozu birikip kendi kendine kızardığında durmuş mili güvenle ayır. Közü açık ateş alanındaki kuru çıra yuvasına aktar ve hafif hava ver.
+4. Küçük alevi gözeterek ince yakacağa geçir. Kullanım sonunda suyla söndür, karıştır, yeniden ıslat ve tam soğumayı kontrol et.
+
+**Başarı kontrolü** Köz sürtünme durduktan sonra kendi kendine kısa süre kızarıyor. Kullanım sonunda ateş alanı tamamen soğumuş.
+
+**Sorun çıkarsa** Yalnız açık renk odun tozu oluşuyorsa malzemenin kuruluğunu, milin temasını ve düzenin sabitliğini kontrol et. Koşullar uygun değilse bırak.
+
+**Durma koşulu** Yerel yasak, rüzgâr, yanıcı çevre, uygun gözetim veya söndürme suyu eksikliğinde ateş yakma. Kapalı alanda deneme.
+
+[NPS · Açık alanda ateş güvenliği](https://www.nps.gov/glac/learn/nature/fire-safety.htm)
 
 ### Stoku say ve görevi devret
 
@@ -518,7 +537,7 @@ Jeneratör hareketten elektrik üretir. Motor elektrik enerjisiyle hareket üret
 
 **Tarihten bir not** Michael Faraday 1831’de elektromanyetik indüksiyon üzerine deneyler yaptı. Bu çalışma jeneratörlerin dayandığı fiziksel ilişkinin araştırılmasında önemli bir dönüm noktasıdır.
 
-[Royal Institution · Elektromanyetik indüksiyon halkası](https://www.rigb.org/explore-science/explore/collection/michael-faradays-ring-coil-apparatus)
+[Royal Institution · Elektromanyetik indüksiyon halkası](https://www.rigb.org/index.php/explore-science/explore/collection/michael-faradays-ring-coil-apparatus)
 
 ### Enerjiyi watt-saatle hesapla
 
@@ -625,12 +644,13 @@ Dışbükey mercek, yeterince uzaktaki aydınlık nesnenin ters gerçek görünt
 
 Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölçüm ayrı aşamalardır. Bir görüntü çıkması, yüzeyin bütün alanlarda aynı kalitede olduğu anlamına gelmez.
 
-**Gerekenler** İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Üretim adımları için kâğıt kesit.
+**Gerekenler** İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Basit model için şeffaf bir plaka, bir damla su ve kâğıt kesit.
 
-1. Kesitte ön yüzeyi, arka yüzeyi ve ortak optik ekseni göster.
-2. Üretim akışında malzeme seçimi, biçimlendirme, yüzey bitirme ve ölçümü sırala.
-3. Hazır örnekleri aynı hedefte ölç. Merkezde ve kenarda netliği ayrı kaydet.
-4. İkinci kişi aynı düzeneği kurup benzer görüntü farkını açıklasın.
+1. Şeffaf plakanın üstüne küçük bir su damlası koy ve altına çizgili kâğıt getir. Kavisli damlanın görüntüyü nasıl değiştirdiğini gözle.
+2. Kesitte ön yüzeyi, arka yüzeyi ve ortak optik ekseni göster.
+3. Üretim akışında malzeme seçimi, biçimlendirme, yüzey bitirme ve ölçümü sırala.
+4. Hazır örnekleri aynı hedefte ölç. Merkezde ve kenarda netliği ayrı kaydet.
+5. İkinci kişi aynı düzeneği kurup benzer görüntü farkını açıklasın.
 
 **Başarı kontrolü** Okur yüzey biçimi ve görüntü kontrolünü ayrı açıklayabiliyor. İki örnekte netlik karşılaştırması yeniden yapılabiliyor.
 
@@ -768,6 +788,98 @@ En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne
 
 [CERN · Web’in doğuşu](https://home.cern/science/computing/the-birth-of-the-web)
 
+## Çipler, Yapay Zekâ ve İleri Üretim
+
+Bir çipin katmanlarını, üretim koşullarını ve veriye dayalı sistemlerin doğrulamasını incele.
+
+### Malzemeden desenli plakaya
+
+Yüksek saflıkta silikon, tek kristal, ince plaka ve desen aktarımı ayrı endüstriyel basamaklardır. İşlem hattı ölçüm, temiz ortam, test ve güvenilir tedarik ister.
+
+**Gerekenler** Beş kâğıt kart, temiz çalışma masası ve üretim koşulu listesi.
+
+1. Hammadde, arıtılmış malzeme, tek kristal, plaka ve desen kartlarını yerleştir.
+2. Her karta gerekli dikkat noktasını yaz. Saflık, yüzey kalitesi, boyut, desen ve test farklı ölçümlerdir.
+3. Bir ölçüm hizmetinin kesildiğini varsay. Hangi adımların güvenilir biçimde devam edemeyeceğini işaretle.
+4. Kararı ikinci kişiyle gözden geçir. Yerinde üretim ile güvenilir tedarik ve yeniden kullanım yollarını kıyasla.
+
+**Başarı kontrolü** İkinci kişi malzeme ve ölçüm akışını aynı sırayla okuyabiliyor.
+
+**Sorun çıkarsa** Tesis yalnız bir adımda başarılıysa sonraki adıma uygun kalite ve teslim koşulunu ayrı kontrol et.
+
+**Durma koşulu** Kâğıt şema gerçek kimyasal veya ısıl üretim talimatı değildir.
+
+![Hammaddeden saf silikona, tek kristale, plakaya ve desene ilerleyen üretim akışı.](art/diagrams/levha-6.png)
+
+[Computer History Museum · Silikon yonga tarihi](https://www.computerhistory.org/siliconengine/timeline/)
+
+### Çipte bağlantıları hizala
+
+Bir yongada transistörler durumları denetler, metal yollar sinyali ve gücü taşır. Katman hizası bozulursa işlevsel bağlantı kesilebilir.
+
+**Gerekenler** Çizilmiş kâğıt alt katman, saydam üst katman, iki sabit referans işareti.
+
+1. Alt katmana dört bağlantı noktası ve iki hizalama işareti çiz.
+2. Üst katmana karşı gelen yolları ve aynı iki işareti çiz.
+3. İşaretleri üst üste getirerek bağlantılara bak. Bir katmanı kaydırıp kopan bağlantıyı işaretle.
+4. Hizayı geri getir ve tekrar kontrol et. Kaymanın yönünü ve hangi işlevi etkilediğini kaydet.
+
+**Başarı kontrolü** Her bağlantı yalnız hedef noktasına oturur. Başka bir kişi iki işaretle hizayı yeniden kurar.
+
+**Sorun çıkarsa** Bir işaret oturuyor diğeri oturmuyorsa dönüş açısını ve ölçek farkını kontrol et.
+
+**Durma koşulu** Şema çip üretim toleranslarını temsil etmez.
+
+![Metal yollar, düşey bağlantılar ve transistörlerin katman düzeni.](art/diagrams/levha-7.png)
+
+![EUV ışığı kaynak, aydınlatma, maske ve izdüşüm yoluyla duyarlı tabakaya ulaşır.](art/diagrams/levha-8.png)
+
+**Tarihten bir not** EUV litografi desen aktarımında çok kısa dalga boylu ışık ve özel aynalar kullanır. Kaynak, maske, optik yol ve ışığa duyarlı yüzey farklı görevler üstlenir.
+
+[ASML · EUV laboratuvardan üretime](https://www.asml.com/en/company/stories/2022/making-euv-lab-to-fab)
+
+### Model çıktısını kaynağa bağla
+
+Öğrenen bir model örneklerdeki düzenleri kullanarak çıktı üretir. Bir iddiayı değerlendirmek için kaynak, tarih, birim ve uygunluk kontrolü gerekir.
+
+**Gerekenler** İki tarihe ait örnek stok kaydı, bir eksik not ve varsayımsal model özeti.
+
+1. Özetteki doğrulanabilir iddiayı seç. Miktarı, birimi ve zamanı ayrı yaz.
+2. İlgili evrakın son güncellemesini ve neyi kapsadığını kontrol et.
+3. İddiayı doğrulayan, çürüten ya da yetersiz kalan kaydı işaretle.
+4. Belirsiz alanı bildir ve bir kişinin asıl kaydı kontrol etmesini sağla.
+
+**Başarı kontrolü** Özetin her sayısı bir kayıtla ilişkilendirilebiliyor veya açıkça belirsiz olarak işaretleniyor.
+
+**Sorun çıkarsa** Aynı sayı farklı günlerden geliyorsa hangi günün kararınıza konu olduğunu doğrula.
+
+**Durma koşulu** Sağlık ve altyapı kararlarını yalnız model metnine dayandırma.
+
+**Tarihten bir not** 2017’de yayımlanan Transformer çalışması, dizideki öğelerin birbirleriyle ilişkisini dikkat mekanizmasıyla işleyen bir mimari sundu.
+
+[Vaswani ve diğerleri · Attention Is All You Need](https://proceedings.neurips.cc/paper/7181-attention-is-all-you-need)
+
+### İleri sistemi çalışır halde devret
+
+Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hale gelir.
+
+**Gerekenler** Kâğıt bağımlılık tablosu, bakım ve yedek kayıtları, bir eğitim senaryosu.
+
+1. Hizmetin ihtiyaçlarını yaz. Enerji, malzeme, ölçüm, personel ve bilgi için ayrı bağlantı göster.
+2. Her bağlantı için bir kontrol, sorumlu ve yedek belirle.
+3. Bir kesinti senaryosu çalış. Zararsız örnekte alternatif yolu ve geri dönüşü göster.
+4. İşi ikinci bir ekibe devret. Son kontrolün tarihini, kayıt yerini ve sonraki işlemi birlikte doğrula.
+
+**Başarı kontrolü** İkinci ekip kaynaktan ilgili yöntemi bulup denemeyi tekrar yapabiliyor, kesinti koşulunda güvenli yolu gösterebiliyor.
+
+**Sorun çıkarsa** İki yedek aynı kaynağa bağlıysa ortak arıza yolunu işaretle ve farklı bir seçenek değerlendir.
+
+**Durma koşulu** Gerçek kritik hizmeti tatbikat adına habersiz kapatma.
+
+[Computer History Museum · Silikon yonga tarihi](https://www.computerhistory.org/siliconengine/timeline/)
+
+[ASML · EUV laboratuvardan üretime](https://www.asml.com/en/company/stories/2022/making-euv-lab-to-fab)
+
 ## Seçili teknoloji kronolojisi
 
 Tarihler buluntuyu, belgeyi veya yayımlanmayı gösterir. Uygulama bölümleri, kurulum önkoşullarına göre sıralanmıştır.
@@ -795,6 +907,10 @@ Tarihler buluntuyu, belgeyi veya yayımlanmayı gösterir. Uygulama bölümleri,
 - **1971** · Intel 4004, işlemci işlevlerini tek bir yongaya taşıyan erken ticari örneklerden biriydi. Bölüm 8. [Kaynak](https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/)
 
 - **1989** · Tim Berners-Lee CERN’de Web için öneri sundu. Bağlantılı belgeler ağ üzerinden okunabildi. Bölüm 8. [Kaynak](https://home.cern/science/computing/the-birth-of-the-web)
+
+- **2017** · Transformer çalışması, dizideki öğelerin ilişkisini dikkat mekanizmasıyla ele alan bir mimari sundu. Bölüm 9. [Kaynak](https://proceedings.neurips.cc/paper/7181-attention-is-all-you-need)
+
+- **2010’ların sonu** · EUV litografi, kısa dalga boylu ışık ve özel optiklerle çip üretiminde kullanıma girdi. Bölüm 9. [Kaynak](https://www.asml.com/en/company/stories/2022/making-euv-lab-to-fab)
 
 ## Uyarlama kaynakları
 

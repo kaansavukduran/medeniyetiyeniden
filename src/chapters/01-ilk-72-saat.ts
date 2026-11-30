@@ -101,6 +101,29 @@ export default {
       challenge: { kind: 'order', prompt: 'Kontrollü açık alan ateşi için adımları sırala.', items: ['İzin, yer ve rüzgârı kontrol et.', 'Söndürme suyunu ve kuru yakacağı hazırla.', 'Küçük alevi sürekli gözet.', 'Söndür ve alanın soğuduğunu kontrol et.'], feedback: 'Yer ve malzeme hazırlığı tutuşturmadan önce gelir. Son adım alanın tamamen soğuduğunu doğrulamaktır.', hint: 'Ateşi başlatmadan önce güvenli yeri ve söndürme yolunu belirle.' },
     },
     {
+      id: 'surtnme', title: 'Hazır tutuşturucu yoksa közü tanı', theme: 'fire',
+      story: 'Aion kuru odun ve bir çıra yuvası hazırladı. “Sürtünme önce bir köz oluşturur. Alevi ayrı yönetiriz.”',
+      lesson: 'Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşturur. Soğuk ve ıslak koşullarda zorlanıyorsan güvenli barınak ve kuru yalıtım önce gelir. Yetişkin gözetiminde, izinli açık alan eğitimi için kaynak el kitabının ateş bölümündeki sırayı izle.',
+      card: {
+        materials: 'Kuru ateş tahtası ve mil, sabit yay ipi, üst baskı parçası, kuru çıra yuvası, izinli ateş yeri ve söndürme suyu.',
+        steps: [
+          'Tahtanın çalışacağın kenarında milin oturacağı sığ bir yuva ve kömürleşen odun tozunun birikeceği açıklık hazırla.',
+          'Mili yay ipine bir kez sar. Üst baskı parçasıyla mili dik tut. Yayı ileri geri oynatarak kuru tahtada kontrollü sürtünme oluştur.',
+          'Koyu odun tozu birikip kendi kendine kızardığında durmuş mili güvenle ayır. Közü açık ateş alanındaki kuru çıra yuvasına aktar ve hafif hava ver.',
+          'Küçük alevi gözeterek ince yakacağa geçir. Kullanım sonunda suyla söndür, karıştır, yeniden ıslat ve tam soğumayı kontrol et.',
+        ],
+        measure: 'Köz sürtünme durduktan sonra kendi kendine kısa süre kızarıyor. Kullanım sonunda ateş alanı tamamen soğumuş.',
+        troubleshoot: 'Yalnız açık renk odun tozu oluşuyorsa malzemenin kuruluğunu, milin temasını ve düzenin sabitliğini kontrol et. Koşullar uygun değilse bırak.',
+        stop: 'Yerel yasak, rüzgâr, yanıcı çevre, uygun gözetim veya söndürme suyu eksikliğinde ateş yakma. Kapalı alanda deneme.',
+      },
+      sources: [fire],
+      challenge: { kind: 'choice', prompt: 'Sürtünme durunca odun tozu kızarmaya devam ediyor. Bir sonraki adım ne?', options: [
+        { text: 'Islak ve kalın oduna gömerim.', correct: false, feedback: 'Kalın veya ıslak malzeme küçük közü söndürebilir.' },
+        { text: 'Közü kuru çıra yuvasına aktarır ve gözeterek hafif hava veririm.', correct: true, feedback: 'Küçük közden kontrollü aleve geçiş için kuru, ince malzeme kullanılır.' },
+        { text: 'Kapalı barınağa taşırım.', correct: false, feedback: 'Açık ateşi kapalı alana taşıma. İzinli ve gözetimli dış alanı kullan.' },
+      ] },
+    },
+    {
       id: 'stok', title: 'Stoku say ve görevi devret', theme: 'supplies',
       story: 'Akşam sayımında Aion güvenli su kaplarını ayırdı. Sabah görevlisi kalan miktarı yalnız bu kayıttan öğrenecek.',
       lesson: 'Stok hesabı başlangıç + giriş − çıkıştır. Ölçülen miktar hesapla uyuşmuyorsa farkı yaz ve sebebi kontrol et. Su durumu, miktar, sorumlu ve sonraki kontrol ayrı alanlardır.',

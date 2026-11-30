@@ -15,7 +15,7 @@ export default {
         'Hız, yük durumu ve ekrandaki ölçüyü kaydet. Gerilimi güçle karıştırma.',
         'Önceki koşula dönüp aynı gözlemin tekrar oluştuğunu dene.',
       ], 'İkinci kişi aynı düzenekte hız ve ölçüm değişimini tekrar gözlüyor.', 'Değer çıkmıyorsa önce kılavuzdaki bağlantıyı ve kitin ölçüm modunu kontrol et.', 'Şebekeye, bina tesisatına, hasarlı pile veya bilinmeyen kabloya bağlama.'),
-      history: note('Michael Faraday 1831’de elektromanyetik indüksiyon üzerine deneyler yaptı. Bu çalışma jeneratörlerin dayandığı fiziksel ilişkinin araştırılmasında önemli bir dönüm noktasıdır.', 'Royal Institution · Elektromanyetik indüksiyon halkası', 'https://www.rigb.org/explore-science/explore/collection/michael-faradays-ring-coil-apparatus'),
+      history: note('Michael Faraday 1831’de elektromanyetik indüksiyon üzerine deneyler yaptı. Bu çalışma jeneratörlerin dayandığı fiziksel ilişkinin araştırılmasında önemli bir dönüm noktasıdır.', 'Royal Institution · Elektromanyetik indüksiyon halkası', 'https://www.rigb.org/index.php/explore-science/explore/collection/michael-faradays-ring-coil-apparatus'),
       challenge: choose('Farklı krank hızlarının ölçüme etkisini görmek için neyi sabit tutarsın?', 2, [
         ['Her denemede hem hızı hem yükü değiştiririm.', 'Hangi değişikliğin fark yarattığını ayıramazsın.'],
         ['Sadece en yüksek sayıyı not ederim.', 'Karşılaştırma için her koşulun kaydı gerekir.'],
