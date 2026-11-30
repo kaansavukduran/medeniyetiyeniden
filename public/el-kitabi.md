@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 0.7.0
+Sürüm 0.8.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -660,3 +660,142 @@ Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır.
 [DSÖ · Acil durum çevre sağlığı](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
 
 [CDC · Afet sonrası gıda güvenliği](https://www.cdc.gov/food-safety/foods/keep-food-safe-after-emergency.html)
+
+## Dijital Sistemler
+
+Bitleri sayıya ve karara çevir. Bellek, program ve kayıt zincirini yeniden kur.
+
+### Bitlerle sayı göster
+
+Bit iki durumdan birini alır. İkili sayıda sağdan başlar, her hanede değeri ikiye katlarsın. 1011 sayısı 8 + 0 + 2 + 1’dir.
+
+**Gerekenler** Dört iki yüzlü kâğıt kart ve ağırlık çizelgesi.
+
+1. Sağdan başlayarak 1, 2, 4 ve 8 değerlerini yaz.
+2. Her kartın açık yüzünü 1, kapalı yüzünü 0 olarak belirle.
+3. Yalnız açık kartların ağırlığını topla. Sonucu onluk birimde yaz.
+4. Başka bir kişinin bildirdiği üç sayıyı kartlarla kodla ve birlikte çöz.
+
+**Başarı kontrolü** İkinci kişi ağırlık çizelgesinden önceki ve yeni dizileri doğru okuyabiliyor.
+
+**Sorun çıkarsa** Sonuç iki kat fazlaysa sağ uçtaki birler hanesinden başladığını kontrol et.
+
+**Durma koşulu** Kartlar yalnız temsil gösterir. Elektronik devrede bitler gerilim aralıklarıyla güvenli biçimde ayrılır.
+
+### İki girişten tek karar üret
+
+VE kapısında iki giriş de 1 ise çıkış 1 olur. VEYA kapısında en az bir girişin 1 olması yeterlidir. XOR yalnızca girişler farklı olduğunda 1 verir.
+
+**Gerekenler** Kâğıt, iki giriş kartı ve bir çıkış kartı veya çevrimdışı devre simülatörü.
+
+1. İki giriş için 00, 01, 10 ve 11 kombinasyonlarını yaz.
+2. Her çiftte VE, VEYA ve XOR çıkışlarını ayrı sütunlara koy.
+3. Her çıkışı tanımından kontrol et. Sonra ikinci kişinin aynı tabloyu bağımsız hazırlamasını iste.
+4. Basit bir kapı koşulu yaz ve her girişle beklenen sonucu kaydet.
+
+**Başarı kontrolü** Dört giriş çifti için çıkışlar tekrar hesaplanınca aynı sonuç elde ediliyor.
+
+**Sorun çıkarsa** VEYA ve XOR karıştıysa iki girişin de 1 olduğu satırı karşılaştır.
+
+**Durma koşulu** Eğitim mantığı gerçek bir güvenlik kilidini tasarlamak ve test etmek için yeterli değildir.
+
+![Röle, vakum triyodu ve transistör işlev karşılaştırması.](art/diagrams/levha-5.png)
+
+**Tarihten bir not** Standart mantık devresi aileleri 1960’larda yaygınlaşmaya başladı. Benzer arayüzlere sahip parçalar daha büyük devreleri kurmayı kolaylaştırdı.
+
+[Computer History Museum · Standart mantık devreleri](https://www.computerhistory.org/siliconengine/standard-logic-ic-families-introduced/)
+
+### Toplam, elde ve bellek
+
+Yarım toplayıcı iki bit alır. XOR toplam bitini, VE eldeyi üretir. Bellek bir durumu saklar. Saat sinyali, sıralı bir sistemin durumu hangi adımda güncellediğini belirleyebilir.
+
+**Gerekenler** Dört satırlık doğruluk tablosu, toplam ve elde için iki kart veya devre simülatörü.
+
+1. İki girişi ve beklenen onluk toplamı dört olası çift için yaz.
+2. XOR çıkışını toplam, VE çıkışını elde olarak işaretle.
+3. Elde kartını üst haneye taşı. 1 + 1 için ikili 10 yaz.
+4. Bir bellek kartı ekle. Her saat adımında eski durumu oku ve yeni toplamı yalnız seçilen adımda yaz.
+
+**Başarı kontrolü** Tüm girişlerde toplam ile elde doğru. Yazma yapılmadığında bellek kartındaki eski değer kalıyor.
+
+**Sorun çıkarsa** İki adet 1 toplandığında sonuç 00 çıkıyorsa elde hattını kontrol et.
+
+**Durma koşulu** Öğretim kartı fiziksel saat zamanlaması veya bağlantı güvenliğini doğrulamaz.
+
+[Computer History Museum · Standart mantık devreleri](https://www.computerhistory.org/siliconengine/standard-logic-ic-families-introduced/)
+
+### Talimatı al, çöz ve yürüt
+
+En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne yaptığını çözer ve yürütürsün. Program, hangi işlemlerin hangi sırayla yapılacağını belirtir.
+
+**Gerekenler** Talimat kartı, bir sayı saklayan yazmaç kutusu ve adım tablosu.
+
+1. Üç talimat yaz: YÜKLE 2, EKLE 3, DUR. İlk satır adresini işaretle.
+2. İlk talimatı çıkar. YÜKLE için yazmaca 2 koy.
+3. Bir sonraki talimatı oku. Yazmaca 3 ekle, sonucu kaydet.
+4. DUR okunduğunda yeni işlem yapma. Başka biri aynı adımları bağımsız çalıştırsın.
+
+**Başarı kontrolü** İki çalıştırmada yazmaç 5 olur ve DUR adımında sabit kalır.
+
+**Sorun çıkarsa** İlk adım doğru, ikinci yanlışsa yazmacın eski değeri ve okunan talimatı ayrı kontrol et.
+
+**Durma koşulu** Modeli gerçek donanımın hız veya zamanlama sınırı olarak kullanma.
+
+![ENIAC üzerinde kartlı giriş, ayar, hesap birimleri ve çıkış.](art/diagrams/levha-4.png)
+
+**Tarihten bir not** Intel 4004, 1971’de bir işlemcinin işlevlerini tek yongada toplayan erken ticari örneklerden biriydi.
+
+[Computer History Museum · Mikroişlemci](https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/)
+
+### Arşivi başka bir cihazda geri getir
+
+İşletim sistemi aygıtları ve dosyaları yönetir. Ağ cihazları birbirine bağlar. Çevrimdışı arşiv ağ kesildiğinde çalışabilir. Bir yedek, geri yüklenebildiği gösterildiğinde işe yarar.
+
+**Gerekenler** Örnek stok dosyası, iki ayrı saklama yeri ve kayıt çizelgesi.
+
+1. Yapay örnek veriyi açık bir dosya biçiminde kaydet. Tarih ve sürümü ekle.
+2. Ayrı bir konuma kopyala. Yedeği oluşturan ve kontrol eden kişiyi kaydet.
+3. Asıl veriye dokunmadan yedeği test klasörüne geri getir.
+4. Dosyayı açıp son kaydı doğrula. İkinci kişi aynı kurtarma işlemini yapabilsin.
+
+**Başarı kontrolü** Örnek dosya çevrimdışı ve başka bir cihazda açılabiliyor. Son kayıt beklenen sürümle eşleşiyor.
+
+**Sorun çıkarsa** Yedek açılmıyorsa dosya biçimini, izinleri ve kopya tarihini kontrol et.
+
+**Durma koşulu** Gerçek kişisel dosyalarla silme veya kurtarma deneyi yapma.
+
+**Tarihten bir not** Tim Berners-Lee 1989’da CERN’de Web için bir öneri yazdı. Web, ağ üzerinde bağlantılı belgelere erişim sağladı.
+
+[CERN · Web’in doğuşu](https://home.cern/science/computing/the-birth-of-the-web)
+
+## Seçili teknoloji kronolojisi
+
+Tarihler buluntuyu, belgeyi veya yayımlanmayı gösterir. Uygulama bölümleri, kurulum önkoşullarına göre sıralanmıştır.
+
+- **Yaklaşık 3,3 milyon yıl önce** · Kenya’daki Lomekwi buluntuları, bilinen erken taş alet örnekleri arasındadır. Bölüm 2. [Kaynak](https://pubmed.ncbi.nlm.nih.gov/25993961/)
+
+- **Yaklaşık 1 milyon yıl önce** · Güney Afrika’daki Wonderwerk Mağarası’nda yerinde yanma kalıntıları bulundu. Bölüm 1. [Kaynak](https://pubmed.ncbi.nlm.nih.gov/22474385/)
+
+- **Yaklaşık 400 bin yıl önce** · İngiltere’de Barnham’daki bulgular bilinçli ateş yakımı için ayrı kanıt sunuyor. Bölüm 1. [Kaynak](https://pubmed.ncbi.nlm.nih.gov/41372405/)
+
+- **Erken üretim toplulukları** · Gıda üretimi ve evcilleştirme farklı bölgelerde ve farklı türlerle gelişti. Bölüm 3. [Kaynak](https://pubmed.ncbi.nlm.nih.gov/24757054/)
+
+- **Yaklaşık 5.200 yıl önce** · Ljubljana Bataklıkları’ndaki ahşap tekerlek ve dingil buluntusu, bu parçaların birlikte kullanıldığını gösteriyor. Bölüm 4. [Kaynak](https://mgml.si/en/city-museum/exhibitions/211/the-wheel-5200-years/)
+
+- **MÖ 4. binyıl sonu – 3. binyıl başı** · Mezopotamya’daki kil tabletler tahıl dağıtımı gibi idari bilgileri kaydetti. Bölüm 1. [Kaynak](https://www.metmuseum.org/art/collection/search/327384)
+
+- **Antik Akdeniz** · Antikythera düzeneği astronomik çevrimleri mekanik dişlilerle temsil etti. Bölüm 4. [Kaynak](https://www.nature.com/articles/nature05357)
+
+- **1608** · Hollandalı usta Hans Lipperhey erken bir teleskop geliştirdi. Sonraki tasarımlar mercek düzenini değiştirdi. Bölüm 7. [Kaynak](https://catalogue.museogalileo.it/multimedia/TelescopeBis.html)
+
+- **18. yüzyıl** · James Watt’ın ayrı yoğuşturucusu buhar makinesinin tekrar eden ısı kayıplarını azaltmayı amaçladı. Bölüm 5. [Kaynak](https://collection.sciencemuseumgroup.org.uk/objects/co50928)
+
+- **1946** · ENIAC kamuya tanıtıldı. Hesap birimleri ve fiş panolarıyla programlama, oda ölçeğindeki bir düzenekte çalışıyordu. Bölüm 8. [Kaynak](https://www.computerhistory.org/timeline/1946/)
+
+- **1971** · Intel 4004, işlemci işlevlerini tek bir yongaya taşıyan erken ticari örneklerden biriydi. Bölüm 8. [Kaynak](https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/)
+
+- **1989** · Tim Berners-Lee CERN’de Web için öneri sundu. Bağlantılı belgeler ağ üzerinden okunabildi. Bölüm 8. [Kaynak](https://home.cern/science/computing/the-birth-of-the-web)
+
+## Uyarlama kaynakları
+
+Uyarlama kaynakları: Medeniyeti Yeniden İnşa Etme El Kitabı v0.46.0 ve Görsel İnsanlık Teknoloji Atlası: Ateşten Yapay Zekâya Kesintisiz Kronoloji. Bölüm kartlarında kullanılan kurum ve araştırma kaynakları ilgili uygulamaya bağlanır.

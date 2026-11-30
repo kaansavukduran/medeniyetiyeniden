@@ -99,5 +99,15 @@ for chapter in book["chapters"]:
             story.append(Spacer(1, 4))
             story.extend(source_link(source) for source in page["sources"])
 
+if book.get("timeline"):
+    story.extend([PageBreak(), Bookmark("Seçili teknoloji kronolojisi", "kronoloji", heading), Paragraph(escape(book["timelineIntro"]), par)])
+    for chapter, date, event, url in book["timeline"]:
+        story.append(KeepTogether([
+            Paragraph(escape(date), sub),
+            Paragraph(escape(event), par),
+            source_link({"label": f"Kaynak · Bölüm {chapter}", "url": url}),
+        ]))
+    story.extend([Paragraph("Uyarlama kaynakları", sub), Paragraph(escape(book["origins"]), par)])
+
 doc = BookDocument(argv[2], pagesize=A4, title=book["title"], subject="Türkçe teknik edisyon", author="Fragaria Interactive", leftMargin=19 * mm, rightMargin=19 * mm, topMargin=21 * mm, bottomMargin=17 * mm)
 doc.build(story, onFirstPage=decorate, onLaterPages=decorate)

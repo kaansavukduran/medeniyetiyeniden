@@ -1,0 +1,16 @@
+export const chronology = [
+  [2, 'Yaklaşık 3,3 milyon yıl önce', 'Kenya’daki Lomekwi buluntuları, bilinen erken taş alet örnekleri arasındadır.', 'https://pubmed.ncbi.nlm.nih.gov/25993961/'],
+  [1, 'Yaklaşık 1 milyon yıl önce', 'Güney Afrika’daki Wonderwerk Mağarası’nda yerinde yanma kalıntıları bulundu.', 'https://pubmed.ncbi.nlm.nih.gov/22474385/'],
+  [1, 'Yaklaşık 400 bin yıl önce', 'İngiltere’de Barnham’daki bulgular bilinçli ateş yakımı için ayrı kanıt sunuyor.', 'https://pubmed.ncbi.nlm.nih.gov/41372405/'],
+  [3, 'Erken üretim toplulukları', 'Gıda üretimi ve evcilleştirme farklı bölgelerde ve farklı türlerle gelişti.', 'https://pubmed.ncbi.nlm.nih.gov/24757054/'],
+  [4, 'Yaklaşık 5.200 yıl önce', 'Ljubljana Bataklıkları’ndaki ahşap tekerlek ve dingil buluntusu, bu parçaların birlikte kullanıldığını gösteriyor.', 'https://mgml.si/en/city-museum/exhibitions/211/the-wheel-5200-years/'],
+  [1, 'MÖ 4. binyıl sonu – 3. binyıl başı', 'Mezopotamya’daki kil tabletler tahıl dağıtımı gibi idari bilgileri kaydetti.', 'https://www.metmuseum.org/art/collection/search/327384'],
+  [4, 'Antik Akdeniz', 'Antikythera düzeneği astronomik çevrimleri mekanik dişlilerle temsil etti.', 'https://www.nature.com/articles/nature05357'],
+  [7, '1608', 'Hollandalı usta Hans Lipperhey erken bir teleskop geliştirdi. Sonraki tasarımlar mercek düzenini değiştirdi.', 'https://catalogue.museogalileo.it/multimedia/TelescopeBis.html'],
+  [5, '18. yüzyıl', 'James Watt’ın ayrı yoğuşturucusu buhar makinesinin tekrar eden ısı kayıplarını azaltmayı amaçladı.', 'https://collection.sciencemuseumgroup.org.uk/objects/co50928'],
+  [8, '1946', 'ENIAC kamuya tanıtıldı. Hesap birimleri ve fiş panolarıyla programlama, oda ölçeğindeki bir düzenekte çalışıyordu.', 'https://www.computerhistory.org/timeline/1946/'],
+  [8, '1971', 'Intel 4004, işlemci işlevlerini tek bir yongaya taşıyan erken ticari örneklerden biriydi.', 'https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/'],
+  [8, '1989', 'Tim Berners-Lee CERN’de Web için öneri sundu. Bağlantılı belgeler ağ üzerinden okunabildi.', 'https://home.cern/science/computing/the-birth-of-the-web'],
+  [9, '2017', 'Transformer çalışması, dizideki öğelerin ilişkisini dikkat mekanizmasıyla ele alan bir mimari sundu.', 'https://proceedings.neurips.cc/paper/7181-attention-is-all-you-need'],
+  [9, '2010’ların sonu', 'EUV litografi, kısa dalga boylu ışık ve özel optiklerle çip üretiminde kullanıma girdi.', 'https://www.asml.com/en/company/stories/2022/making-euv-lab-to-fab'],
+]

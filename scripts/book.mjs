@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { chronology } from './chronology.mjs'
 
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const files = (await readdir(new URL('../src/chapters/', import.meta.url))).filter(name => name.endsWith('.ts')).sort()
@@ -39,10 +40,18 @@ for (const chapter of chapters) {
     for (const source of page.sources ?? []) markdown.push('[' + source.label + '](' + source.url + ')')
   }
 }
+const timeline = chronology.filter(([chapter]) => chapter <= chapters.length)
+const timelineIntro = 'Tarihler buluntuyu, belgeyi veya yayımlanmayı gösterir. Uygulama bölümleri, kurulum önkoşullarına göre sıralanmıştır.'
+markdown.push('## Seçili teknoloji kronolojisi', timelineIntro)
+for (const [chapter, date, event, url] of timeline) {
+  markdown.push('- **' + date + '** · ' + event + ' Bölüm ' + chapter + '. [Kaynak](' + url + ')')
+}
+const origins = 'Uyarlama kaynakları: Medeniyeti Yeniden İnşa Etme El Kitabı v0.46.0 ve Görsel İnsanlık Teknoloji Atlası: Ateşten Yapay Zekâya Kesintisiz Kronoloji. Bölüm kartlarında kullanılan kurum ve araştırma kaynakları ilgili uygulamaya bağlanır.'
+markdown.push('## Uyarlama kaynakları', origins)
 const path = await mkdtemp(join(tmpdir(), 'medeniyet-book-'))
 try {
   const input = join(path, 'book.json')
-  await writeFile(input, JSON.stringify({ title, version, intro, chapters }))
+  await writeFile(input, JSON.stringify({ title, version, intro, chapters, timeline, timelineIntro, origins }))
   const result = spawnSync('python3', ['scripts/book.py', input, 'public/el-kitabi.pdf'], { stdio: 'inherit' })
   if (result.error || result.status !== 0) throw result.error ?? new Error('Book generation failed')
   await writeFile('public/el-kitabi.md', markdown.join('\n\n') + '\n')
