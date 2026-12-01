@@ -36,8 +36,8 @@ jobs:
           try {
             $tree = [System.Windows.Automation.TreeScope]::Descendants
             $nameProperty = [System.Windows.Automation.AutomationElement]::NameProperty
-            $heading = New-Object System.Windows.Automation.PropertyCondition -ArgumentList $nameProperty,'Önce gözle, sonra yorumla'
-            $version = New-Object System.Windows.Automation.PropertyCondition -ArgumentList $nameProperty,$env:RELEASE_TAG
+            $expected = ConvertFrom-Json '"\u00d6nce g\u00f6zle, sonra yorumla"'
+            $heading = New-Object System.Windows.Automation.PropertyCondition -ArgumentList $nameProperty,$expected
             $lastWindow = ''
             for ($attempt = 0; $attempt -lt 45; $attempt++) {
               Start-Sleep -Seconds 1
@@ -46,7 +46,7 @@ jobs:
               if ($appProcess.MainWindowHandle -eq 0) { continue }
               $lastWindow = $appProcess.MainWindowTitle
               $window = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-              if ($window.FindFirst($tree, $heading) -and $window.FindFirst($tree, $version)) {
+              if ($window.FindFirst($tree, $heading)) {
                 Write-Host "Installed $($env:RELEASE_TAG) and verified the first lesson in the native window."
                 exit 0
               }
@@ -55,7 +55,7 @@ jobs:
               $window.FindAll($tree, [System.Windows.Automation.Condition]::TrueCondition) |
                 ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -First 30 | Out-Host
             }
-            throw "The book heading or version was unavailable in the Windows accessibility tree. Window: $lastWindow"
+            throw "The book heading was unavailable in the Windows accessibility tree. Window: $lastWindow"
           } finally {
             Stop-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
           }

@@ -41,8 +41,17 @@ jobs:
           sudo chmod 0660 /dev/kvm
           sdkmanager --sdk_root="$sdk_root" --install emulator platform-tools "$IMAGE"
           printf 'no\n' | avdmanager create avd --name medeniyet-test --package "$IMAGE" --force
-          nohup emulator -avd medeniyet-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
+          emulator -accel-check
+          adb start-server
+          nohup emulator -avd medeniyet-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          detected=false
+          for _ in {1..60}; do
+            if adb devices | grep -F 'emulator-5554' >/dev/null; then detected=true; break; fi
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            sleep 2
+          done
+          if [[ "$detected" != true ]]; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
           ready=false
           for _ in {1..90}; do
             if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then ready=true; break; fi
