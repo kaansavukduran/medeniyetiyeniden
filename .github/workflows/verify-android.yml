@@ -1,0 +1,75 @@
+name: Verify released Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published version to install and launch
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      APP_ID: com.fragariainteractive.medeniyetiyeniden
+      IMAGE: system-images;android-30;google_apis;x86_64
+    steps:
+      - name: Download signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$RELEASE_TAG" --pattern "medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk" --dir "$RUNNER_TEMP"
+      - name: Boot Android emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chown root:"$(id -gn)" /dev/kvm
+          sudo chmod 0660 /dev/kvm
+          sdkmanager --install "$IMAGE"
+          printf 'no\n' | avdmanager create avd --name medeniyet-test --package "$IMAGE" --force
+          nohup emulator -avd medeniyet-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          ready=false
+          for _ in {1..90}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then ready=true; break; fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+          adb shell getprop ro.product.cpu.abilist
+          adb shell wm size 900x1800
+          adb shell wm density 220
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+      - name: Install exact release and open the book offline
+        run: |
+          set -euo pipefail
+          adb install "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell am start -W -n "$APP_ID/.MainActivity"
+          shown=false
+          for _ in {1..15}; do
+            adb shell uiautomator dump /sdcard/book.xml >/dev/null 2>&1 || true
+            if adb shell cat /sdcard/book.xml | grep -F 'Önce gözle, sonra yorumla' >/dev/null; then shown=true; break; fi
+            sleep 2
+          done
+          adb exec-out screencap -p > "$RUNNER_TEMP/installed-book.png"
+          adb shell cat /sdcard/book.xml > "$RUNNER_TEMP/book.xml" || true
+          if [[ "$shown" != true ]]; then adb logcat -d -s AndroidRuntime chromium; exit 1; fi
+          adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
+          echo 'Signed ARM64 release installed and showed the first lesson while offline.'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-installed-book
+          path: |
+            ${{ runner.temp }}/installed-book.png
+            ${{ runner.temp }}/book.xml
+            ${{ runner.temp }}/emulator.log
+          if-no-files-found: ignore
