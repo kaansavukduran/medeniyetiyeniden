@@ -1,0 +1,106 @@
+name: Verify released Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published version to install and launch
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install published x64 package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release tag' }
+          $dest = Join-Path $env:RUNNER_TEMP 'medeniyet-app'
+          gh release download $env:RELEASE_TAG --pattern '*_x64-setup.exe' --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
+          $installer = Get-ChildItem $env:RUNNER_TEMP -Filter '*_x64-setup.exe' | Select-Object -First 1
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
+          $exe = Join-Path $dest 'medeniyetiyeniden.exe'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'Installed executable not found' }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223'
+          $appProcess = Start-Process -FilePath $exe -PassThru
+          try {
+            @'
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+
+          let socket;
+          const deadline = Date.now() + 30_000;
+          while (!socket && Date.now() < deadline) {
+            try {
+              const response = await fetch('http://127.0.0.1:9223/json/list');
+              const pages = await response.json();
+              const app = pages.find(page => page.type === 'page' && /tauri\.localhost|tauri:\/\//.test(page.url));
+              if (app) socket = new WebSocket(app.webSocketDebuggerUrl);
+            } catch { /* WebView2 is still starting. */ }
+            if (!socket) await delay(350);
+          }
+          assert(socket, 'Installed book did not open a local WebView2 page');
+          await new Promise((resolve, reject) => {
+            socket.addEventListener('open', resolve, { once: true });
+            socket.addEventListener('error', reject, { once: true });
+            setTimeout(() => reject(new Error('WebView2 connection timed out')), 5_000).unref();
+          });
+
+          let sequence = 0;
+          function evaluate(expression) {
+            return new Promise((resolve, reject) => {
+              const id = ++sequence;
+              const onMessage = event => {
+                const message = JSON.parse(event.data);
+                if (message.id !== id) return;
+                clearTimeout(timeout);
+                socket.removeEventListener('message', onMessage);
+                if (message.error || message.result.exceptionDetails) reject(new Error(JSON.stringify(message)));
+                else resolve(message.result.result.value);
+              };
+              const timeout = setTimeout(() => reject(new Error('WebView2 evaluation timed out')), 5_000);
+              socket.addEventListener('message', onMessage);
+              socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+            });
+          }
+
+          async function waitFor(expression) {
+            for (let attempt = 0; attempt < 30; attempt++) {
+              const value = await evaluate(expression);
+              if (value) return value;
+              await delay(250);
+            }
+            throw new Error(`Condition did not become true: ${expression}`);
+          }
+
+          try {
+            await waitFor('document.querySelector("main h1")?.textContent');
+            assert.equal(await evaluate('document.querySelectorAll(".chapter-link").length'), 9);
+            assert.equal(await evaluate('document.querySelector(".version").textContent'), process.env.RELEASE_TAG);
+            const start = await evaluate('location.hash');
+            await evaluate('document.querySelector(".pager .next").click()');
+            await waitFor(`location.hash && location.hash !== ${JSON.stringify(start)}`);
+            const route = await evaluate('location.hash');
+            await evaluate('location.reload()');
+            await waitFor('document.querySelector("main h1")?.textContent');
+            assert.equal(await evaluate('location.hash'), route);
+            console.log('Released x64 installer, local WebView2, nine chapters, navigation and reload passed');
+          } finally {
+            socket.close();
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'verify-book.mjs') -Encoding utf8
+            node (Join-Path $env:RUNNER_TEMP 'verify-book.mjs')
+            if ($LASTEXITCODE -ne 0) { throw 'Installed application check failed' }
+          } finally {
+            Stop-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
+          }
