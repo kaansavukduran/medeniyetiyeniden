@@ -9,22 +9,43 @@ export const sceneNames: Record<Theme, string> = {
 type Outcome = 'idle' | 'success' | 'retry'
 type Point = [number, number]
 
-export function drawScene(canvas: HTMLCanvasElement, theme: Theme, aion: HTMLImageElement, outcome: Outcome, frame = 0, wet = false) {
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
+export const sceneWidth = 360
+export const sceneHeight = 220
+const tile = 64
+const foot = 62
+const backgrounds = new Map<string, HTMLCanvasElement>()
+const showGrid = import.meta.env.DEV && new URLSearchParams(location.search).has('izgara')
+
+export function drawScene(canvas: HTMLCanvasElement, theme: Theme, guide: HTMLImageElement, outcome: Outcome, elapsed = 0, wet = false) {
+  const screen = canvas.getContext('2d')
+  if (!screen) return
+  let ctx = screen
   const w = canvas.width
   const h = canvas.height
   ctx.imageSmoothingEnabled = false
   const rect = (color: string, x: number, y: number, width: number, height: number) => {
     ctx.fillStyle = color
-    ctx.fillRect(Math.round(x), Math.round(y), width, height)
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height))
   }
+  // Rasterize polygons into complete screen pixels, including diagonal edges.
   const shape = (color: string, points: Point[]) => {
     ctx.fillStyle = color
-    ctx.beginPath()
-    points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
-    ctx.closePath()
-    ctx.fill()
+    const minY = Math.max(0, Math.floor(Math.min(...points.map(point => point[1]))))
+    const maxY = Math.min(h, Math.ceil(Math.max(...points.map(point => point[1]))))
+    for (let y = minY; y < maxY; y++) {
+      const scan = y + 0.5
+      const edges: number[] = []
+      for (let i = 0; i < points.length; i++) {
+        const [x1, y1] = points[i]
+        const [x2, y2] = points[(i + 1) % points.length]
+        if ((scan < y1) !== (scan < y2)) edges.push(x1 + (scan - y1) * (x2 - x1) / (y2 - y1))
+      }
+      edges.sort((a, b) => a - b)
+      for (let i = 0; i + 1 < edges.length; i += 2) {
+        const left = Math.ceil(edges[i] - 0.5)
+        ctx.fillRect(left, y, Math.ceil(edges[i + 1] - 0.5) - left, 1)
+      }
+    }
   }
   let seed = 279313
   const random = () => {
@@ -50,81 +71,97 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, aion: HTMLIma
   }
   const indoors = ['workshop', 'power', 'optics', 'digital', 'chip'].includes(theme)
   const evening = theme === 'fire' || wet
-  if (indoors) {
-    rect('#24332c', 0, 0, w, h)
-    for (let y = 6; y < 123; y += 12) {
-      rect(y % 24 === 6 ? '#2d3d34' : '#293a31', 0, y, w, 11)
-      for (let x = (y % 24) * 3; x < w; x += 76) rect('#1e2e29', x, y, 1, 11)
-    }
-    rect('#182923', 27, 23, 133, 81)
-    rect('#91a987', 32, 28, 123, 71)
-    shape('#566e5c', [[32, 99], [32, 74], [66, 61], [99, 78], [121, 54], [155, 65], [155, 99]])
-    rect('#32483c', 91, 28, 4, 71)
-    rect('#32483c', 32, 61, 123, 4)
-    rect('#ab8960', 26, 100, 135, 5)
-    rect('#504a36', 0, 125, w, 95)
-    for (let y = 127; y < h; y += 9) rect('#655a42', 0, y, w, 1)
-    for (let x = 0; x < w; x += 51) rect('#433f31', x, 136 + Math.floor(random() * 43), 1, 33)
-    stack(179, 176, 151, 31, 26, '#664632', '#956747', '#ad8556')
-    rect('#4b3829', 188, 167, 8, 38)
-    rect('#4b3829', 316, 167, 8, 38)
-    rect('#c89c60', 190, 149, 137, 2)
-  } else {
-    for (let y = 0; y < 112; y++) {
-      const colors = evening ? ['#283b47', '#425755', '#76674e'] : ['#a7c1a7', '#cbd1a6', '#e3ce9d']
-      rect(colors[y < 44 ? 0 : y < 80 ? 1 : 2], 0, y, w, 1)
-    }
-    rect(evening ? '#cba572' : '#f2ddae', 286, 22, 20, 16)
-    rect(evening ? '#cba572' : '#f2ddae', 282, 26, 28, 8)
-    for (let i = 0; i < 16; i++) {
-      const x = random() * w
-      const y = 12 + random() * 46
-      rect(evening ? '#53605b' : '#d7d6b0', x, y, 9 + random() * 37, 1)
-    }
-    shape('#839782', [[0, 81], [38, 54], [68, 64], [118, 28], [166, 63], [195, 48], [241, 71], [297, 44], [360, 66], [360, 134], [0, 134]])
-    shape('#637d69', [[0, 97], [43, 84], [76, 88], [133, 60], [175, 78], [217, 71], [275, 96], [321, 69], [360, 78], [360, 131], [0, 131]])
-    for (let x = 0; x <= w + 9; x += 8) tree(x + random() * 6, 120 + random() * 13, 20 + random() * 32, '#3e6555', '#507462')
-    rect(evening ? '#354e3f' : '#4d7354', 0, 116, w, 104)
-    shape(evening ? '#4e5540' : '#738155', [[0, 163], [52, 149], [119, 155], [180, 135], [227, 152], [291, 140], [360, 161], [360, 220], [0, 220]])
-    shape(evening ? '#665942' : '#a19968', [[0, 203], [74, 189], [149, 176], [207, 175], [269, 165], [291, 169], [218, 198], [186, 220], [0, 220]])
-    if (['river', 'watermill'].includes(theme)) {
-      const bank: Point[] = [[0, 121], [49, 120], [87, 128], [102, 138], [85, 147], [91, 153], [143, 161], [152, 173], [122, 182], [73, 189], [47, 208], [63, 220], [0, 220]]
-      shape('#92875e', bank)
-      shape('#3c696b', bank.map(([x, y]) => [Math.max(0, x - 5), y - 2]))
-      shape('#55908b', [[0, 136], [58, 133], [76, 137], [60, 147], [78, 157], [121, 165], [131, 171], [95, 179], [41, 187], [19, 204], [27, 220], [0, 220]])
-      for (let i = 0; i < 44; i++) {
-        const y = 131 + random() * 88
-        const maxX = y > 199 ? 27 : y < 149 ? 58 : (y < 176 ? 85 : 50)
-        rect(i % 4 === 0 ? '#9cb5a0' : '#70a29a', random() * maxX, y, 3 + random() * 20, 1)
+  const cacheKey = theme + (wet ? '/wet' : '')
+  let background = backgrounds.get(cacheKey)
+  if (!background) {
+    background = document.createElement('canvas')
+    background.width = w
+    background.height = h
+    backgrounds.set(cacheKey, background)
+    ctx = background.getContext('2d')!
+    if (indoors) {
+      rect('#24332c', 0, 0, w, h)
+      for (let y = 6; y < 123; y += 12) {
+        rect(y % 24 === 6 ? '#2d3d34' : '#293a31', 0, y, w, 11)
+        for (let x = (y % 24) * 3; x < w; x += 76) rect('#1e2e29', x, y, 1, 11)
       }
-    }
-    if (theme === 'field') {
-      for (let row = 0; row < 5; row++) {
-        shape('#61543b', [[159 + row * 8, 141 + row * 10], [288 + row * 4, 135 + row * 10], [301 + row * 4, 142 + row * 10], [169 + row * 8, 146 + row * 10]])
-        for (let col = 0; col < 10; col++) {
-          const x = 169 + row * 8 + col * 12
-          const y = 142 + row * 10 - col * .3
-          rect('#a6a969', x, y - 5, 2, 6)
-          rect('#b9b879', x - 2, y - 4, 5, 2)
+      rect('#182923', 27, 23, 133, 81)
+      rect('#91a987', 32, 28, 123, 71)
+      shape('#566e5c', [[32, 99], [32, 74], [66, 61], [99, 78], [121, 54], [155, 65], [155, 99]])
+      rect('#32483c', 91, 28, 4, 71)
+      rect('#32483c', 32, 61, 123, 4)
+      rect('#ab8960', 26, 100, 135, 5)
+      rect('#504a36', 0, 125, w, 95)
+      for (let y = 127; y < h; y += 9) rect('#655a42', 0, y, w, 1)
+      for (let x = 0; x < w; x += 51) rect('#433f31', x, 136 + Math.floor(random() * 43), 1, 33)
+    } else {
+      for (let y = 0; y < 112; y++) {
+        const colors = evening ? ['#283b47', '#425755', '#76674e'] : ['#a7c1a7', '#cbd1a6', '#e3ce9d']
+        rect(colors[y < 44 ? 0 : y < 80 ? 1 : 2], 0, y, w, 1)
+      }
+      rect(evening ? '#cba572' : '#f2ddae', 286, 22, 20, 16)
+      rect(evening ? '#cba572' : '#f2ddae', 282, 26, 28, 8)
+      for (let i = 0; i < 16; i++) {
+        const x = random() * w
+        const y = 12 + random() * 46
+        rect(evening ? '#53605b' : '#d7d6b0', x, y, 9 + random() * 37, 1)
+      }
+      shape('#839782', [[0, 81], [38, 54], [68, 64], [118, 28], [166, 63], [195, 48], [241, 71], [297, 44], [360, 66], [360, 134], [0, 134]])
+      shape('#637d69', [[0, 97], [43, 84], [76, 88], [133, 60], [175, 78], [217, 71], [275, 96], [321, 69], [360, 78], [360, 131], [0, 131]])
+      for (let x = 0; x <= w + 9; x += 8) tree(x + random() * 6, 120 + random() * 13, 20 + random() * 32, '#3e6555', '#507462')
+      rect(evening ? '#354e3f' : '#4d7354', 0, 116, w, 104)
+      shape(evening ? '#4e5540' : '#738155', [[0, 163], [52, 149], [119, 155], [180, 135], [227, 152], [291, 140], [360, 161], [360, 220], [0, 220]])
+      shape(evening ? '#665942' : '#a19968', [[0, 203], [74, 189], [149, 176], [207, 175], [269, 165], [291, 169], [218, 198], [186, 220], [0, 220]])
+      if (['river', 'watermill'].includes(theme)) {
+        const bank: Point[] = [[0, 121], [49, 120], [87, 128], [102, 138], [85, 147], [91, 153], [143, 161], [152, 173], [122, 182], [73, 189], [47, 208], [63, 220], [0, 220]]
+        shape('#92875e', bank)
+        shape('#3c696b', bank.map(([x, y]) => [Math.max(0, x - 5), y - 2]))
+        shape('#55908b', [[0, 136], [58, 133], [76, 137], [60, 147], [78, 157], [121, 165], [131, 171], [95, 179], [41, 187], [19, 204], [27, 220], [0, 220]])
+        for (let i = 0; i < 44; i++) {
+          const y = 131 + random() * 88
+          const maxX = y > 199 ? 27 : y < 149 ? 58 : (y < 176 ? 85 : 50)
+          rect(i % 4 === 0 ? '#9cb5a0' : '#70a29a', random() * maxX, y, 3 + random() * 20, 1)
         }
       }
+      if (theme === 'field') {
+        for (let row = 0; row < 5; row++) {
+          shape('#61543b', [[159 + row * 8, 141 + row * 10], [288 + row * 4, 135 + row * 10], [301 + row * 4, 142 + row * 10], [169 + row * 8, 146 + row * 10]])
+          for (let col = 0; col < 10; col++) {
+            const x = 169 + row * 8 + col * 12
+            const y = 142 + row * 10 - col * .3
+            rect('#a6a969', x, y - 5, 2, 6)
+            rect('#b9b879', x - 2, y - 4, 5, 2)
+          }
+        }
+      }
+      for (let i = 0; i < 147; i++) {
+        const x = random() * w
+        const y = 121 + random() * 98
+        if (['river','watermill'].includes(theme) && x < 153) continue
+        rect(i % 3 === 0 ? '#93a16b' : '#596f4a', x, y, 1 + random() * 5, 1)
+      }
+      tree(21, 164, 82, '#254838', '#395b43')
+      tree(323, 153, 86, '#284c3b', '#3e654b')
+      tree(351, 185, 112, '#233f35', '#355440')
     }
-    for (let i = 0; i < 147; i++) {
-      const x = random() * w
-      const y = 121 + random() * 98
-      if (['river','watermill'].includes(theme) && x < 153) continue
-      rect(i % 3 === 0 ? '#93a16b' : '#596f4a', x, y, 1 + random() * 5, 1)
-    }
-    tree(21, 164, 82, '#254838', '#395b43')
-    tree(323, 153, 86, '#284c3b', '#3e654b')
-    tree(351, 185, 112, '#233f35', '#355440')
-  }
 
-  const actor = (x: number, ground: number) => {
-    shape('#364436', [[x - 17, ground - 1], [x + 17, ground - 1], [x + 12, ground + 3], [x - 13, ground + 3]])
-    const sprite = outcome === 'success' ? [2, 1, 0][frame % 3] : 0
-    ctx.drawImage(aion, sprite * 48, 0, 48, 48, x - 24, ground - 46, 48, 48)
+    if (wet) {
+      for (let i = 0; i < 32; i++) rect('#82938a', random() * w, 15 + random() * 197, 1, 3)
+    }
   }
+  ctx = screen
+  ctx.drawImage(background, 0, 0)
+
+  const actors: { y: number; paint: () => void }[] = []
+  const atDepth = (y: number, paint: () => void) => actors.push({ y, paint })
+  const actor = (x: number, ground: number) => atDepth(ground, () => {
+    shape('#364436', [[x - 19, ground - 1], [x + 19, ground - 1], [x + 13, ground + 4], [x - 15, ground + 4]])
+    const walking = theme === 'river' && elapsed > 0 && elapsed < 380
+    const frame = walking ? (Math.floor(elapsed / 100) % 2 ? 3 : 0)
+      : outcome === 'success' ? (elapsed > 380 || elapsed === 0 ? 2 : 1)
+      : outcome === 'retry' ? 1 : 0
+    ctx.drawImage(guide, frame * tile, 0, tile, tile, x - tile / 2, ground - foot, tile, tile)
+  })
 
   if (outcome !== 'idle') {
     const x = indoors ? 169 : theme === 'field' ? 132 : 207
@@ -133,61 +170,74 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, aion: HTMLIma
     rect(outcome === 'success' ? '#ecdfb3' : '#e0b38b', x + 5, y - 6, 3, 3)
   }
   if (indoors) {
-    actor(139, 177)
-    stack(207, 140, 93, 17, 5, '#3d593f', '#64815b', '#8ea477')
-    if (theme === 'workshop') {
-      stack(232, 139, 45, 12, 12, '#675c48', '#9d9067', '#d0b177')
-      rect('#403827', 207, 124, 84, 5)
-      rect('#c3a77e', 212, 125, 77, 1)
-      rect('#483d2f', 250, 108, 13, 20)
-    } else {
-      stack(234, 138, 27, 17, 14, '#243f3d', '#4e7367', '#8dbba1')
-      rect(outcome === 'success' ? '#d4e39a' : '#83ad8d', 239, 126, 18, 7)
-      rect('#304c45', 272, 126, 27, 4)
-      rect('#c1a16a', 276, 128, 4, 4)
-      rect('#e0b169', 286, 128, 4, 4)
-      if (theme === 'optics') {
-        rect('#e3d7a8', 290, 96, 3, 33)
-        shape('#adc7bd', [[211, 102], [220, 98], [226, 103], [226, 119], [218, 125], [211, 119]])
-        rect('#e2c07c', 226, 112, outcome === 'success' ? 64 : 46, 1)
+    actor(145, 186)
+    atDepth(176, () => {
+      rect('#4b3829', 188, 167, 8, 38)
+      rect('#4b3829', 316, 167, 8, 38)
+      stack(179, 176, 151, 31, 26, '#664632', '#956747', '#ad8556')
+      rect('#c89c60', 190, 149, 137, 2)
+      stack(207, 140, 93, 17, 5, '#3d593f', '#64815b', '#8ea477')
+      if (theme === 'workshop') {
+        stack(232, 139, 45, 12, 12, '#675c48', '#9d9067', '#d0b177')
+        rect('#403827', 207, 124, 84, 5)
+        rect('#c3a77e', 212, 125, 77, 1)
+        rect('#483d2f', 250, 108, 13, 20)
+      } else {
+        stack(234, 138, 27, 17, 14, '#243f3d', '#4e7367', '#8dbba1')
+        rect(outcome === 'success' ? '#d4e39a' : '#83ad8d', 239, 126, 18, 7)
+        rect('#304c45', 272, 126, 27, 4)
+        rect('#c1a16a', 276, 128, 4, 4)
+        rect('#e0b169', 286, 128, 4, 4)
+        if (theme === 'optics') {
+          rect('#e3d7a8', 290, 96, 3, 33)
+          shape('#adc7bd', [[211, 102], [220, 98], [226, 103], [226, 119], [218, 125], [211, 119]])
+          rect('#e2c07c', 226, 112, outcome === 'success' ? 64 : 46, 1)
+        }
       }
-    }
+    })
   } else {
-    actor(theme === 'field' ? 107 : 185, 186)
-    if (theme === 'shelter' || theme === 'fire' || theme === 'supplies') {
-      if (theme !== 'supplies') {
-        shape('#314735', [[232, 161], [267, 114], [301, 127], [323, 165], [285, 173]])
-        shape(evening ? '#998154' : '#c7b87d', [[237, 159], [267, 116], [292, 163]])
-        shape('#413d2d', [[252, 161], [267, 135], [280, 162]])
-        shape(evening ? '#766749' : '#a09c6e', [[267, 116], [298, 126], [320, 163], [292, 163]])
-        rect('#59462c', 266, 115, 2, 45)
+    const stride = theme === 'river' && outcome === 'success' && elapsed > 0 ? Math.min(1, elapsed / 380) : 0
+    actor((theme === 'field' ? 107 : 185) + Math.round(43 * stride), 186 + Math.round(22 * stride))
+    atDepth(173, () => {
+      if (theme === 'shelter' || theme === 'fire' || theme === 'supplies') {
+        if (theme !== 'supplies') {
+          shape('#314735', [[232, 161], [267, 114], [301, 127], [323, 165], [285, 173]])
+          shape(evening ? '#998154' : '#c7b87d', [[237, 159], [267, 116], [292, 163]])
+          shape('#413d2d', [[252, 161], [267, 135], [280, 162]])
+          shape(evening ? '#766749' : '#a09c6e', [[267, 116], [298, 126], [320, 163], [292, 163]])
+          rect('#59462c', 266, 115, 2, 45)
+        }
+        if (theme === 'fire') {
+          stack(226, 190, 20, 9, 3, '#695c42', '#ad8760', '#413d34')
+          shape('#e08041', [[231, 185], [231, 178], [236, 181], [239, 170], [242, 182], [249, 178], [248, 186]])
+          rect('#edbc6a', 238, 181, 4, 5)
+        }
       }
-      if (theme === 'fire') {
-        stack(226, 190, 20, 9, 3, '#695c42', '#ad8760', '#413d34')
-        shape('#e08041', [[231, 185], [231, 178], [236, 181], [239, 170], [242, 182], [249, 178], [248, 186]])
-        rect('#edbc6a', 238, 181, 4, 5)
+      if (theme === 'watermill') {
+        stack(230, 155, 66, 24, 32, '#6a513e', '#98714b', '#ceac75')
+        shape('#463928', [[225, 122], [259, 101], [313, 122]])
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4
+          rect('#b39761', 223 + Math.cos(angle) * 17, 148 + Math.sin(angle) * 17, 6, 6)
+        }
+        rect('#8f6d4c', 223, 148, 26, 4)
       }
-    }
-    if (theme === 'watermill') {
-      stack(230, 155, 66, 24, 32, '#6a513e', '#98714b', '#ceac75')
-      shape('#463928', [[225, 122], [259, 101], [313, 122]])
-      for (let i = 0; i < 8; i++) {
-        const angle = i * Math.PI / 4
-        rect('#b39761', 223 + Math.cos(angle) * 17, 148 + Math.sin(angle) * 17, 6, 6)
-      }
-      rect('#8f6d4c', 223, 148, 26, 4)
-    }
-    stack(224, 199, 24, 12, 13, '#634a35', '#9d754c', '#bb9560')
-    rect('#d3ad75', 235, 189, 3, 3)
-    stack(251, 200, 12, 7, 10, '#4c7470', '#699590', '#a6bab1')
-    if (theme === 'river') {
+    })
+    atDepth(199, () => {
+      stack(224, 199, 24, 12, 13, '#634a35', '#9d754c', '#bb9560')
+      rect('#d3ad75', 235, 189, 3, 3)
+    })
+    atDepth(200, () => stack(251, 200, 12, 7, 10, '#4c7470', '#699590', '#a6bab1'))
+    if (theme === 'river') atDepth(141, () => {
       stack(111, 141, 17, 7, 5, '#6a6650', '#9a9575', '#b1a78a')
       rect('#5b4933', 138, 101, 3, 31)
       rect('#bcaa6e', 134, 113, 12, 2)
-    }
-    if (wet) {
-      for (let i = 0; i < 32; i++) rect('#82938a', random() * w, 15 + random() * 197, 1, 3)
-    }
+    })
+  }
+  actors.sort((a, b) => a.y - b.y).forEach(item => item.paint())
+  if (showGrid) {
+    for (let x = 0; x < w; x += 8) rect('#ffffff26', x, 0, 1, h)
+    for (let y = 0; y < h; y += 8) rect('#ffffff26', 0, y, w, 1)
   }
 }
 

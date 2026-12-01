@@ -1,6 +1,6 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { drawModel, drawScene, sceneNames } from './scene'
+import { drawModel, drawScene, sceneNames, sceneWidth, sceneHeight } from './scene'
 import { decodeProgress, readAnswer, storageKey } from './state'
 
 declare const __BOOK_VERSION__: string
@@ -21,8 +21,7 @@ try { stored = localStorage.getItem(storageKey) } catch { /* private storage can
 let progress = decodeProgress(stored)
 let activeIndex = 0
 let frameRequest = 0
-let focusOnRoute = false
-let previousIndex = 0
+let sceneObserver: ResizeObserver | undefined
 let booting = false
 
 function save() {
@@ -90,60 +89,109 @@ function diagramsMarkup(page: Page) {
     'art/diagrams/' + escape(diagram.image) + '" alt="' + escape(diagram.caption) + '" loading="lazy" width="620" height="92"></figure>').join('')
 }
 
-function drawReaction(canvas: HTMLCanvasElement, page: Page, success: boolean) {
-  cancelAnimationFrame(frameRequest)
+const spreadLayout = matchMedia('(min-width: 940px)')
+
+function connectScene(page: Page, canvas: HTMLCanvasElement) {
+  const viewport = canvas.parentElement!
+  const figure = viewport.parentElement!
+  const world = document.createElement('canvas')
+  world.width = sceneWidth
+  world.height = sceneHeight
+  const screen = canvas.getContext('2d')!
+  // At narrow widths, pan the camera toward the landmark instead of shrinking the sprites.
+  const centers: Partial<Record<Page['theme'], number>> = { river: 173, shelter: 221, fire: 218, supplies: 204, field: 194, watermill: 194 }
+  const center = centers[page.theme] ?? 190
+  let visible = 0
+  let crop = 0
+  const blit = () => {
+    if (visible) screen.drawImage(world, crop, 0, visible, sceneHeight, 0, 0, canvas.width, canvas.height)
+  }
+  const resize = () => {
+    const dpr = window.devicePixelRatio || 1
+    const pixels = Math.floor(viewport.clientWidth * dpr)
+    if (!pixels) return
+    const scale = Math.max(1, Math.round(dpr), Math.floor(pixels / sceneWidth))
+    visible = Math.max(1, Math.min(sceneWidth, Math.floor(pixels / scale)))
+    crop = Math.max(0, Math.min(sceneWidth - visible, center - Math.floor(visible / 2)))
+    const width = visible * scale
+    const height = sceneHeight * scale
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    canvas.style.width = width / dpr + 'px'
+    canvas.style.height = height / dpr + 'px'
+    figure.style.setProperty('--illustration-width', canvas.style.width)
+    screen.imageSmoothingEnabled = false
+    blit()
+  }
   const wet = page.id === 'ilk-gece'
-  const result = success ? 'success' : 'retry'
-  if (!success || motion.matches) {
-    drawScene(canvas, page.theme, spriteFor(page), result, 0, wet)
-    return
+  const draw = (result: 'idle' | 'success' | 'retry', elapsed = 0) => {
+    drawScene(world, page.theme, spriteFor(page), result, elapsed, wet)
+    blit()
   }
-  const start = performance.now()
-  const animate = (time: number) => {
-    if (!canvas.isConnected) return
-    const elapsed = time - start
-    drawScene(canvas, page.theme, spriteFor(page), result, elapsed < 740 ? Math.floor(elapsed / 250) : 2, wet)
-    if (elapsed < 740) frameRequest = requestAnimationFrame(animate)
+  draw('idle')
+  resize()
+  sceneObserver = new ResizeObserver(resize)
+  sceneObserver.observe(viewport)
+
+  return (success: boolean) => {
+    cancelAnimationFrame(frameRequest)
+    if (!success || motion.matches) {
+      draw(success ? 'success' : 'retry')
+      return
+    }
+    const start = performance.now()
+    const animate = (time: number) => {
+      if (!canvas.isConnected) return
+      if (motion.matches) {
+        draw('success')
+        return
+      }
+      const elapsed = time - start
+      draw('success', elapsed)
+      if (elapsed < 560) frameRequest = requestAnimationFrame(animate)
+    }
+    frameRequest = requestAnimationFrame(animate)
   }
-  frameRequest = requestAnimationFrame(animate)
 }
 
-function render(index: number, setFocus: boolean, direction = 0) {
+function render(index: number, setFocus: boolean) {
   cancelAnimationFrame(frameRequest)
+  sceneObserver?.disconnect()
   const { chapter, page, key } = entries[index]
   const inChapter = chapter.pages.indexOf(page) + 1
   const chapterIndex = chapters.indexOf(chapter)
-  const prior = index > 0 ? '<a class="pager-link" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : '<span></span>'
-  const next = index + 1 < entries.length ? '<a class="primary next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
+  const prior = index > 0 ? '<a class="pager-link" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
+  const next = index + 1 < entries.length ? '<a class="pager-link next" rel="next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
     '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
-    '<div class="shell"><aside class="sidebar" aria-label="İçindekiler"><div class="book-brand">Medeniyeti <br>Yeniden İnşa <br>Etme El Kitabı</div><details id="toc" class="toc" open><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></aside>' +
-    '<main id="main-content" tabindex="-1"' + (direction ? ' class="turn ' + (direction > 0 ? 'forward' : 'backward') + '"' : '') + '><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
+    '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
+    '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
-    '<figure class="scene"><canvas id="scene" width="360" height="220" aria-hidden="true"></canvas><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
+    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
+    '<section class="leaf leaf-play"><figure class="scene"><div class="scene-viewport"><canvas id="scene" width="360" height="220" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
     '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
     '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
-    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section>' +
     (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
-    '<nav class="pager" aria-label="Sayfa çevir">' + prior + next + '</nav></main></div>'
+    '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
-  if (matchMedia('(max-width: 720px)').matches) app.querySelector<HTMLDetailsElement>('#toc')!.open = false
-  const canvas = app.querySelector<HTMLCanvasElement>('#scene')!
-  drawScene(canvas, page.theme, spriteFor(page), 'idle', 0, page.id === 'ilk-gece')
+  const react = connectScene(page, app.querySelector<HTMLCanvasElement>('#scene')!)
   const feedback = app.querySelector<HTMLParagraphElement>('#feedback')!
+  const activity = feedback.closest('.activity')!
   const retry = app.querySelector<HTMLButtonElement>('#retry')!
   let solved = false
 
   const respond = (correct: boolean, message: string) => {
     feedback.textContent = (correct ? '✓ ' : '') + message
     feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect')
-    drawReaction(canvas, page, correct)
+    react(correct)
     if (!correct) return
     solved = true
     retry.hidden = false
     const hadActivityFocus = app.contains(document.activeElement) && document.activeElement?.closest('.activity')
-    for (const item of app.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.activity button:not(#retry), .activity input')) item.disabled = true
+    for (const item of activity.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button:not(#retry), input')) item.disabled = true
     if (hadActivityFocus) {
       feedback.tabIndex = -1
       feedback.focus({ preventScroll: true })
@@ -230,15 +278,67 @@ function render(index: number, setFocus: boolean, direction = 0) {
   }
 }
 
+// The paper faces are visual copies. Only the new spread receives input and focus.
+function copyFace(source: HTMLElement) {
+  const copy = source.cloneNode(true) as HTMLElement
+  copy.removeAttribute('id')
+  copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
+  const sourceCanvases = source.querySelectorAll('canvas')
+  copy.querySelectorAll('canvas').forEach((canvas, index) => {
+    canvas.getContext('2d')?.drawImage(sourceCanvases[index], 0, 0)
+  })
+  return copy
+}
+
+function turnPaper(oldFace: HTMLElement, direction: number) {
+  const spread = app.querySelector<HTMLElement>('.spread')!
+  const double = spreadLayout.matches
+  const backSource = double ? spread.querySelector<HTMLElement>(direction > 0 ? '.leaf-notes' : '.leaf-play')! : spread
+  const reverse = copyFace(backSource)
+  const overlay = document.createElement('div')
+  overlay.className = 'page-turn' + (double ? ' spread-turn' : '') + (direction < 0 ? ' backward' : '')
+  overlay.inert = true
+  overlay.setAttribute('aria-hidden', 'true')
+  const sheet = document.createElement('div')
+  sheet.className = 'turn-sheet'
+  for (const [face, name] of [[oldFace, 'front'], [reverse, 'back']] as const) {
+    const side = document.createElement('div')
+    side.className = 'turn-face ' + name
+    side.append(face)
+    sheet.append(side)
+  }
+  overlay.append(sheet)
+  spread.append(overlay)
+  const animation = sheet.getAnimations?.()[0]
+  if (animation) void animation.finished.then(() => overlay.remove(), () => overlay.remove())
+  else overlay.remove()
+}
+
 function route(focus = false) {
   const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
   const index = entries.findIndex(entry => entry.key === address)
-  activeIndex = index < 0 ? 0 : index
-  if (location.hash !== href(activeIndex)) history.replaceState(null, '', href(activeIndex))
-  progress.lastPage = entries[activeIndex].key
+  const next = index < 0 ? 0 : index
+  const direction = next - activeIndex
+  app.querySelector('.page-turn')?.remove()
+  const source = app.querySelector<HTMLElement>(spreadLayout.matches
+    ? (direction > 0 ? '.leaf-play' : '.leaf-notes')
+    : '.spread')
+  const outgoing = direction && source && !motion.matches ? copyFace(source) : null
+  activeIndex = next
+  if (location.hash !== href(next)) history.replaceState(null, '', href(next))
+  progress.lastPage = entries[next].key
   save()
-  render(activeIndex, focus, activeIndex - previousIndex)
-  previousIndex = activeIndex
+  render(next, focus)
+  if (outgoing) turnPaper(outgoing, direction)
+}
+
+function go(hash: string) {
+  if (hash === location.hash) {
+    app.querySelector('h1')?.focus()
+    return
+  }
+  history.pushState(null, '', hash)
+  route(true)
 }
 
 async function start() {
@@ -272,19 +372,22 @@ app.addEventListener('click', event => {
   if (anchor?.classList.contains('skip')) {
     event.preventDefault()
     app.querySelector<HTMLElement>('#main-content')!.focus()
-  } else if (anchor?.getAttribute('href')?.startsWith('#/')) {
-    focusOnRoute = true
-    if (anchor.hash === location.hash) {
-      event.preventDefault()
-      route(true)
-      focusOnRoute = false
-    }
+  } else if (anchor?.getAttribute('href')?.startsWith('#/') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault()
+    go(anchor.hash)
   }
 })
+window.addEventListener('keydown', event => {
+  if (app.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if ((event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]')) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  const target = activeIndex + (event.key === 'ArrowLeft' ? -1 : 1)
+  if (target < 0 || target >= entries.length) return
+  event.preventDefault()
+  go(href(target))
+})
 window.addEventListener('hashchange', () => {
-  if (app.hidden) return
-  route(focusOnRoute)
-  focusOnRoute = false
+  if (!app.hidden && location.hash !== href(activeIndex)) route(true)
 })
 document.querySelector('#build-version')!.textContent = 'v' + __BOOK_VERSION__
 loadRetry.addEventListener('click', () => void start())
