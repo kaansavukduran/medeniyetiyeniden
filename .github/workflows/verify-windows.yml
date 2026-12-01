@@ -31,25 +31,29 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
           $exe = Join-Path $dest 'medeniyetiyeniden.exe'
           if (-not (Test-Path $exe -PathType Leaf)) { throw 'Installed executable not found' }
+          Get-Process medeniyetiyeniden -ErrorAction SilentlyContinue | Stop-Process -Force
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'medeniyet-webview-test'
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223'
-          $appProcess = Start-Process -FilePath $exe -PassThru
+          $appProcess = Start-Process -FilePath $exe -WorkingDirectory $dest -PassThru
           try {
             @'
           import assert from 'node:assert/strict';
           import { setTimeout as delay } from 'node:timers/promises';
 
           let socket;
+          let lastProbe = 'No response';
           const deadline = Date.now() + 30_000;
           while (!socket && Date.now() < deadline) {
             try {
-              const response = await fetch('http://127.0.0.1:9223/json/list');
+              const response = await fetch('http://127.0.0.1:9223/json/list', { signal: AbortSignal.timeout(1000) });
               const pages = await response.json();
-              const app = pages.find(page => page.type === 'page' && /tauri\.localhost|tauri:\/\//.test(page.url));
+              lastProbe = JSON.stringify(pages.map(({ url, title, type }) => ({ url, title, type })));
+              const app = pages.find(page => page.webSocketDebuggerUrl && /tauri\.localhost|tauri:\/\//.test(page.url));
               if (app) socket = new WebSocket(app.webSocketDebuggerUrl);
-            } catch { /* WebView2 is still starting. */ }
+            } catch (error) { lastProbe = error.cause?.code ?? String(error); }
             if (!socket) await delay(350);
           }
-          assert(socket, 'Installed book did not open a local WebView2 page');
+          assert(socket, `Installed book did not open a local WebView2 page. Last probe: ${lastProbe}`);
           await new Promise((resolve, reject) => {
             socket.addEventListener('open', resolve, { once: true });
             socket.addEventListener('error', reject, { once: true });
@@ -100,7 +104,12 @@ jobs:
           }
           '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'verify-book.mjs') -Encoding utf8
             node (Join-Path $env:RUNNER_TEMP 'verify-book.mjs')
-            if ($LASTEXITCODE -ne 0) { throw 'Installed application check failed' }
+            if ($LASTEXITCODE -ne 0) {
+              $appProcess.Refresh()
+              if ($appProcess.HasExited) { throw "Installed application exited with $($appProcess.ExitCode)" }
+              Get-Process -Name medeniyetiyeniden,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,MainWindowTitle
+              throw 'Installed application check failed'
+            }
           } finally {
             Stop-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
           }
