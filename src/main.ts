@@ -350,7 +350,7 @@ async function start() {
     const names = new Set(entries.map(({ page }) => page.guide ?? 'aion'))
     await Promise.all([...names].map(name => {
       const sprite = guides[name]
-      sprite.src = import.meta.env.BASE_URL + 'art/' + name + '.png'
+      sprite.src = import.meta.env.BASE_URL + 'art/' + name + '.png?v=' + __BOOK_VERSION__
       return sprite.decode()
     }))
     if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
