@@ -28,7 +28,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   min-height: 100svh; display: grid; justify-items: center; align-content: center; gap: 12px;
   background: #000; color: #f9eee5; padding: 24px; position: relative;
 }
-.loading img { image-rendering: pixelated; width: 112px; height: 112px; }
+.loading img { image-rendering: pixelated; }
 .loading strong { font: 700 clamp(1.25rem, 5vw, 2.05rem)/1.25 ui-monospace, monospace; text-align: center; }
 .loading progress { margin-top: 22px; width: min(260px, 78vw); height: 14px; border: 0; accent-color: #ff517a; appearance: none; background: repeating-linear-gradient(90deg,#f26f8e 0 11%,#10120e 11% 12.5%,#75b976 12.5% 23.5%,#10120e 23.5% 25%); }
 .loading progress::-webkit-progress-bar { background: transparent; }
@@ -164,7 +164,7 @@ p.source-list { padding-inline-start: 0; }
   .downloads .version { display: none; }
 }
 
-.model { display: block; width: 100%; max-width: 530px; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.model { display: block; width: 100%; max-width: 530px; height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; }
 .model-control { display: grid; grid-template-columns: minmax(0, auto) minmax(74px, 1fr) 69px; gap: 10px; align-items: center; margin: 12px 0; }
 .model-control input { width: 100%; min-height: 44px; accent-color: var(--green); }
 .model-control output { text-align: end; font-family: ui-monospace, monospace; }

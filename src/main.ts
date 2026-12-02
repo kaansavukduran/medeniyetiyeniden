@@ -1,6 +1,6 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { drawModel, drawScene, sceneNames, sceneWidth, sceneHeight } from './scene'
+import { drawModel, drawScene, modelHeight, modelWidth, sceneNames, sceneWidth, sceneHeight } from './scene'
 import { decodeProgress, readAnswer, storageKey } from './state'
 
 declare const __BOOK_VERSION__: string
@@ -67,7 +67,7 @@ function challengeMarkup(page: Page) {
   }
   if (challenge.kind === 'model') {
     return '<form id="model-form"><fieldset>' + prompt +
-      '<canvas class="model" id="model" width="360" height="110" aria-hidden="true"></canvas>' +
+      '<canvas class="model" id="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
       challenge.controls.map((control, index) => '<label class="model-control" for="control-' + index + '">' +
         '<span>' + escape(control.label) + '</span><input id="control-' + index + '" type="range" min="' + control.min + '" max="' +
         control.max + '" value="' + control.value + '"><output for="control-' + index + '">' + control.value + ' ' +
@@ -98,9 +98,10 @@ function connectScene(page: Page, canvas: HTMLCanvasElement) {
   world.width = sceneWidth
   world.height = sceneHeight
   const screen = canvas.getContext('2d')!
-  // At narrow widths, pan the camera toward the landmark instead of shrinking the sprites.
-  const centers: Partial<Record<Page['theme'], number>> = { river: 173, shelter: 221, fire: 218, supplies: 204, field: 194, watermill: 194 }
-  const center = centers[page.theme] ?? 190
+  // Keep at least the guide and the subject in view on narrow, low-density screens.
+  const centers: Partial<Record<Page['theme'], number>> = { river: 346, shelter: 442, fire: 436, supplies: 408, field: 388, watermill: 388 }
+  const center = centers[page.theme] ?? 380
+  const minimumView = 520
   let visible = 0
   let crop = 0
   const blit = () => {
@@ -110,11 +111,11 @@ function connectScene(page: Page, canvas: HTMLCanvasElement) {
     const dpr = window.devicePixelRatio || 1
     const pixels = Math.floor(viewport.clientWidth * dpr)
     if (!pixels) return
-    const scale = Math.max(1, Math.round(dpr), Math.floor(pixels / sceneWidth))
-    visible = Math.max(1, Math.min(sceneWidth, Math.floor(pixels / scale)))
+    const scale = Math.max(1, Math.floor(pixels / sceneWidth))
+    visible = Math.min(sceneWidth, Math.max(minimumView, Math.floor(pixels / scale)))
     crop = Math.max(0, Math.min(sceneWidth - visible, center - Math.floor(visible / 2)))
-    const width = visible * scale
-    const height = sceneHeight * scale
+    const width = Math.min(pixels, visible * scale)
+    const height = Math.max(1, Math.round(sceneHeight * width / visible))
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
@@ -165,12 +166,12 @@ function render(index: number, setFocus: boolean) {
   const next = index + 1 < entries.length ? '<a class="pager-link next" rel="next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
-    '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
+    '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
     '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
     '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
-    '<section class="leaf leaf-play"><figure class="scene"><div class="scene-viewport"><canvas id="scene" width="360" height="220" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
+    '<section class="leaf leaf-play"><figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
     '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
     '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
     (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
