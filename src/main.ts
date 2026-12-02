@@ -125,9 +125,8 @@ function connectScene(page: Page, canvas: HTMLCanvasElement) {
     screen.imageSmoothingEnabled = false
     blit()
   }
-  const wet = page.id === 'ilk-gece'
   const draw = (result: 'idle' | 'success' | 'retry', elapsed = 0) => {
-    drawScene(world, page.theme, spriteFor(page), result, elapsed, wet)
+    drawScene(world, page, spriteFor(page), result, elapsed)
     blit()
   }
   draw('idle')

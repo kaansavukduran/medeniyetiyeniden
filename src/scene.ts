@@ -1,4 +1,4 @@
-import type { Theme } from './content'
+import type { Page, Theme } from './content'
 
 export const sceneNames: Record<Theme, string> = {
   river: 'Dere kıyısı', shelter: 'İlk kamp', fire: 'Isınma alanı', supplies: 'Saha deposu',
@@ -11,14 +11,19 @@ type Point = [number, number]
 
 export const sceneWidth = 360
 export const sceneHeight = 220
-const tile = 64
-const foot = 62
+const guideSprites = {
+  aion: { tile: 128, foot: 112, walk: [3, 4, 5, 6, 7, 8], shadowOffset: 11, shadowWidth: 24 },
+  omer: { tile: 64, foot: 62, walk: [3, 0], shadowOffset: 0, shadowWidth: 19 },
+}
+const walkDuration = 380
 const backgrounds = new Map<string, HTMLCanvasElement>()
 const showGrid = import.meta.env.DEV && new URLSearchParams(location.search).has('izgara')
 
-export function drawScene(canvas: HTMLCanvasElement, theme: Theme, guide: HTMLImageElement, outcome: Outcome, elapsed = 0, wet = false) {
+export function drawScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImageElement, outcome: Outcome, elapsed = 0) {
   const screen = canvas.getContext('2d')
   if (!screen) return
+  const { theme } = page
+  const wet = page.id === 'ilk-gece'
   let ctx = screen
   const w = canvas.width
   const h = canvas.height
@@ -155,10 +160,12 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, guide: HTMLIm
   const actors: { y: number; paint: () => void }[] = []
   const atDepth = (y: number, paint: () => void) => actors.push({ y, paint })
   const actor = (x: number, ground: number) => atDepth(ground, () => {
-    shape('#364436', [[x - 19, ground - 1], [x + 19, ground - 1], [x + 13, ground + 4], [x - 15, ground + 4]])
-    const walking = theme === 'river' && elapsed > 0 && elapsed < 380
-    const frame = walking ? (Math.floor(elapsed / 100) % 2 ? 3 : 0)
-      : outcome === 'success' ? (elapsed > 380 || elapsed === 0 ? 2 : 1)
+    const { tile, foot, walk, shadowOffset, shadowWidth } = guideSprites[page.guide ?? 'aion']
+    const shadow = x + shadowOffset
+    shape('#283b325c', [[shadow - shadowWidth, ground - 1], [shadow + shadowWidth, ground - 1], [shadow + shadowWidth - 5, ground + 4], [shadow - shadowWidth + 4, ground + 4]])
+    const walking = theme === 'river' && elapsed > 0 && elapsed < walkDuration
+    const frame = walking ? walk[Math.floor(elapsed * walk.length / walkDuration)]
+      : outcome === 'success' ? (elapsed > walkDuration || elapsed === 0 ? 2 : 1)
       : outcome === 'retry' ? 1 : 0
     ctx.drawImage(guide, frame * tile, 0, tile, tile, x - tile / 2, ground - foot, tile, tile)
   })
@@ -196,15 +203,20 @@ export function drawScene(canvas: HTMLCanvasElement, theme: Theme, guide: HTMLIm
       }
     })
   } else {
-    const stride = theme === 'river' && outcome === 'success' && elapsed > 0 ? Math.min(1, elapsed / 380) : 0
+    const stride = theme === 'river' && outcome === 'success' ? Math.min(1, elapsed / walkDuration) : 0
     actor((theme === 'field' ? 107 : 185) + Math.round(43 * stride), 186 + Math.round(22 * stride))
     atDepth(173, () => {
       if (theme === 'shelter' || theme === 'fire' || theme === 'supplies') {
         if (theme !== 'supplies') {
+          shape('#26382e52', [[230, 162], [289, 159], [332, 175], [296, 183], [244, 176]])
           shape('#314735', [[232, 161], [267, 114], [301, 127], [323, 165], [285, 173]])
           shape(evening ? '#998154' : '#c7b87d', [[237, 159], [267, 116], [292, 163]])
           shape('#413d2d', [[252, 161], [267, 135], [280, 162]])
           shape(evening ? '#766749' : '#a09c6e', [[267, 116], [298, 126], [320, 163], [292, 163]])
+          shape(evening ? '#b6a374' : '#ded2a0', [[237, 158], [267, 116], [268, 118], [239, 159]])
+          shape(evening ? '#5f5740' : '#777750', [[292, 163], [298, 126], [300, 129], [294, 163]])
+          shape('#d0c58e', [[297, 135], [332, 173], [330, 173], [296, 137]])
+          rect('#6a583d', 330, 170, 2, 5)
           rect('#59462c', 266, 115, 2, 45)
         }
         if (theme === 'fire') {
