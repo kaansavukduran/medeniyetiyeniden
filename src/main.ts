@@ -2,6 +2,9 @@ import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
 import { drawModel, drawScene, modelHeight, modelWidth, sceneNames, sceneWidth, sceneHeight } from './scene'
 import { decodeProgress, readAnswer, storageKey } from './state'
+import { campMarkup, connectCamp } from './camp-board'
+import { campMaps, checkCamp } from './camp'
+import { curriculum, nextRoutes } from './curriculum'
 
 declare const __BOOK_VERSION__: string
 
@@ -54,6 +57,7 @@ function navigation(current: Chapter, page: Page) {
 function challengeMarkup(page: Page) {
   const challenge = page.challenge
   const prompt = '<legend>' + escape(challenge.prompt) + '</legend>'
+  if (challenge.kind === 'camp') return campMarkup(escape(challenge.prompt), challenge.map)
   if (challenge.kind === 'choice') {
     return '<fieldset>' + prompt + '<div class="choices">' + challenge.options.map((option, index) =>
       '<button class="choice" type="button" data-choice="' + index + '"><span class="choice-key" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span>' + escape(option.text) + '</button>'
@@ -74,7 +78,31 @@ function challengeMarkup(page: Page) {
         escape(control.unit) + '</output></label>').join('') +
       '<button class="primary" type="submit">Düzeneği sına</button></fieldset></form>'
   }
-  return '<form id="number-form"><fieldset>' + prompt + '<div class="number-row"><label for="answer">Yanıt' + (challenge.unit ? ' (' + escape(challenge.unit) + ')' : '') + '</label><input id="answer" name="answer" inputmode="decimal" required autocomplete="off"><button class="primary" type="submit">Kontrol et</button></div></fieldset></form>'
+  const ledger = challenge.ledger
+  const rows = ledger ? '<dl class="stock-ledger">' + ledger.map((row, index) =>
+    '<dt>' + escape(row.label) + '</dt><dd>' + (index > 0 && row.amount > 0 ? '+' : '') + row.amount + ' ' + escape(challenge.unit) + '</dd>'
+  ).join('') + '</dl>' : ''
+  const currentStock = ledger ? progress.camp?.stock : undefined
+  return '<form id="number-form"><fieldset>' + prompt + rows + '<div class="number-row"><label for="answer">' +
+    (ledger ? 'Kalan güvenli su' : 'Yanıt') + (challenge.unit ? ' (' + escape(challenge.unit) + ')' : '') +
+    '</label><input id="answer" name="answer" inputmode="decimal" required autocomplete="off"' +
+    (currentStock === undefined ? '' : ' value="' + currentStock + '"') + '><button class="primary" type="submit">' +
+    (ledger ? 'Stoku kaydet' : 'Kontrol et') + '</button></div></fieldset></form>'
+}
+
+function chapterRouteMarkup(chapter: Chapter) {
+  const route = curriculum[chapter.id]
+  if (!route) return ''
+  const links = (keys: string[]) => keys.map(id => {
+    const index = entries.findIndex(entry => entry.chapter.id === id)
+    return index < 0 ? '' : '<a href="' + href(index) + '">' + escape(entries[index].chapter.title) + '</a>'
+  }).filter(Boolean).join(', ')
+  const prerequisites = links(route.prerequisites)
+  const next = links(nextRoutes(chapter.id))
+  return '<details class="chapter-route"><summary>Bölüm yol haritası</summary><dl>' +
+    (prerequisites ? '<dt>Önce öğren</dt><dd>' + prerequisites + '</dd>' : '') +
+    '<dt>Kuracağın düzen</dt><dd>' + escape(route.result) + '</dd><dt>Bakım</dt><dd>' + escape(route.upkeep) + '</dd>' +
+    (next ? '<dt>Sonraki uygulamalar</dt><dd>' + next + '</dd>' : '') + '</dl></details>'
 }
 
 function sourceMarkup(page: Page) {
@@ -160,24 +188,32 @@ function render(index: number, setFocus: boolean) {
   cancelAnimationFrame(frameRequest)
   sceneObserver?.disconnect()
   const { chapter, page, key } = entries[index]
+  const challenge = page.challenge
   const inChapter = chapter.pages.indexOf(page) + 1
   const chapterIndex = chapters.indexOf(chapter)
   const prior = index > 0 ? '<a class="pager-link" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
   const next = index + 1 < entries.length ? '<a class="pager-link next" rel="next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
+  const practice = progress.camp?.practice
+  const practiceName = practice?.rain && !checkCamp('practice', practice) ? campMaps.practice.sites[practice.placements.shelter!].label : ''
+  const scene = challenge.kind === 'camp' ?
+    '<p class="camp-story">' + escape(page.story) + '</p>' +
+    (challenge.map === 'transfer' && practiceName ? '<p class="camp-prior">Önceki kamp · ' + escape(practiceName) + '. Yeni krokinin arazi işaretlerini yeniden incele.</p>' : '') :
+    '<figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>'
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
     '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
     '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
-    '<section class="reading" aria-label="Teknik uygulama ve tarih"><details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
-    '<section class="leaf leaf-play"><figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>' +
+    '<section class="reading" aria-label="Teknik uygulama ve tarih">' + (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + '<details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
+    '<section class="leaf leaf-play">' + scene +
     '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
     '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
     (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
     '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
-  const react = connectScene(page, app.querySelector<HTMLCanvasElement>('#scene')!)
+  const sceneCanvas = app.querySelector<HTMLCanvasElement>('#scene')
+  const react = sceneCanvas ? connectScene(page, sceneCanvas) : undefined
   const feedback = app.querySelector<HTMLParagraphElement>('#feedback')!
   const activity = feedback.closest('.activity')!
   const retry = app.querySelector<HTMLButtonElement>('#retry')!
@@ -186,7 +222,7 @@ function render(index: number, setFocus: boolean) {
   const respond = (correct: boolean, message: string) => {
     feedback.textContent = (correct ? '✓ ' : '') + message
     feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect')
-    react(correct)
+    react?.(correct)
     if (!correct) return
     solved = true
     retry.hidden = false
@@ -204,8 +240,16 @@ function render(index: number, setFocus: boolean) {
     if (meter) meter.textContent = itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı'
   }
 
-  const challenge = page.challenge
-  if (challenge.kind === 'choice') {
+  if (challenge.kind === 'camp') {
+    connectCamp(app.querySelector<HTMLFormElement>('#camp-form')!, challenge.map, spriteFor(page), progress.camp?.[challenge.map], progress.camp?.stock, draft => {
+      progress.camp ??= {}
+      progress.camp[challenge.map] = draft
+      save()
+    }, respond, () => {
+      feedback.textContent = ''
+      feedback.className = 'feedback'
+    })
+  } else if (challenge.kind === 'choice') {
     app.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(button => button.addEventListener('click', () => {
       if (solved) return
       const option = challenge.options[Number(button.dataset.choice)]
@@ -264,6 +308,11 @@ function render(index: number, setFocus: boolean) {
       const input = app.querySelector<HTMLInputElement>('#answer')!
       const value = readAnswer(input.value)
       const correct = value !== null && Math.abs(value - challenge.answer) < 0.00001
+      if (correct && challenge.ledger && value !== null) {
+        progress.camp ??= {}
+        progress.camp.stock = challenge.answer
+        save()
+      }
       respond(correct, correct ? challenge.feedback : value === null ? 'Bir sayı gir. Ondalıklar için virgül kullanabilirsin.' : challenge.hint)
     })
   }

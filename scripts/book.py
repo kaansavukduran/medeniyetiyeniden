@@ -78,6 +78,11 @@ for chapter in book["chapters"]:
         if index == 0:
             story.append(Bookmark(chapter["title"], chapter["id"], sub))
             story.append(Paragraph(escape(chapter["description"]), small))
+            route = book["routes"].get(chapter["id"])
+            if route:
+                for key, label in [("before", "Önce öğren"), ("result", "Kuracağın düzen"), ("upkeep", "Bakım"), ("after", "Sonraki uygulamalar")]:
+                    if route[key]:
+                        story.append(Paragraph(f"<b>{label}</b> {escape(route[key])}", small))
         anchor = chapter["id"] + "/" + page["id"]
         story.extend([Bookmark(page["title"], anchor, heading, 1), Paragraph(escape(page["lesson"]), par)])
         card = page["card"]

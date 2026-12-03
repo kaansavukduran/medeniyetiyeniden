@@ -4,10 +4,19 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { chronology } from './chronology.mjs'
+import { curriculum, nextRoutes } from '../src/curriculum.ts'
 
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const files = (await readdir(new URL('../src/chapters/', import.meta.url))).filter(name => name.endsWith('.ts')).sort()
 const chapters = await Promise.all(files.map(async name => (await import(new URL('../src/chapters/' + name, import.meta.url))).default))
+const chapterTitles = new Map(chapters.map(({ id, title }) => [id, title]))
+const routes = Object.fromEntries(Object.entries(curriculum).map(([id, route]) => {
+  const titles = (keys) => keys.map(key => {
+    if (!chapterTitles.has(key)) throw new Error('Unknown chapter route: ' + key)
+    return chapterTitles.get(key)
+  }).join(', ')
+  return [id, { before: titles(route.prerequisites), result: route.result, upkeep: route.upkeep, after: titles(nextRoutes(id)) }]
+}))
 const ids = new Set()
 for (const chapter of chapters) {
   if (!chapter.pages.length) throw new Error('Empty chapter: ' + chapter.id)
@@ -29,6 +38,12 @@ const intro = 'Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir 
 const markdown = ['# ' + title, 'Sürüm ' + version, intro]
 for (const chapter of chapters) {
   markdown.push('## ' + chapter.title, chapter.description)
+  const route = routes[chapter.id]
+  if (route) {
+    if (route.before) markdown.push('**Önce öğren** ' + route.before)
+    markdown.push('**Kuracağın düzen** ' + route.result, '**Bakım** ' + route.upkeep)
+    if (route.after) markdown.push('**Sonraki uygulamalar** ' + route.after)
+  }
   for (const page of chapter.pages) {
     const card = page.card
     markdown.push('### ' + page.title, page.lesson,
@@ -51,7 +66,7 @@ markdown.push('## Uyarlama kaynakları', origins)
 const path = await mkdtemp(join(tmpdir(), 'medeniyet-book-'))
 try {
   const input = join(path, 'book.json')
-  await writeFile(input, JSON.stringify({ title, version, intro, chapters, timeline, timelineIntro, origins }))
+  await writeFile(input, JSON.stringify({ title, version, intro, chapters, routes, timeline, timelineIntro, origins }))
   const result = spawnSync('python3', ['scripts/book.py', input, 'public/el-kitabi.pdf'], { stdio: 'inherit' })
   if (result.error || result.status !== 0) throw result.error ?? new Error('Book generation failed')
   await writeFile('public/el-kitabi.md', markdown.join('\n\n') + '\n')

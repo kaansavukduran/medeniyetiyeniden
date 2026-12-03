@@ -11,6 +11,7 @@ Sayfaları alt köşelerdeki düğmelerle veya `←` ve `→` tuşlarıyla çevi
 Node 24 ile `npm ci`, `npm run dev`, `npm run check` ve `npm run build`.
 Teknik kitap için Python 3, ReportLab ve DejaVu yazı tipleri kurulu olduğunda `node scripts/book.mjs`.
 Bölümler numara sırasıyla `src/chapters` altında yer alır. Bölüm ve sayfa kimlikleri kalıcıdır.
+Bölüm önkoşulları, beklenen sonuç ve bakım bilgisi `src/curriculum.ts` dosyasındadır. Kaynak eşlemesi ve sonraki Forge işi için [FORGE.md](FORGE.md).
 Sahneler 720×440, etkileşimli modeller 720×220 pikselde çizilir. Sahne nesnelerinin katmanları ve sprite kareleri en az 128×128 pikseldir. Piksel hizasını kontrol etmek için geliştirme sunucusunu `?izgara=1` ile açın.
 Aion’un dokuz karesi ve Baykuş Ömer’in üç karesi Aion Endless Run’ın [kayıtlı piksel atlaslarından](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) alınır. Her hücre 128×128 pikseldir. Ayak hizası Aion için 112, Ömer için 124. satırdadır.
 

@@ -1,3 +1,5 @@
+import type { CampMapId } from './camp.ts'
+
 export type Theme = 'river' | 'shelter' | 'fire' | 'supplies' | 'field' | 'workshop' | 'watermill' | 'power' | 'optics' | 'digital' | 'chip'
 
 export interface Source {
@@ -26,7 +28,8 @@ export type Challenge =
   | { kind: 'choice'; prompt: string; options: { text: string; correct: boolean; feedback: string }[] }
   | { kind: 'order'; prompt: string; items: string[]; feedback: string; hint: string }
   | { kind: 'model'; model: 'alignment' | 'focus'; prompt: string; controls: Control[]; feedback: string; hint: string }
-  | { kind: 'number'; prompt: string; answer: number; unit: string; feedback: string; hint: string }
+  | { kind: 'number'; prompt: string; answer: number; unit: string; feedback: string; hint: string; ledger?: { label: string; amount: number }[] }
+  | { kind: 'camp'; prompt: string; map: CampMapId }
 
 export interface Page {
   id: string

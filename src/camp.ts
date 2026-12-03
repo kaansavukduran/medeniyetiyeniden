@@ -1,0 +1,83 @@
+export const campRoles = {
+  shelter: 'Barınak',
+  water: 'Kapalı içme suyu',
+  waste: 'Atık noktası',
+  exit: 'Çıkış',
+} as const
+
+export type CampRole = keyof typeof campRoles
+export const roleKeys = Object.keys(campRoles) as CampRole[]
+export type CampSite = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+export type CampMapId = 'practice' | 'transfer'
+export const siteKeys: CampSite[] = ['A', 'B', 'C', 'D', 'E', 'F']
+
+type Site = {
+  label: string
+  clue: string
+  flooded?: boolean
+  poorShelter?: boolean
+  level: number
+  trail?: boolean
+}
+
+export const campMaps: Record<CampMapId, { title: string; sites: Record<CampSite, Site> }> = {
+  practice: {
+    title: 'Dere kıyısı krokisi',
+    sites: {
+      A: { label: 'Kuru dere yatağı', clue: 'Dallarda birikinti var. Sağanakta su buradan geçer.', level: 0, flooded: true },
+      B: { label: 'Üst düzlük', clue: 'Sağlam, açık zemin. Kuru patika sırt yoluna bağlanıyor.', level: 2 },
+      C: { label: 'Taş teras', clue: 'Düz ve yüksek bir sekidir. Kaplar sağlam zeminde durabilir.', level: 3 },
+      D: { label: 'Alt seki', clue: 'Taşkın izinin dışında kalıyor. Yüzey akışı üst düzlükten uzağa gidiyor.', level: 1 },
+      E: { label: 'Sığ geçit', clue: 'Kuru havada geçiliyor. Dere yükselince yol suyun altında kalır.', level: 0, flooded: true },
+      F: { label: 'Sırt yolu', clue: 'Yerleşimden yukarı çıkar. Dereyi geçmeden bölgeden ayrılabilirsin.', level: 3, trail: true },
+    },
+  },
+  transfer: {
+    title: 'Taş sırt krokisi',
+    sites: {
+      A: { label: 'Kuzey patikası', clue: 'Patika kuru sırt üzerinden bölge dışına uzanıyor.', level: 3, trail: true },
+      B: { label: 'Dar kaya sekisi', clue: 'Kamp için dar, kap koymak için yeterli. Su bu seviyeden aşağı akar.', level: 3, poorShelter: true },
+      C: { label: 'Alçak kumluk', clue: 'Toprakta bir akış çizgisi var. Sağanakta çukur dolacak.', level: 0, flooded: true },
+      D: { label: 'Çayırlık düzlük', clue: 'Geniş, sağlam zemin. Kuru patikası kuzey sırtına ulaşıyor.', level: 2 },
+      E: { label: 'Dere geçidi', clue: 'Yol alçaktan gidiyor. Su yükselince geçit kapanır.', level: 0, flooded: true },
+      F: { label: 'Güney sahanlığı', clue: 'Suyun erişmediği bir seki. Yüzey akışı üst yerleşimden uzağa gidiyor.', level: 1 },
+    },
+  },
+}
+
+export interface CampDraft {
+  placements: Partial<Record<CampRole, CampSite>>
+  rain: boolean
+  handedOff?: boolean
+}
+
+export function checkCamp(map: CampMapId, draft: CampDraft): { role: CampRole; message: string } | null {
+  const sites = campMaps[map].sites
+  const { placements } = draft
+  const seen = new Set<CampSite>()
+  for (const role of roleKeys) {
+    const cell = placements[role]
+    if (!cell) return { role, message: campRoles[role] + ' için bir nokta seç.' }
+    if (seen.has(cell)) return { role, message: sites[cell].label + ' birden fazla işaret taşıyor. Dört iş için ayrı noktalar seç.' }
+    seen.add(cell)
+    if (sites[cell].flooded) return { role, message: sites[cell].label + ' sağanakta su altında kaldı. ' + campRoles[role] + ' için kuru bir nokta seç.' }
+  }
+  const shelter = sites[placements.shelter!]
+  const water = sites[placements.water!]
+  const waste = sites[placements.waste!]
+  const exit = sites[placements.exit!]
+  if (shelter.poorShelter) return { role: 'shelter', message: shelter.label + ' kamp için dar. Barınağı geniş, sağlam zemine taşı.' }
+  if (waste.level >= water.level) return { role: 'waste', message: 'Bu krokide yüzey akışı atıktan su stokuna ulaşabilir. Atık noktasını daha alçakta, taşkın hattının dışında seç.' }
+  if (!exit.trail) return { role: 'exit', message: exit.label + ' bölge dışına bağlanan bir yol değil. Dereyi geçmeden yüksek zeminden ayrılan patikayı bul.' }
+  return null
+}
+
+export function decodeCamp(raw: unknown): CampDraft | undefined {
+  if (!raw || typeof raw !== 'object' || !('placements' in raw) || !raw.placements || typeof raw.placements !== 'object') return
+  const placements: CampDraft['placements'] = {}
+  for (const role of roleKeys) {
+    const original: unknown = Reflect.get(raw.placements, role)
+    if (siteKeys.includes(original as CampSite)) placements[role] = original as CampSite
+  }
+  return { placements, rain: 'rain' in raw && raw.rain === true, ...('handedOff' in raw && raw.handedOff === true ? { handedOff: true } : {}) }
+}

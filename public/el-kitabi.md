@@ -1,12 +1,18 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 1.2.0
+Sürüm 1.3.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
 ## İlk 72 Saat
 
 Su, barınak ve ilk gece için güvenli bir başlangıç kur.
+
+**Kuracağın düzen** Sağanakta da kullanılabilen bir kamp krokisi ve güncel su stoku.
+
+**Bakım** Yağmurdan sonra çıkışı ve kapları kontrol et, değişikliği nöbet kaydına yaz.
+
+**Sonraki uygulamalar** İlk Araçlar ve Ortak Ölçü, Gıda Üretimi ve Depolama
 
 ### Önce gözle, sonra yorumla
 
@@ -61,7 +67,8 @@ Barınak kuru kalma, rüzgârı azaltma ve güvenli çıkış içindir. Taşkın
 1. Taşkın izlerini ve suyun akabileceği çukurları güvenli bir konumdan işaretle.
 2. Düşebilecek dalları ve dik yamaç diplerini ele. Aday yerde güvenli çıkış yolu göster.
 3. Rüzgârı kes ve kuru katmanı zeminden ayır. Geçici örtüyü kullanmadan önce bağlantılarını kontrol et.
-4. Su alma, atık, el yıkama ve gıda hazırlama yerlerini krokide göster. Yerleşimi yerel sanitasyon rehberine göre düzenle.
+4. Kapalı temiz suyu ve atık noktasını krokide ayrı göster. Akışın atığı suya ve gıda alanına taşıyabileceği yolu incele.
+5. Kroki üzerinde bir sağanak senaryosu dene. Islanabilecek noktaları işaretle ve dereyi geçmeden kullanabileceğin çıkış yolunu tarif et.
 
 **Başarı kontrolü** Bir ekip arkadaşı krokiden kampı ve çıkışı buluyor. Yağmurda suyun nereye gideceğini tarif edebiliyor.
 
@@ -145,7 +152,8 @@ Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli ka
 1. Yeni gözlemi yaz ve etkilediği önceki kararları işaretle.
 2. Tehlike altındaki kişileri güvenli konuma al ve çıkış yolunu doğrula.
 3. Güvenli su, kuru barınak ve yalıtım için görev sırasını güncelle.
-4. Sorumluyu, yedeğini ve sonraki kontrol saatini yaz.
+4. Kamp yeri, çıkış, temiz su ve atık noktasını güncel krokiye geçir. Stok miktarını, sorumluyu ve sonraki kontrol zamanını yaz.
+5. Kaydı bir başkasına ver. Önceki planı görmeden güncel konumları ve yapacağı ilk kontrolü tarif etmesini iste.
 
 **Başarı kontrolü** İkinci kişi yeni planla kamp yerini, güvenli suyu ve kontrol saatini buluyor.
 
@@ -162,6 +170,14 @@ Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli ka
 ## İlk Araçlar ve Ortak Ölçü
 
 Eldeki malzemeyle basit bir araç seç ve okunabilir, tekrar edilebilir bir ölçü kur.
+
+**Önce öğren** İlk 72 Saat
+
+**Kuracağın düzen** Bir başkasının da kullanabileceği ortak ölçü ve birbirine uyan parçalar.
+
+**Bakım** Ölçüyü referans parçayla karşılaştır, sapmayı kaydet.
+
+**Sonraki uygulamalar** Gıda Üretimi ve Depolama, Çark ve Makine Yapımı, Bilim, Optik, Sağlık ve Endüstri
 
 ### İşe göre malzeme seç
 
@@ -244,6 +260,12 @@ Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerek
 ## Gıda Üretimi ve Depolama
 
 Tarladan depoya gıda üretimini ölç, izlenebilir partiler oluştur ve tohumluğu ayır.
+
+**Önce öğren** İlk 72 Saat, İlk Araçlar ve Ortak Ölçü
+
+**Kuracağın düzen** Ölçülen bir ekim denemesi ve gelecek ekim için ayrılmış tohum.
+
+**Bakım** Stok partilerini ve depodaki değişimleri düzenli kontrol et.
 
 ### İlk tarlayı küçük tut
 
@@ -333,6 +355,14 @@ Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay i�
 
 Mil, yatak ve dişliyle hareketi aktar. Sürtünmeyi teşhis et ve bir parçayı yeniden yap.
 
+**Önce öğren** İlk Araçlar ve Ortak Ölçü
+
+**Kuracağın düzen** Hizası ve aktarma oranı sınanabilen bir mekanik düzenek.
+
+**Bakım** Gevşeme, hizasızlık ve aşınmayı ayrı ayrı kontrol et.
+
+**Sonraki uygulamalar** Atölye, Su Gücü ve Altyapı
+
 ### Kaldıracı dengele
 
 Kaldıraç bir destek noktasının etrafında döner. Kuvvetle destek arasındaki dik mesafe uzadıkça aynı kuvvetin döndürme etkisi artar.
@@ -414,6 +444,14 @@ Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en
 ## Atölye, Su Gücü ve Altyapı
 
 Bir parçayı tekrar üret. Akış ve yükseklik farkını ölç. Suyu güvenilir bir hizmete bağla.
+
+**Önce öğren** Çark ve Makine Yapımı
+
+**Kuracağın düzen** Ölçülen su gücüne göre seçilebilen bir mekanik iş ve bakım sırası.
+
+**Bakım** Akış değiştiğinde düzenek ile su hizmetini yeniden kontrol et.
+
+**Sonraki uygulamalar** Elektrik ve Haberleşme
 
 ### Aynı yerde ikinci delik aç
 
@@ -518,6 +556,14 @@ Su alma, arıtma, depolama ve dağıtım ayrı işlevlerdir. Her bağlantı içi
 
 Hareketin elektrikle ilişkisini ölç. Aynı güçle hangi işin ne kadar sürdüğünü hesapla.
 
+**Önce öğren** Atölye, Su Gücü ve Altyapı
+
+**Kuracağın düzen** Enerji tüketimi ölçülebilen kritik yük planı ve doğrulanmış mesaj.
+
+**Bakım** Kritik yük sürelerini ve teslim alınan mesajı yeniden doğrula.
+
+**Sonraki uygulamalar** Dijital Sistemler
+
 ### Hareketi elektrik olarak ölç
 
 Jeneratör hareketten elektrik üretir. Motor elektrik enerjisiyle hareket üretir. Çıkışı değerlendirirken ölçüm koşullarını ve yükün bağlı olup olmadığını yaz.
@@ -593,6 +639,14 @@ Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. En
 ## Bilim, Optik, Sağlık ve Endüstri
 
 Tek değişkenle deney kur. Işığı odakla, ölç ve hizmetin güvenilir bakımını planla.
+
+**Önce öğren** İlk Araçlar ve Ortak Ölçü
+
+**Kuracağın düzen** Bir başkasının tekrar edebildiği deney ve ölçülebilir optik sonuç.
+
+**Bakım** Deney koşullarını, ölçüyü ve sonucu birlikte kaydet.
+
+**Sonraki uygulamalar** Çipler, Yapay Zekâ ve İleri Üretim
 
 ### Tek değişkenle bir fikri sına
 
@@ -684,6 +738,14 @@ Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır.
 ## Dijital Sistemler
 
 Bitleri sayıya ve karara çevir. Bellek, program ve kayıt zincirini yeniden kur.
+
+**Önce öğren** Elektrik ve Haberleşme
+
+**Kuracağın düzen** Mantık, bellek ve talimatı bağlayan bir model ve geri getirilebilir arşiv.
+
+**Bakım** Arşivi başka bir ortamda açıp okunabilirliğini sınamayı tekrarla.
+
+**Sonraki uygulamalar** Çipler, Yapay Zekâ ve İleri Üretim
 
 ### Bitlerle sayı göster
 
@@ -791,6 +853,12 @@ En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne
 ## Çipler, Yapay Zekâ ve İleri Üretim
 
 Bir çipin katmanlarını, üretim koşullarını ve veriye dayalı sistemlerin doğrulamasını incele.
+
+**Önce öğren** Bilim, Optik, Sağlık ve Endüstri, Dijital Sistemler
+
+**Kuracağın düzen** Üretim adımlarının ölçümü, doğrulanmış model çıktısı ve devir kaydı.
+
+**Bakım** Sistemi başka bir ekiple yeniden çalıştır ve kontrol kaydını güncelle.
 
 ### Malzemeden desenli plakaya
 

@@ -25,14 +25,14 @@ const backgrounds = new Map<string, HTMLCanvasElement>()
 const props = new Map<string, HTMLCanvasElement>()
 const showGrid = import.meta.env.DEV && new URLSearchParams(location.search).has('izgara')
 
-function rectangle(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, width: number, height: number) {
+export function rectangle(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, width: number, height: number) {
   const left = pixel(x)
   const top = pixel(y)
   ctx.fillStyle = color
   ctx.fillRect(left, top, pixel(x + width) - left, pixel(y + height) - top)
 }
 
-function polygon(ctx: CanvasRenderingContext2D, color: string, points: Point[]) {
+export function polygon(ctx: CanvasRenderingContext2D, color: string, points: Point[]) {
   // Rasterize polygons into complete screen pixels, including diagonal edges.
   const minY = pixel(Math.min(...points.map(([, y]) => y)))
   const maxY = pixel(Math.max(...points.map(([, y]) => y)))
