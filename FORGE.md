@@ -23,6 +23,8 @@ Kamp geometrileri hayalî eğitim krokileridir. Oyun içi işaretler kaynaklarda
 
 Sınama yaygın hataları ve kayıt bütünlüğünü kapsar. `npm run check` ile senaryo kuralları ve eski kayıtlar, `npm run build` ile web derlemesi kontrol edilir. Chromium’da klavye ve emüle dokunmatik ile eksik plan, yanlış plan, yağmur sonrası düzeltme, su hesabı, devir, sayfa çevirme, yeniden açılış ve yön değişimi oynandı.
 
+v1.3.1, Android 11’in WebView 83'ünde açılışı durduran sözdizimini uyumlu hale getirir. Üretim derlemesi WebView 83 hedefini içerir. [Tanı çalıştırması](https://github.com/kaansavukduran/medeniyetiyeniden/actions/runs/47064240784)
+
 ## Sıradaki bölüm
 
 İlk Araçlar ve Ortak Ölçü. Aynı bağlantıya uyan iki parça yapma etkinliğini ölçü, hata payı ve ortak referansla çalışan bir sahneye dönüştür. Sonra malzeme, gıda, makine ve enerji bölümlerini sırayla Forge et. Mevcut plan sonraki işlerde ilerleme kaydı olarak bu dosyadan sürdürülür.

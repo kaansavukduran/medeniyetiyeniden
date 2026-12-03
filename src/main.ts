@@ -242,7 +242,7 @@ function render(index: number, setFocus: boolean) {
 
   if (challenge.kind === 'camp') {
     connectCamp(app.querySelector<HTMLFormElement>('#camp-form')!, challenge.map, spriteFor(page), progress.camp?.[challenge.map], progress.camp?.stock, draft => {
-      progress.camp ??= {}
+      progress.camp = progress.camp ?? {}
       progress.camp[challenge.map] = draft
       save()
     }, respond, () => {
@@ -309,7 +309,7 @@ function render(index: number, setFocus: boolean) {
       const value = readAnswer(input.value)
       const correct = value !== null && Math.abs(value - challenge.answer) < 0.00001
       if (correct && challenge.ledger && value !== null) {
-        progress.camp ??= {}
+        progress.camp = progress.camp ?? {}
         progress.camp.stock = challenge.answer
         save()
       }
