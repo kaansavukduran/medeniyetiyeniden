@@ -1,23 +1,28 @@
-import { campMaps, campRoles, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
+import { campMaps, campPhase, campRoles, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 
 const points = { A: [60, 63], B: [180, 63], C: [300, 63], D: [60, 156], E: [180, 156], F: [300, 156] }
-const marks: Record<CampRole, string> = { shelter: '⌂', water: 'S', waste: 'A', exit: '↗' }
+const marks: Record<CampRole, string> = { shelter: 'Kamp', water: 'Su', waste: 'Atık', exit: 'Çıkış' }
+const placementLabels: Record<CampRole, string> = {
+  shelter: 'Barınağı yerleştir', water: 'İçme suyunu yerleştir', waste: 'Atık noktasını yerleştir', exit: 'Çıkışı işaretle',
+}
 
-export function campMarkup(prompt: string, id: CampMapId) {
+export function campMarkup(prompt: string, id: CampMapId, feedback: string) {
   const map = campMaps[id]
-  return '<form id="camp-form"><fieldset><legend>' + prompt + '</legend>' +
-    '<p class="camp-help" id="camp-help">Bir işaret seç, krokide yerine dokun veya klavyeyle seç. Yerini değiştirmek için başka bir noktaya koy.</p>' +
+  return '<form id="camp-form"><fieldset><legend id="tatbikat" tabindex="-1">' + prompt + '</legend>' +
+    '<div class="camp-planner"><p class="camp-help" id="camp-help">Krokide bir nokta seçip arazi ipucunu oku. Uygunsa işareti yerleştir.</p>' +
     '<div class="camp-tools" role="group" aria-label="Yerleştirme işaretleri">' +
     roleKeys.map(role => '<button class="secondary camp-tool" type="button" data-tool="' + role + '" aria-pressed="false">' +
-      '<span><b aria-hidden="true">' + marks[role] + '</b> ' + campRoles[role] + '</span><small></small></button>').join('') +
+      '<span>' + campRoles[role] + '</span><small></small></button>').join('') +
     '</div><div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
     '<canvas width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas>' +
-    siteKeys.map(site => '<button class="camp-site" type="button" data-site="' + site + '" aria-label="' +
-      site + ' · ' + map.sites[site].label + '"><span aria-hidden="true">' + site + '</span><small aria-hidden="true"></small></button>').join('') +
-    '</div><p class="camp-inspect" role="status">İşaret koyduğun noktanın arazi ipucu burada görünür.</p>' +
-    '<div class="form-actions"><button class="primary" type="submit">Yağmuru başlat</button></div>' +
-    '<div class="camp-handoff" hidden></div></fieldset></form>'
+    siteKeys.map(site => '<button class="camp-site" type="button" data-site="' + site + '" aria-pressed="false"><span>' +
+      site + ' · ' + map.sites[site].label + '</span><small aria-hidden="true"></small></button>').join('') +
+    '</div><p class="camp-inspect" role="status">Bir nokta seçerek araziyi incele.</p>' +
+    '<button class="secondary camp-place" type="button" disabled>İşareti yerleştir</button></div>' +
+    '<section class="camp-handoff" aria-labelledby="handoff-title" hidden></section>' + feedback +
+    '<div class="form-actions"><button class="primary" type="submit">Yağmuru başlat</button>' +
+    '<button class="secondary camp-edit" type="button" hidden>Planı düzenle</button></div></fieldset></form>'
 }
 
 function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElement, wet: boolean, wave = 0, pose = 0) {
@@ -83,11 +88,15 @@ export function connectCamp(
   const map = campMaps[id]
   const draft: CampDraft = saved ? { ...saved, placements: { ...saved.placements } } : { placements: {}, rain: false }
   let tool = roleKeys.find(role => !draft.placements[role]) ?? roleKeys[0]
-  let ready = false
+  let selected: CampSite | undefined
+  let issue: CampSite | undefined
   let animation = 0
   const canvas = form.querySelector('canvas')!
+  const planner = form.querySelector<HTMLElement>('.camp-planner')!
   const inspect = form.querySelector<HTMLElement>('.camp-inspect')!
+  const place = form.querySelector<HTMLButtonElement>('.camp-place')!
   const handoff = form.querySelector<HTMLElement>('.camp-handoff')!
+  const edit = form.querySelector<HTMLButtonElement>('.camp-edit')!
   const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!
   const tools = [...form.querySelectorAll<HTMLButtonElement>('[data-tool]')]
   const keys = [...form.querySelectorAll<HTMLButtonElement>('[data-site]')]
@@ -104,16 +113,28 @@ export function connectCamp(
       const site = button.dataset.site as CampSite
       const roles = roleKeys.filter(role => draft.placements[role] === site)
       const flooded = draft.rain && map.sites[site].flooded
-      button.querySelector('small')!.textContent = roles.map(role => marks[role]).join(' ')
-      button.setAttribute('aria-label', [site + ' · ' + map.sites[site].label, flooded ? 'Su altında' : '', ...roles.map(role => campRoles[role])].filter(Boolean).join(', '))
+      const occupancy = roles.length > 1 ? marks[roles[0]] + ' +' + (roles.length - 1) : roles.map(role => marks[role]).join('')
+      button.querySelector('small')!.textContent = [flooded ? 'Su altında' : '', occupancy].filter(Boolean).join(' · ')
+      button.setAttribute('aria-label', [site + ' · ' + map.sites[site].label, flooded ? 'Su altında' : '',
+        issue === site ? 'Yeniden değerlendir' : '', ...roles.map(role => campRoles[role])].filter(Boolean).join(', '))
+      button.setAttribute('aria-pressed', String(selected === site))
       button.toggleAttribute('data-flooded', !!flooded)
+      button.toggleAttribute('data-issue', issue === site)
     }
-    submit.textContent = ready ? 'Planı devret' : draft.rain ? 'Planı sına' : 'Yağmuru başlat'
-    const showHandoff = id === 'transfer' && (ready || draft.handedOff) && !checkCamp(id, draft)
-    handoff.hidden = !showHandoff
-    if (showHandoff) {
-      const heading = document.createElement('strong')
-      heading.textContent = draft.handedOff ? 'Devredilen kamp kaydı' : 'Devredilecek kamp kaydı'
+    place.disabled = !selected || draft.placements[tool] === selected
+    place.textContent = placementLabels[tool]
+    const phase = campPhase(id, draft)
+    const planning = phase === 'planning'
+    planner.hidden = !planning
+    handoff.hidden = planning
+    edit.hidden = planning
+    submit.hidden = phase === 'handed-off'
+    submit.textContent = phase === 'review' ? 'Planı devret' : draft.rain ? 'Planı sına' : 'Yağmuru başlat'
+    if (phase !== 'planning') {
+      const heading = document.createElement('h3')
+      heading.id = 'handoff-title'
+      heading.tabIndex = -1
+      heading.textContent = phase === 'handed-off' ? 'Devredilen kamp kaydı' : 'Devredilecek kamp kaydı'
       const list = document.createElement('ul')
       for (const role of roleKeys) {
         const item = document.createElement('li')
@@ -121,7 +142,8 @@ export function connectCamp(
         list.append(item)
       }
       const item = document.createElement('li')
-      item.textContent = (stock === undefined ? 'Tatbikat stoku · 13 L' : 'Su defterindeki stok · ' + stock + ' L') +
+      const recordedStock = phase === 'handed-off' && draft.handoffStock !== undefined ? draft.handoffStock : stock
+      item.textContent = (recordedStock == null ? 'Tatbikat stoku · 13 L' : 'Su defterindeki stok · ' + recordedStock + ' L') +
         '. Gece nöbeti yağmur dinince güzergâhı ve kapları yeniden kontrol edecek.'
       list.append(item)
       handoff.replaceChildren(heading, list)
@@ -138,20 +160,40 @@ export function connectCamp(
     button.style.left = (x / 3.6) + '%'
     button.style.top = (y / 2.2) + '%'
     button.addEventListener('click', () => {
-      draft.placements[tool] = site
-      delete draft.handedOff
-      ready = false
-      clearFeedback()
-      persist(draft)
-      const next = roleKeys.find(role => !draft.placements[role])
-      inspect.textContent = campRoles[tool] + ' · ' + map.sites[site].label + '. ' + map.sites[site].clue +
-        (next ? ' Sıradaki işaret ' + campRoles[next].toLocaleLowerCase('tr') + '.' : '')
-      if (next) tool = next
+      selected = site
+      inspect.textContent = map.sites[site].label + '. ' + map.sites[site].clue
       update()
     })
   })
+  place.addEventListener('click', () => {
+    if (!selected) return
+    const site = selected
+    draft.placements[tool] = site
+    draft.reviewed = false
+    issue = undefined
+    selected = undefined
+    clearFeedback()
+    persist(draft)
+    const next = roleKeys.find(role => !draft.placements[role])
+    inspect.textContent = campRoles[tool] + ' işareti “' + map.sites[site].label + '” noktasına yerleştirildi.' +
+      (next ? ' Sıradaki işaret ' + campRoles[next].toLocaleLowerCase('tr') + '.' : '')
+    if (next) tool = next
+    update()
+    keys.find(button => button.dataset.site === site)?.focus({ preventScroll: true })
+  })
+  edit.addEventListener('click', () => {
+    draft.reviewed = false
+    delete draft.handedOff
+    delete draft.handoffStock
+    clearFeedback()
+    persist(draft)
+    update()
+    form.querySelector<HTMLElement>('#tatbikat')?.focus()
+  })
   form.addEventListener('submit', event => {
     event.preventDefault()
+    const phase = campPhase(id, draft)
+    if (phase === 'handed-off') return
     const missing = roleKeys.find(role => !draft.placements[role])
     if (missing) {
       tool = missing
@@ -164,19 +206,30 @@ export function connectCamp(
     draft.rain = true
     const failure = checkCamp(id, draft)
     const pose = failure ? 1 : 2
-    if (!failure && id === 'transfer' && ready) draft.handedOff = true
-    persist(draft)
+    issue = failure ? draft.placements[failure.role] : undefined
     if (failure) {
       tool = failure.role
+      selected = issue
+      if (issue) inspect.textContent = map.sites[issue].label + '. ' + map.sites[issue].clue
+    }
+    if (id === 'transfer') {
+      draft.reviewed = !failure
+      if (phase === 'review' && !failure) {
+        draft.handedOff = true
+        draft.handoffStock = stock ?? null
+      }
+    }
+    persist(draft)
+    update()
+    if (failure) {
       respond(false, failure.message)
-    } else if (id === 'transfer' && !ready) {
-      ready = true
-      inspect.textContent = 'Plan sağanak sınamasını geçti. Kamp kaydını incele ve gece nöbetine devret.'
+    } else if (id === 'transfer' && phase === 'planning') {
       clearFeedback()
+      handoff.querySelector('h3')?.focus()
     } else {
       respond(true, id === 'transfer' ? 'Gece nöbeti güncel planı devraldı.' : 'Dört nokta sağanak sınamasını geçti. Kroki kaydedildi.')
+      if (id === 'transfer') handoff.querySelector('h3')?.focus()
     }
-    update()
     cancelAnimationFrame(animation)
     paintMap(canvas, id, guide, true, 0, pose)
     if (firstRain && !motion.matches) {

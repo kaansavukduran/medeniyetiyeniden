@@ -48,7 +48,15 @@ export const campMaps: Record<CampMapId, { title: string; sites: Record<CampSite
 export interface CampDraft {
   placements: Partial<Record<CampRole, CampSite>>
   rain: boolean
+  reviewed?: boolean
   handedOff?: boolean
+  handoffStock?: number | null
+}
+
+export function campPhase(map: CampMapId, draft: CampDraft): 'planning' | 'review' | 'handed-off' {
+  if (map !== 'transfer' || !draft.rain || checkCamp(map, draft)) return 'planning'
+  if (draft.handedOff) return 'handed-off'
+  return draft.reviewed === false ? 'planning' : 'review'
 }
 
 export function checkCamp(map: CampMapId, draft: CampDraft): { role: CampRole; message: string } | null {
@@ -79,5 +87,12 @@ export function decodeCamp(raw: unknown): CampDraft | undefined {
     const original: unknown = Reflect.get(raw.placements, role)
     if (siteKeys.includes(original as CampSite)) placements[role] = original as CampSite
   }
-  return { placements, rain: 'rain' in raw && raw.rain === true, ...('handedOff' in raw && raw.handedOff === true ? { handedOff: true } : {}) }
+  const draft: CampDraft = { placements, rain: 'rain' in raw && raw.rain === true }
+  if ('reviewed' in raw && typeof raw.reviewed === 'boolean') draft.reviewed = raw.reviewed
+  if ('handedOff' in raw && raw.handedOff === true) draft.handedOff = true
+  if ('handoffStock' in raw && (raw.handoffStock === null ||
+    (typeof raw.handoffStock === 'number' && Number.isFinite(raw.handoffStock) && raw.handoffStock >= 0))) {
+    draft.handoffStock = raw.handoffStock
+  }
+  return draft
 }

@@ -54,10 +54,12 @@ function navigation(current: Chapter, page: Page) {
   }).join('')
 }
 
+const feedbackMarkup = '<p id="feedback" class="feedback" role="status"></p>'
+
 function challengeMarkup(page: Page) {
   const challenge = page.challenge
   const prompt = '<legend>' + escape(challenge.prompt) + '</legend>'
-  if (challenge.kind === 'camp') return campMarkup(escape(challenge.prompt), challenge.map)
+  if (challenge.kind === 'camp') return campMarkup(escape(challenge.prompt), challenge.map, feedbackMarkup)
   if (challenge.kind === 'choice') {
     return '<fieldset>' + prompt + '<div class="choices">' + challenge.options.map((option, index) =>
       '<button class="choice" type="button" data-choice="' + index + '"><span class="choice-key" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span>' + escape(option.text) + '</button>'
@@ -109,7 +111,7 @@ function sourceMarkup(page: Page) {
   const link = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
   const links = page.sources?.length ? '<ul class="source-list">' + page.sources.map(source => '<li>' + link(source) + '</li>').join('') + '</ul>' : ''
   const history = page.history ? '<details class="history"><summary>Tarihten bir not</summary><p>' + escape(page.history.text) + '</p><p class="source-list">' + link(page.history.source) + '</p></details>' : ''
-  return history + links
+  return history + (page.challenge.kind === 'camp' && links ? '<details><summary>Kaynaklar</summary>' + links + '</details>' : links)
 }
 
 function diagramsMarkup(page: Page) {
@@ -189,6 +191,8 @@ function render(index: number, setFocus: boolean) {
   sceneObserver?.disconnect()
   const { chapter, page, key } = entries[index]
   const challenge = page.challenge
+  const isCamp = challenge.kind === 'camp'
+  const hasHandoff = isCamp && challenge.map === 'transfer'
   const inChapter = chapter.pages.indexOf(page) + 1
   const chapterIndex = chapters.indexOf(chapter)
   const prior = index > 0 ? '<a class="pager-link" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
@@ -205,10 +209,11 @@ function render(index: number, setFocus: boolean) {
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
     '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
+    (isCamp ? '<a class="secondary camp-jump" href="#tatbikat">Tatbikata geç</a>' : '') +
     '<section class="reading" aria-label="Teknik uygulama ve tarih">' + (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + '<details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
     '<section class="leaf leaf-play">' + scene +
     '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
-    '<p id="feedback" class="feedback" role="status"></p><button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
+    (isCamp ? '' : feedbackMarkup) + '<button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
     (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
     '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
@@ -225,12 +230,14 @@ function render(index: number, setFocus: boolean) {
     react?.(correct)
     if (!correct) return
     solved = true
-    retry.hidden = false
-    const hadActivityFocus = app.contains(document.activeElement) && document.activeElement?.closest('.activity')
-    for (const item of activity.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button:not(#retry), input')) item.disabled = true
-    if (hadActivityFocus) {
-      feedback.tabIndex = -1
-      feedback.focus({ preventScroll: true })
+    if (!hasHandoff) {
+      retry.hidden = false
+      const hadActivityFocus = app.contains(document.activeElement) && document.activeElement?.closest('.activity')
+      for (const item of activity.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button:not(#retry), input')) item.disabled = true
+      if (hadActivityFocus) {
+        feedback.tabIndex = -1
+        feedback.focus({ preventScroll: true })
+      }
     }
     if (progress.solved.includes(key)) return
     progress.solved.push(key)
@@ -421,6 +428,11 @@ app.addEventListener('click', event => {
   if (anchor?.classList.contains('skip')) {
     event.preventDefault()
     app.querySelector<HTMLElement>('#main-content')!.focus()
+  } else if (anchor?.classList.contains('camp-jump')) {
+    event.preventDefault()
+    const target = app.querySelector<HTMLElement>('#tatbikat')!
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'start' })
   } else if (anchor?.getAttribute('href')?.startsWith('#/') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     event.preventDefault()
     go(anchor.hash)
@@ -428,7 +440,7 @@ app.addEventListener('click', event => {
 })
 window.addEventListener('keydown', event => {
   if (app.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  if ((event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]')) return
+  if ((event.target as HTMLElement | null)?.closest('.activity, input, textarea, select, [contenteditable]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   const target = activeIndex + (event.key === 'ArrowLeft' ? -1 : 1)
   if (target < 0 || target >= entries.length) return
