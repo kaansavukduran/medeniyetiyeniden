@@ -1,5 +1,5 @@
 import type { Chapter } from '../content.ts'
-import { calculate, card, choose, note, order } from '../lessons.ts'
+import { card, note } from '../lessons.ts'
 
 const hydro = { label: 'ABD Enerji Bakanlığı · Su gücü nasıl çalışır?', url: 'https://www.energy.gov/cmei/water/how-hydropower-works' }
 
@@ -18,11 +18,7 @@ export default {
         'Üst üste koy ve delik hizasını küt uçlu hafif bir çubukla kontrol et.',
       ], 'Her iki karton kılavuza aynı yönde oturuyor ve delikler zorlamadan hizalanıyor.', 'Kopyalar dönüşümlü olarak ters kayıyorsa birinci yüzü ve hangi köşeden ölçüldüğünü işaretle.', 'Motorlu delme veya metal işleme için eğitim, doğru sıkma ve koruma gerekir.'),
       sources: [{ label: 'OpenWA · Atölyede iş planlama', url: 'https://openwa.pressbooks.pub/intromachining1/part/chapter-6/' }],
-      challenge: choose('Şablon ikinci parçada ters konmuş. En doğrudan düzeltme hangisi?', 0, [
-        ['Referans yüzü ve sıfır köşesini işaretlemek.', 'İkinci kişi şablonu aynı biçimde kurabilir.'],
-        ['Deliği iki kat büyük yapmak.', 'Büyük delik konum hatasını düzeltmez.'],
-        ['İlk parçayı saklamadan baştan başlamak.', 'Referans ve karşılaştırma olanağını kaybedersin.'],
-      ]),
+      example: 'Şablondaki yön işaretini iki parçanın aynı kenarına dayandır. Yön ters çevrilirse işaretli deliklerin birbiriyle hizası değişir.',
     },
     {
       id: 'tezgah', title: 'İlk takım tezgâhının görevlerini ayır', theme: 'workshop',
@@ -35,7 +31,7 @@ export default {
         'Bir sonraki tezgâh sürümünde hangi parçanın daha hassas olması gerektiğini ve nasıl doğrulanacağını tarif et.',
       ], 'Başka bir kişi çizimden iş parçası hareketini, takım hareketini ve kontrol noktasını ayırt edebiliyor.', 'Ölçü uçtan uca değişirse kılavuzun ve dönme ekseninin paralelliğini ayrı incele.', 'Gerçek döner tezgâhta eğitim, siper, tutma düzeni ve yetkin denetim gerekir. Karton modele elektrik motoru bağlama.'),
       sources: [{ label: 'OpenWA · Torna ve iş bağlama', url: 'https://openwa.pressbooks.pub/intromachining1/part/chapter-10/' }],
-      challenge: order('İlk hassas mil için önce neyi hazırlar, sonra neyi doğrularsın?', ['Düz taban ve ortak ölçüyü belirle.', 'Milin desteklerini ve takım çizgisini hizala.', 'Hafif eğitim modelinde hareketi sına.', 'Ölçüyü iki uçta karşılaştır ve kaydet.'], 'Bir tezgâhın bir sonraki makineyi iyileştirmesi için önce referans ve tekrar gerekir.', 'Kontrollü hareketin dayanağı sabit taban ve hizalı eksendir.'),
+      example: 'Mil için tutuş, takımın hareketi ve son ölçüm üç ayrı iştir. Önce parçayı güvenli biçimde sabitle, sonra tek işlem yapıp çapı yeniden ölç.',
     },
     {
       id: 'debi', title: 'Debiyi ve düşüyü ayır', theme: 'watermill',
@@ -48,7 +44,8 @@ export default {
         'Akış ve düşüyü iki ayrı sütuna yaz. Mevsimsel değişim ve kayıplar için doğrulama ihtiyacını ekle.',
       ], 'Başka bir kişi hacim ile zamanı doğru birimle karşılaştırıp aynı debiyi hesaplayabiliyor.', 'Kova erken doluyorsa ölçüm aralığını küçültüp süreyi kaydet. Her denemede aynı koşulu kullan.', 'Taşkın, kayma ve derin su riski olan sahada suya girerek ölçüm yapma. Akarsu müdahalesi uzman ve yetkili değerlendirmesi gerektirir.'),
       sources: [hydro],
-      challenge: calculate('6 litre su 30 saniyede birikiyor. Debi kaç L/s?', 0.2, 'L/s', '6 ÷ 30 = 0,2 L/s. Düşü ayrıca ölçülür.', 'Hacmi geçen saniyeye böl.'),
+      example: '6 L su 30 saniyede toplanıyorsa debi 6 ÷ 30 = 0,2 L/s olur. Düşü ise suyun yükseklik farkıdır ve ayrı ölçülür.',
+      lab: 'flow',
     },
     {
       id: 'devir', title: 'Önce doğrudan mekanik işi sına', theme: 'watermill',
@@ -62,11 +59,8 @@ export default {
       ], 'Model aynı yük altında iki benzer denemede ölçülebilir dönüş sağlıyor.', 'Boşta dönüp yükte duruyorsa sürtünme, aktarım kayması ve giriş enerjisini sırayla kontrol et.', 'Modeli gerçek dere, yüksek debi veya elektrikli ortamda çalıştırma.'),
       history: note('Buhar makineleri de mekanik hareket üretmek için ısıyı kullanır. Watt’ın ayrı yoğuşturucusu, silindirin tekrar tekrar soğutulmasıyla oluşan kaybı azaltmayı amaçlıyordu.', 'Science Museum Group · Watt’ın yoğuşturucusu', 'https://collection.sciencemuseumgroup.org.uk/objects/co50928'),
       diagrams: [{ image: 'levha-3.png', caption: 'Isı kaynağı, silindir ve piston, mekanik çıkış ve ayrı yoğuşturucunun işlevleri.' }],
-      challenge: choose('Dönme hareketi isteyen bir eğitim değirmeni su çarkının hemen yanında. İlk deneme nasıl olur?', 2, [
-        ['Doğrudan büyük bir elektrik şebekesi kur.', 'Önce gereken işi ve gücü ölç.'],
-        ['Sadece boşta tur sayısını yayınla.', 'Yük altında ne olduğunu bilmeden değirmenin çalıştığı söylenemez.'],
-        ['Mili doğrudan hafif yüke bağla ve yük altında yeniden ölç.', 'İşin gerektirdiği dönüşü en basit zincirde sınadın.'],
-      ]),
+      example: 'Su çarkını önce boşta izle. Hafif bir yükü bağlı mile aktarırken aynı su ve süreyle tur sayımını tekrarla. Çark dönüp mil duruyorsa bağlantıyı incele.',
+      lab: 'wheel',
     },
     {
       id: 'hat-ve-bakim', title: 'Su hizmetinin bakım yolunu çiz', theme: 'watermill',
@@ -79,7 +73,7 @@ export default {
         'Ekip arkadaşından kaydı kullanarak etkilenen bölgeyi ve sonraki kontrolü bulmasını iste.',
       ], 'İkinci kişi kesinti noktasını ve güvenli geri dönüş için gerekli kontrolü biliyor.', 'Aynı hat iki etiketle anılıyorsa tek kimlik ver, çizimi ve sahadaki etiketleri karşılaştır.', 'İçme suyu şebekesini amatör model üzerinden tasarlama. Su kalitesi ve geri akış için yetkin inceleme gerekir.'),
       sources: [{ label: 'DSÖ · Acil durumlarda su hizmeti', url: 'https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies' }],
-      challenge: order('Şebeke planını devretmeden önce hangi sırayı izlersin?', ['Kaynak ve hizmet noktalarını işaretle.', 'Akış ve izolasyon bağlantılarını çiz.', 'Tıkanma senaryosunu kâğıt üzerinde dene.', 'Başka bir kişiye bağımsız olarak yürüttür.'], 'Bir çizim, bir arıza senaryosu ve bağımsız devir ile planı sınadın.', 'Önce bağlantı çizimini tamamla, sonra arıza koşulunu dene.'),
+      example: 'Su hattı krokisinde kaynak, dağıtım ve kesme noktaları birlikte işaretlenir. Bakım ekibi kesilecek bölgeyi ve geri açmadan önce yapılacak kontrolü aynı krokiden okur.',
     },
   ],
 } satisfies Chapter

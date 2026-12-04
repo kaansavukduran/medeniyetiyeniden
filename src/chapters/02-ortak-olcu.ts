@@ -1,5 +1,5 @@
 import type { Chapter } from '../content.ts'
-import { calculate, card, choose, note, order } from '../lessons.ts'
+import { card, note } from '../lessons.ts'
 
 export default {
   id: 'ortak-olcu', title: 'İlk Araçlar ve Ortak Ölçü',
@@ -16,11 +16,7 @@ export default {
         'Kullanım sınırını etikete yaz. Uygun aracı seçtiğinde karşılaştırma numunelerinden birini sakla.',
       ], 'Bir başkası aynı numuneyi seçip hangi özelliği ölçtüğünü açıklayabiliyor.', 'Sonuç farklıysa parçaların boyutu, lif yönü ve yük koşullarını karşılaştır.', 'Kırık, zehirli veya tanınmayan malzemeyi gıda, yük taşıma ya da insan güvenliği için kullanma.'),
       history: note('Kenya’daki Lomekwi buluntuları yaklaşık 3,3 milyon yıl öncesine tarihlenir. Taş alet, gövdenin tek başına yapamadığı işi uygun biçimde seçilen malzemeye devreder.', 'Harmand ve diğerleri · Lomekwi 3', 'https://pubmed.ncbi.nlm.nih.gov/25993961/'),
-      challenge: choose('Düz işaret çizgisi için hangi seçim daha güvenilir?', 1, [
-        ['En ağır olanı seçmek.', 'Ağırlık düz kenarı garanti etmez.'],
-        ['Kenarları aynı referans yüzeyde karşılaştırmak.', 'Kullanım için önemli ölçütü doğrudan kontrol ettin.'],
-        ['Daha parlak yüzeyi seçmek.', 'Görünüş, kenarın eğriliğini ölçmez.'],
-      ]),
+      example: 'Düz işaret çizgisi için kenarı sağlam bir çıta kullan. Çıtayı ters çevirip aynı iki uçtan ikinci çizgiyi çek. Aradaki açıklık kenarın eğriliğini gösterir.',
     },
     {
       id: 'cetvel', title: 'Herkesin kullanabileceği bir cetvel yap', theme: 'workshop',
@@ -33,7 +29,7 @@ export default {
         'İki kişi aynı nesneyi okuyup birimiyle yazsın. Referansı sakla ve kenar hasarını kontrol et.',
       ], 'Kopyalar sıfırdan hizalandığında çizgiler çakışıyor, iki kişi aynı sonucu birimiyle okuyabiliyor.', 'Fark düzenli büyüyorsa aralıkları, sabit fark varsa sıfır konumunu kontrol et.', 'Yerel birimi doğrulanmış SI ölçümü gibi etiketleme.'),
       sources: [{ label: 'NIST · Ölçüm izlenebilirliği', url: 'https://www.nist.gov/metrology/metrological-traceability' }],
-      challenge: order('Ortak çalışma cetvelini hangi sırayla hazırlarsın?', ['Ortak sıfır ve referans seç.', 'Eşit aralıkları referansa çiz.', 'Bir çalışma kopyası çıkar.', 'Kopyayı referansla ve ikinci ölçümle doğrula.'], 'Önce ortak referans, sonra kopya ve bağımsız kontrol.', 'Çalışma kopyası ölçüyü ana referanstan alır.'),
+      example: 'Referans çizgiyi ve kopyanın sıfırını aynı hizaya getir. Aralıkları ortak referanstan aktar. Kopyayı bitirince sıfırı ve sondaki çizgiyi yeniden çakıştır.',
     },
     {
       id: 'gonye', title: 'Açıyı ve alanı ölç', theme: 'workshop',
@@ -46,7 +42,8 @@ export default {
         'Kenarları aynı birime getirip dikdörtgen alanını hesapla. Sonucun birimini kare olarak yaz.',
       ], 'Çizilen köşe referansa uyuyor ve başka bir ölçen aynı alanı buluyor.', 'Köşe açık kaldıysa ipi sarkıtmadan ve başlangıç işaretini atlamadan ölç.', 'Geometri deneyi taşıyıcı yapı güvenliğini doğrulamaz.'),
       history: note('Eski Mezopotamya ve Mısır’da yazılı hesaplar tarla, hacim ve paylaşım gibi sorunları çözmek için kullanılıyordu.', 'Metropolitan Museum · Ürün dağıtım tableti', 'https://www.metmuseum.org/art/collection/search/327384'),
-      challenge: calculate('4 m uzunluğunda ve 3 m genişliğindeki dikdörtgenin alanı kaç metrekaredir?', 12, 'm²', '4 × 3 = 12 m². İki kenar da metre olduğu için sonuç metrekaredir.', 'Dikdörtgenin uzunluğunu genişliğiyle çarp.'),
+      example: 'Gönye iki kenarın dik olduğunu gösterir. 4 m × 3 m dikdörtgen 12 m² alan kaplar. Çizimde her kare 1 m²’yi temsil eder.',
+      lab: 'area',
     },
     {
       id: 'mastarla-kopyala', title: 'Aynı bağlantıya iki parça yap', theme: 'workshop',
@@ -58,11 +55,8 @@ export default {
         'Kenarları işaretlenen çizime göre hazırla. Parçayı zorlamadan yuvaya dene.',
         'Çizimi başka birine ver. O kişinin ürettiği parçayı aynı yuvada karşılaştır.',
       ], 'Her iki parça da aynı yuvaya zorlamadan giriyor ve hedeflenen sıkılıkta duruyor.', 'Kopya uymuyorsa çizim birimini, sıfırı ve okuma yönünü kontrol et. Hizalamayı her ölçümde aynı taraftan yap.', 'Karton uyum testi gerçek makinede yük taşıma ve güvenliğin kanıtı değildir.'),
-      challenge: choose('İkinci parça yuvaya girmedi. Önce ne yaparsın?', 2, [
-        ['Yuvayı zorlayarak genişletirim.', 'Bu, ortak ana ölçüyü değiştirir ve sorunu gizler.'],
-        ['Çizimdeki tüm ölçüleri değiştiririm.', 'Hangi farkın soruna neden olduğunu göremezsin.'],
-        ['İki parçayı ve yuvayı aynı referanstan tekrar ölçerim.', 'Farkın çizim, ölçüm veya imalatta nerede başladığını bulabilirsin.'],
-      ]),
+      example: 'Aynı mastardan yapılan iki parçada önce genişliği ve köşeyi karşılaştır. İlk parçanın oturması, ikinci parçanın da hedef ölçüde olduğunu göstermez.',
+      lab: 'fit',
     },
   ],
 } satisfies Chapter

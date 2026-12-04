@@ -1,9 +1,10 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { drawModel, drawScene, modelHeight, modelWidth, sceneNames, sceneWidth, sceneHeight } from './scene'
-import { decodeProgress, readAnswer, storageKey } from './state'
+import { drawScene, sceneNames, sceneWidth, sceneHeight } from './scene'
+import { decodeProgress, storageKey } from './state'
 import { campMarkup, connectCamp } from './camp-board'
-import { campMaps, checkCamp } from './camp'
+import { labMarkup, connectLab } from './workbench'
+import { trackDrag } from './drag'
 import { curriculum, nextRoutes } from './curriculum'
 
 declare const __BOOK_VERSION__: string
@@ -36,60 +37,18 @@ const escape = (value: string) => value.replace(/[&<>"']/g, char => ({
 }[char]!))
 const href = (index: number) => '#/' + entries[index].key
 const arrow = (backward = false) => backward ? '←' : '→'
-const itemCount = (chapter: Chapter) => chapter.pages.filter(page => progress.solved.includes(chapter.id + '/' + page.id)).length
-
 function navigation(current: Chapter, page: Page) {
   return plannedChapters.map((name, index) => {
     const chapter = chapters[index]
     const number = String(index + 1).padStart(2, '0')
     if (!chapter) return '<li class="planned"><span class="chapter-number">' + number + '</span><span>' + escape(name) + '</span><span class="pending" aria-label="Hazırlanıyor">·</span></li>'
     const target = entries.findIndex(entry => entry.chapter === chapter)
-    const complete = itemCount(chapter) === chapter.pages.length
     const pages = chapter === current ? '<ol class="page-list">' + chapter.pages.map(candidate => {
       const entry = entries.findIndex(value => value.page === candidate)
-      const solved = progress.solved.includes(entries[entry].key)
-      return '<li><a href="' + href(entry) + '"' + (candidate === page ? ' aria-current="page"' : '') + '><span class="page-dot' + (solved ? ' solved' : '') + '" aria-hidden="true"></span><span>' + escape(candidate.title) + '</span></a></li>'
+      return '<li><a href="' + href(entry) + '"' + (candidate === page ? ' aria-current="page"' : '') + '><span class="page-dot" aria-hidden="true"></span><span>' + escape(candidate.title) + '</span></a></li>'
     }).join('') + '</ol>' : ''
-    return '<li class="chapter-group' + (chapter === current ? ' current' : '') + '"><a class="chapter-link" href="' + href(target) + '"><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span>' + (complete ? '<span class="check-mark" aria-label="Tamamlandı">✓</span>' : '') + '</a>' + pages + '</li>'
+    return '<li class="chapter-group' + (chapter === current ? ' current' : '') + '"><a class="chapter-link" href="' + href(target) + '"><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span></a>' + pages + '</li>'
   }).join('')
-}
-
-const feedbackMarkup = '<p id="feedback" class="feedback" role="status"></p>'
-
-function challengeMarkup(page: Page) {
-  const challenge = page.challenge
-  const prompt = '<legend>' + escape(challenge.prompt) + '</legend>'
-  if (challenge.kind === 'camp') return campMarkup(escape(challenge.prompt), challenge.map, feedbackMarkup)
-  if (challenge.kind === 'choice') {
-    return '<fieldset>' + prompt + '<div class="choices">' + challenge.options.map((option, index) =>
-      '<button class="choice" type="button" data-choice="' + index + '"><span class="choice-key" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span>' + escape(option.text) + '</button>'
-    ).join('') + '</div></fieldset>'
-  }
-  if (challenge.kind === 'order') {
-    const order = challenge.items.map((_, index) => index).sort((a, b) => a % 2 - b % 2 || b - a)
-    return '<fieldset>' + prompt + '<ol class="picked" id="picked" aria-label="Seçilen sıra"></ol><div class="choices">' + order.map(index =>
-      '<button class="choice" type="button" data-order="' + index + '">' + escape(challenge.items[index]) + '</button>'
-    ).join('') + '</div><div class="form-actions"><button class="secondary" id="clear-order" type="button">Sırayı temizle</button><button class="primary" id="check-order" type="button" disabled>Sırayı kontrol et</button></div></fieldset>'
-  }
-  if (challenge.kind === 'model') {
-    return '<form id="model-form"><fieldset>' + prompt +
-      '<canvas class="model" id="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
-      challenge.controls.map((control, index) => '<label class="model-control" for="control-' + index + '">' +
-        '<span>' + escape(control.label) + '</span><input id="control-' + index + '" type="range" min="' + control.min + '" max="' +
-        control.max + '" value="' + control.value + '"><output for="control-' + index + '">' + control.value + ' ' +
-        escape(control.unit) + '</output></label>').join('') +
-      '<button class="primary" type="submit">Düzeneği sına</button></fieldset></form>'
-  }
-  const ledger = challenge.ledger
-  const rows = ledger ? '<dl class="stock-ledger">' + ledger.map((row, index) =>
-    '<dt>' + escape(row.label) + '</dt><dd>' + (index > 0 && row.amount > 0 ? '+' : '') + row.amount + ' ' + escape(challenge.unit) + '</dd>'
-  ).join('') + '</dl>' : ''
-  const currentStock = ledger ? progress.camp?.stock : undefined
-  return '<form id="number-form"><fieldset>' + prompt + rows + '<div class="number-row"><label for="answer">' +
-    (ledger ? 'Kalan güvenli su' : 'Yanıt') + (challenge.unit ? ' (' + escape(challenge.unit) + ')' : '') +
-    '</label><input id="answer" name="answer" inputmode="decimal" required autocomplete="off"' +
-    (currentStock === undefined ? '' : ' value="' + currentStock + '"') + '><button class="primary" type="submit">' +
-    (ledger ? 'Stoku kaydet' : 'Kontrol et') + '</button></div></fieldset></form>'
 }
 
 function chapterRouteMarkup(chapter: Chapter) {
@@ -111,7 +70,7 @@ function sourceMarkup(page: Page) {
   const link = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
   const links = page.sources?.length ? '<ul class="source-list">' + page.sources.map(source => '<li>' + link(source) + '</li>').join('') + '</ul>' : ''
   const history = page.history ? '<details class="history"><summary>Tarihten bir not</summary><p>' + escape(page.history.text) + '</p><p class="source-list">' + link(page.history.source) + '</p></details>' : ''
-  return history + (page.challenge.kind === 'camp' && links ? '<details><summary>Kaynaklar</summary>' + links + '</details>' : links)
+  return history + (links ? '<details><summary>Kaynaklar</summary>' + links + '</details>' : '')
 }
 
 function diagramsMarkup(page: Page) {
@@ -165,10 +124,10 @@ function connectScene(page: Page, canvas: HTMLCanvasElement) {
   sceneObserver = new ResizeObserver(resize)
   sceneObserver.observe(viewport)
 
-  return (success: boolean) => {
+  return () => {
     cancelAnimationFrame(frameRequest)
-    if (!success || motion.matches) {
-      draw(success ? 'success' : 'retry')
+    if (motion.matches) {
+      draw('success')
       return
     }
     const start = performance.now()
@@ -189,145 +148,109 @@ function connectScene(page: Page, canvas: HTMLCanvasElement) {
 function render(index: number, setFocus: boolean) {
   cancelAnimationFrame(frameRequest)
   sceneObserver?.disconnect()
-  const { chapter, page, key } = entries[index]
-  const challenge = page.challenge
-  const isCamp = challenge.kind === 'camp'
-  const hasHandoff = isCamp && challenge.map === 'transfer'
+  const { chapter, page } = entries[index]
+  const { lab } = page
+  const camp = lab === 'camp' || lab === 'night' ? (lab === 'camp' ? 'practice' : 'transfer') : undefined
   const inChapter = chapter.pages.indexOf(page) + 1
   const chapterIndex = chapters.indexOf(chapter)
-  const prior = index > 0 ? '<a class="pager-link" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
-  const next = index + 1 < entries.length ? '<a class="pager-link next" rel="next" href="' + href(index + 1) + '">' + (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
-  const practice = progress.camp?.practice
-  const practiceName = practice?.rain && !checkCamp('practice', practice) ? campMaps.practice.sites[practice.placements.shelter!].label : ''
-  const scene = challenge.kind === 'camp' ?
-    '<p class="camp-story">' + escape(page.story) + '</p>' +
-    (challenge.map === 'transfer' && practiceName ? '<p class="camp-prior">Önceki kamp · ' + escape(practiceName) + '. Yeni krokinin arazi işaretlerini yeniden incele.</p>' : '') :
+  const prior = index > 0 ? '<a class="pager-link drag-handle" draggable="false" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
+  const next = index + 1 < entries.length ? '<a class="pager-link next drag-handle" draggable="false" rel="next" href="' + href(index + 1) + '">' +
+    (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
+  const scene = lab ? '' :
     '<figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>'
+  const handsOn = 'Düzeneğe geç'
+  const labContent = lab === 'camp' || lab === 'night' ? campMarkup(lab === 'camp' ? 'practice' : 'transfer') : lab ? labMarkup(lab) : ''
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
-    '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF <span aria-hidden="true">↗</span></a><a href="' + releases + '" target="_blank" rel="noopener">İndir <span aria-hidden="true">↗</span></a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
+    '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF</a><a href="' + releases + '" target="_blank" rel="noopener">İndir</a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
     '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
-    (isCamp ? '<a class="secondary camp-jump" href="#tatbikat">Tatbikata geç</a>' : '') +
-    '<section class="reading" aria-label="Teknik uygulama ve tarih">' + (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + '<details class="card"><summary>Uygulama kartı</summary><div class="card-body"><p><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><dl><dt>Başarı kontrolü</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' + sourceMarkup(page) + '</section></section>' +
-    '<section class="leaf leaf-play">' + scene +
-    '<section class="activity" aria-label="Uygulama">' + challengeMarkup(page) +
-    (isCamp ? '' : feedbackMarkup) + '<button class="secondary retry" id="retry" type="button" hidden>Yeniden dene</button></section>' +
-    (inChapter === chapter.pages.length ? '<p id="chapter-progress" class="chapter-progress">' + itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı</p>' : '') +
+    '<a class="secondary camp-jump" href="#duzenek">' + (lab ? handsOn : 'Örneğe geç') + '</a>' +
+    '<section class="manual-steps" aria-labelledby="steps-title"><h2 id="steps-title">Uygulama adımları</h2><p class="materials"><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' +
+    page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol></section>' +
+    '<section class="reading" aria-label="Teknik ayrıntılar ve tarih"><details><summary>Kontroller ve durma koşulu</summary><div class="card-body"><dl><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' + escape(page.card.measure) +
+    '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' +
+    (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + sourceMarkup(page) + '</section></section>' +
+    '<section class="leaf leaf-play" id="duzenek" tabindex="-1" aria-label="Kurulmuş örnek ve düzenek">' + scene +
+    '<section class="example"><h2>Kurulmuş örnek</h2><p>' + escape(page.example) + '</p></section>' +
+    '<section class="activity" aria-label="Gösterim ve serbest deneme">' +
+    '<div class="guide-demo"><button class="secondary guide-show" type="button" aria-expanded="false" aria-controls="guide-steps">Adımları göster</button>' +
+    '<div class="guide-steps" id="guide-steps" hidden><canvas class="guide-face" width="128" height="128" aria-hidden="true"></canvas><div><p class="guide-line" role="status"></p>' +
+    '<div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button><button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></div>' +
+    labContent + '</section>' +
     '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
   const sceneCanvas = app.querySelector<HTMLCanvasElement>('#scene')
   const react = sceneCanvas ? connectScene(page, sceneCanvas) : undefined
-  const feedback = app.querySelector<HTMLParagraphElement>('#feedback')!
-  const activity = feedback.closest('.activity')!
-  const retry = app.querySelector<HTMLButtonElement>('#retry')!
-  let solved = false
-
-  const respond = (correct: boolean, message: string) => {
-    feedback.textContent = (correct ? '✓ ' : '') + message
-    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect')
-    react?.(correct)
-    if (!correct) return
-    solved = true
-    if (!hasHandoff) {
-      retry.hidden = false
-      const hadActivityFocus = app.contains(document.activeElement) && document.activeElement?.closest('.activity')
-      for (const item of activity.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button:not(#retry), input')) item.disabled = true
-      if (hadActivityFocus) {
-        feedback.tabIndex = -1
-        feedback.focus({ preventScroll: true })
-      }
-    }
-    if (progress.solved.includes(key)) return
-    progress.solved.push(key)
-    save()
-    app.querySelector('.chapters')!.innerHTML = navigation(chapter, page)
-    const meter = app.querySelector('#chapter-progress')
-    if (meter) meter.textContent = itemCount(chapter) + ' / ' + chapter.pages.length + ' uygulama tamamlandı'
+  const show = app.querySelector<HTMLButtonElement>('.guide-show')!
+  const guidePanel = app.querySelector<HTMLElement>('.guide-steps')!
+  const line = guidePanel.querySelector<HTMLElement>('.guide-line')!
+  const previousStep = guidePanel.querySelector<HTMLButtonElement>('.guide-back')!
+  const playSteps = guidePanel.querySelector<HTMLButtonElement>('.guide-play')!
+  const nextStep = guidePanel.querySelector<HTMLButtonElement>('.guide-next')!
+  const face = guidePanel.querySelector('canvas')!.getContext('2d')!
+  const steps = [...app.querySelectorAll<HTMLLIElement>('.manual-steps li')]
+  let currentStep = 0
+  let timer = 0
+  function pauseSteps() {
+    window.clearInterval(timer)
+    timer = 0
+    playSteps.textContent = 'Oynat'
   }
-
-  if (challenge.kind === 'camp') {
-    connectCamp(app.querySelector<HTMLFormElement>('#camp-form')!, challenge.map, spriteFor(page), progress.camp?.[challenge.map], progress.camp?.stock, draft => {
-      progress.camp = progress.camp ?? {}
-      progress.camp[challenge.map] = draft
-      save()
-    }, respond, () => {
-      feedback.textContent = ''
-      feedback.className = 'feedback'
-    })
-  } else if (challenge.kind === 'choice') {
-    app.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(button => button.addEventListener('click', () => {
-      if (solved) return
-      const option = challenge.options[Number(button.dataset.choice)]
-      app.querySelector('[data-selected]')?.removeAttribute('data-selected')
-      button.dataset.selected = option.correct ? 'correct' : 'incorrect'
-      respond(option.correct, option.feedback)
-    }))
-  } else if (challenge.kind === 'order') {
-    const picked = app.querySelector<HTMLOListElement>('#picked')!
-    const check = app.querySelector<HTMLButtonElement>('#check-order')!
-    const options = Array.from(app.querySelectorAll<HTMLButtonElement>('[data-order]'))
-    const selected: number[] = []
-    options.forEach(button => button.addEventListener('click', () => {
-      const value = Number(button.dataset.order)
-      selected.push(value)
-      const item = document.createElement('li')
-      item.textContent = challenge.items[value]
-      picked.append(item)
-      button.disabled = true
-      check.disabled = selected.length !== challenge.items.length
-      ;(options.find(candidate => !candidate.disabled) ?? check).focus({ preventScroll: true })
-    }))
-    app.querySelector('#clear-order')!.addEventListener('click', () => {
-      selected.length = 0
-      picked.replaceChildren()
-      options.forEach(button => button.disabled = false)
-      check.disabled = true
-      feedback.textContent = ''
-      options[0].focus({ preventScroll: true })
-    })
-    check.addEventListener('click', () => {
-      const correct = selected.length === challenge.items.length && selected.every((value, index) => value === index)
-      respond(correct, correct ? challenge.feedback : challenge.hint + ' Sırayı temizleyip tekrar deneyebilirsin.')
-    })
-  } else if (challenge.kind === 'model') {
-    const controls = [...app.querySelectorAll<HTMLInputElement>('.model-control input')]
-    const modelCanvas = app.querySelector<HTMLCanvasElement>('#model')!
-    const values = () => controls.map(control => control.valueAsNumber)
-    const update = () => {
-      drawModel(modelCanvas, challenge.model, values())
-      controls.forEach((control, index) => {
-        const output = control.parentElement!.querySelector('output')!
-        output.textContent = control.value + ' ' + challenge.controls[index].unit
-      })
-    }
-    controls.forEach(control => control.addEventListener('input', update))
-    update()
-    app.querySelector('#model-form')!.addEventListener('submit', event => {
-      event.preventDefault()
-      const correct = values().every((value, index) => value === challenge.controls[index].target)
-      respond(correct, correct ? challenge.feedback : challenge.hint)
-    })
-  } else {
-    app.querySelector('#number-form')!.addEventListener('submit', event => {
-      event.preventDefault()
-      const input = app.querySelector<HTMLInputElement>('#answer')!
-      const value = readAnswer(input.value)
-      const correct = value !== null && Math.abs(value - challenge.answer) < 0.00001
-      if (correct && challenge.ledger && value !== null) {
-        progress.camp = progress.camp ?? {}
-        progress.camp.stock = challenge.answer
-        save()
-      }
-      respond(correct, correct ? challenge.feedback : value === null ? 'Bir sayı gir. Ondalıklar için virgül kullanabilirsin.' : challenge.hint)
-    })
+  function showStep() {
+    const guide = spriteFor(page)
+    face.clearRect(0, 0, 128, 128)
+    face.imageSmoothingEnabled = false
+    face.drawImage(guide, (currentStep === steps.length - 1 ? 2 : currentStep % 2) * 128, 0, 128, 128, 0, 0, 128, 128)
+    line.textContent = (currentStep + 1) + ' / ' + steps.length + ' · ' + page.card.steps[currentStep]
+    previousStep.disabled = currentStep === 0
+    nextStep.disabled = currentStep === steps.length - 1
+    if (nextStep.disabled) pauseSteps()
+    steps.forEach((item, index) => item.toggleAttribute('data-guide-current', !guidePanel.hidden && index === currentStep))
+    if (!guidePanel.hidden) react?.()
   }
-
-  retry.addEventListener('click', () => {
-    render(index, false)
-    app.querySelector<HTMLElement>('.activity button, .activity input')?.focus()
+  show.addEventListener('click', () => {
+    guidePanel.hidden = !guidePanel.hidden
+    if (guidePanel.hidden) pauseSteps()
+    show.setAttribute('aria-expanded', String(!guidePanel.hidden))
+    show.textContent = guidePanel.hidden ? 'Adımları göster' : 'Gösterimi kapat'
+    showStep()
   })
+  previousStep.addEventListener('click', () => { pauseSteps(); currentStep--; showStep() })
+  nextStep.addEventListener('click', () => { pauseSteps(); currentStep++; showStep() })
+  playSteps.addEventListener('click', () => {
+    if (timer) {
+      pauseSteps()
+      return
+    }
+    if (currentStep === steps.length - 1) currentStep = 0
+    showStep()
+    playSteps.textContent = 'Duraklat'
+    timer = window.setInterval(() => {
+      if (!guidePanel.isConnected || guidePanel.hidden) {
+        pauseSteps()
+        return
+      }
+      currentStep++
+      showStep()
+    }, 4600)
+  })
+  if (camp) {
+    connectCamp(app.querySelector<HTMLElement>('.camp-board')!, camp, spriteFor(page), progress.camp?.[camp], progress.camp?.stock, draft => {
+      progress.camp = progress.camp ?? {}
+      progress.camp[camp] = draft
+      save()
+    })
+  } else if (lab && lab !== 'camp' && lab !== 'night') {
+    connectLab(app.querySelector<HTMLElement>('.bench')!, lab, stock => {
+      progress.camp = progress.camp ?? {}
+      progress.camp.stock = stock
+      save()
+    })
+  }
+  connectPageGrip(app.querySelector<HTMLAnchorElement>('.pager-link[rel="prev"]'), index - 1, -1)
+  connectPageGrip(app.querySelector<HTMLAnchorElement>('.pager-link[rel="next"]'), index + 1, 1)
   if (setFocus) {
     window.scrollTo(0, 0)
     app.querySelector('h1')!.focus({ preventScroll: true })
@@ -370,7 +293,49 @@ function turnPaper(oldFace: HTMLElement, direction: number) {
   else overlay.remove()
 }
 
-function route(focus = false) {
+function connectPageGrip(handle: HTMLAnchorElement | null, target: number, direction: -1 | 1) {
+  if (!handle) return
+  trackDrag(handle, down => {
+    if (motion.matches) return
+    const spread = app.querySelector<HTMLElement>('.spread')!
+    if (spread.querySelector('.drag-turn')) return
+    const double = spreadLayout.matches
+    const source = double ? spread.querySelector<HTMLElement>(direction === 1 ? '.leaf-play' : '.leaf-notes')! : spread
+    const width = source.getBoundingClientRect().width
+    if (!width) return
+    const previous = activeIndex
+    const page = entries[target].page
+    const preview = '<div class="leaf turn-preview"><h2>' + escape(page.title) + '</h2><p>' + escape(page.lesson) + '</p></div>'
+    const overlay = document.createElement('div')
+    overlay.className = 'page-turn drag-turn' + (double ? ' spread-turn' : '') + (direction < 0 ? ' backward' : '')
+    overlay.inert = true
+    overlay.setAttribute('aria-hidden', 'true')
+    overlay.innerHTML = '<div class="turn-under">' + preview + '</div><div class="turn-sheet"><div class="turn-face front"></div>' +
+      '<div class="turn-face back">' + preview + '</div></div>'
+    overlay.querySelector('.front')!.append(copyFace(source))
+    spread.append(overlay)
+    const sheet = overlay.querySelector<HTMLElement>('.turn-sheet')!
+    const transform = (amount: number) => 'rotateY(' + (-direction * 179 * amount) + 'deg)'
+    return (event, ended, cancelled) => {
+      if (!overlay.isConnected) return
+      const ratio = Math.max(0, Math.min(1, (down.clientX - event.clientX) * direction / width))
+      sheet.style.transform = transform(ratio)
+      if (!ended) return
+      const turn = !cancelled && ratio >= .29
+      const done = () => {
+        if (!overlay.isConnected) return
+        overlay.remove()
+        if (turn && activeIndex === previous) go(href(target), false)
+      }
+      if (typeof sheet.animate === 'function') {
+        void sheet.animate([{ transform: transform(ratio) }, { transform: transform(turn ? 1 : 0) }],
+          { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished.then(done, done)
+      } else done()
+    }
+  })
+}
+
+function route(focus = false, animatePage = true) {
   const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
   const index = entries.findIndex(entry => entry.key === address)
   const next = index < 0 ? 0 : index
@@ -379,7 +344,7 @@ function route(focus = false) {
   const source = app.querySelector<HTMLElement>(spreadLayout.matches
     ? (direction > 0 ? '.leaf-play' : '.leaf-notes')
     : '.spread')
-  const outgoing = direction && source && !motion.matches ? copyFace(source) : null
+  const outgoing = animatePage && direction && source && !motion.matches ? copyFace(source) : null
   activeIndex = next
   if (location.hash !== href(next)) history.replaceState(null, '', href(next))
   progress.lastPage = entries[next].key
@@ -388,13 +353,13 @@ function route(focus = false) {
   if (outgoing) turnPaper(outgoing, direction)
 }
 
-function go(hash: string) {
+function go(hash: string, animatePage = true) {
   if (hash === location.hash) {
     app.querySelector('h1')?.focus()
     return
   }
   history.pushState(null, '', hash)
-  route(true)
+  route(true, animatePage)
 }
 
 async function start() {
@@ -430,7 +395,7 @@ app.addEventListener('click', event => {
     app.querySelector<HTMLElement>('#main-content')!.focus()
   } else if (anchor?.classList.contains('camp-jump')) {
     event.preventDefault()
-    const target = app.querySelector<HTMLElement>('#tatbikat')!
+    const target = app.querySelector<HTMLElement>('#duzenek')!
     target.focus({ preventScroll: true })
     target.scrollIntoView({ block: 'start' })
   } else if (anchor?.getAttribute('href')?.startsWith('#/') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {

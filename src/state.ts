@@ -33,10 +33,3 @@ export function decodeProgress(raw: string | null): Progress {
   }
   return { lastPage: '', solved: [] }
 }
-
-export function readAnswer(value: string): number | null {
-  const cleaned = value.trim().replace(',', '.')
-  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(cleaned)) return null
-  const number = Number(cleaned)
-  return Number.isFinite(number) ? number : null
-}

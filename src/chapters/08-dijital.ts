@@ -1,5 +1,5 @@
 import type { Chapter } from '../content.ts'
-import { calculate, card, choose, note, order } from '../lessons.ts'
+import { card, note } from '../lessons.ts'
 
 const logic = { label: 'Computer History Museum · Standart mantık devreleri', url: 'https://www.computerhistory.org/siliconengine/standard-logic-ic-families-introduced/' }
 const web = { label: 'CERN · Web’in doğuşu', url: 'https://home.cern/science/computing/the-birth-of-the-web' }
@@ -18,7 +18,8 @@ export default {
         'Yalnız açık kartların ağırlığını topla. Sonucu onluk birimde yaz.',
         'Başka bir kişinin bildirdiği üç sayıyı kartlarla kodla ve birlikte çöz.',
       ], 'İkinci kişi ağırlık çizelgesinden önceki ve yeni dizileri doğru okuyabiliyor.', 'Sonuç iki kat fazlaysa sağ uçtaki birler hanesinden başladığını kontrol et.', 'Kartlar yalnız temsil gösterir. Elektronik devrede bitler gerilim aralıklarıyla güvenli biçimde ayrılır.'),
-      challenge: calculate('1011 ikili sayısı onluk gösterimde kaçtır?', 11, '', '8 + 0 + 2 + 1 = 11. Soldaki 1’in değeri sekizdir.', 'Soldan sağa ağırlıklar 8, 4, 2 ve 1. Yalnız 1 olanları topla.'),
+      example: '1011 dizisinde açık basamakların ağırlıkları 8, 2 ve 1’dir. Toplam 11. Her bitin ağırlığı soldaki komşusundan yarı yarıya küçüktür.',
+      lab: 'bits',
     },
     {
       id: 'mantik', title: 'İki girişten tek karar üret', theme: 'digital',
@@ -32,11 +33,8 @@ export default {
       ], 'Dört giriş çifti için çıkışlar tekrar hesaplanınca aynı sonuç elde ediliyor.', 'VEYA ve XOR karıştıysa iki girişin de 1 olduğu satırı karşılaştır.', 'Eğitim mantığı gerçek bir güvenlik kilidini tasarlamak ve test etmek için yeterli değildir.'),
       history: note('Standart mantık devresi aileleri 1960’larda yaygınlaşmaya başladı. Benzer arayüzlere sahip parçalar daha büyük devreleri kurmayı kolaylaştırdı.', logic.label, logic.url),
       diagrams: [{ image: 'levha-5.png', caption: 'Röle, vakum triyodu ve transistör işlev karşılaştırması.' }],
-      challenge: choose('İlk giriş 1, ikinci giriş 0. VE kapısı ne verir?', 0, [
-        ['0', 'VE için iki girişin birden 1 olması gerekir.'],
-        ['1', 'Bu sonuç VEYA için geçerli olabilir.'],
-        ['Girişler farklı olduğu için değer belirlenemez.', 'VE kapısının kuralı dört olası çift için bellidir.'],
-      ]),
+      example: 'VE kapısı iki giriş de 1 olduğunda 1 üretir. Birinci giriş 1 ve ikinci giriş 0 ise çıkış 0 olur.',
+      lab: 'logic',
     },
     {
       id: 'toplayici-bellek', title: 'Toplam, elde ve bellek', theme: 'digital',
@@ -49,11 +47,8 @@ export default {
         'Bir bellek kartı ekle. Her saat adımında eski durumu oku ve yeni toplamı yalnız seçilen adımda yaz.',
       ], 'Tüm girişlerde toplam ile elde doğru. Yazma yapılmadığında bellek kartındaki eski değer kalıyor.', 'İki adet 1 toplandığında sonuç 00 çıkıyorsa elde hattını kontrol et.', 'Öğretim kartı fiziksel saat zamanlaması veya bağlantı güvenliğini doğrulamaz.'),
       sources: [logic],
-      challenge: choose('1 + 1 için yarım toplayıcının toplam ve elde çıkışları ne olur?', 1, [
-        ['Toplam 1, elde 0.', 'İki giriş de 1 olduğu için XOR 0 olur.'],
-        ['Toplam 0, elde 1.', 'İkili sonuç 10. En alt hanede 0 ve sonraki hanede 1 var.'],
-        ['Toplam 1, elde 1.', 'İkili 11 onluk 3’e karşılık gelir.'],
-      ]),
+      example: 'İki 1 toplanınca toplam biti 0 ve elde biti 1 olur. Bellek, yazma sinyali geldiğinde yeni biti alır ve sonraki yazmaya kadar tutar.',
+      lab: 'memory',
     },
     {
       id: 'program', title: 'Talimatı al, çöz ve yürüt', theme: 'digital',
@@ -67,7 +62,8 @@ export default {
       ], 'İki çalıştırmada yazmaç 5 olur ve DUR adımında sabit kalır.', 'İlk adım doğru, ikinci yanlışsa yazmacın eski değeri ve okunan talimatı ayrı kontrol et.', 'Modeli gerçek donanımın hız veya zamanlama sınırı olarak kullanma.'),
       history: note('Intel 4004, 1971’de bir işlemcinin işlevlerini tek yongada toplayan erken ticari örneklerden biriydi.', 'Computer History Museum · Mikroişlemci', 'https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/'),
       diagrams: [{ image: 'levha-4.png', caption: 'ENIAC üzerinde kartlı giriş, ayar, hesap birimleri ve çıkış.' }],
-      challenge: order('İşlemci bir talimatı hangi sırayla işler?', ['Talimat adresini oku.', 'Talimatı al.', 'Yapılacak işlemi çöz.', 'İşlemi yürüt ve sonraki durumu kaydet.'], 'Bir talimatın adresi, anlamı ve sonucu ayrı adımlardır.', 'Talimatı çözmek için önce onu almak gerekir.'),
+      example: 'Örnek işlemci sıradaki talimatı alır, anlamını çözer ve uygular. Başlangıç 0, ardından +2 ve +3 işlemleriyle yazmaç 5 olur. DUR geldiğinde 5 korunur.',
+      lab: 'program',
     },
     {
       id: 'arsiv', title: 'Arşivi başka bir cihazda geri getir', theme: 'digital',
@@ -80,11 +76,7 @@ export default {
         'Dosyayı açıp son kaydı doğrula. İkinci kişi aynı kurtarma işlemini yapabilsin.',
       ], 'Örnek dosya çevrimdışı ve başka bir cihazda açılabiliyor. Son kayıt beklenen sürümle eşleşiyor.', 'Yedek açılmıyorsa dosya biçimini, izinleri ve kopya tarihini kontrol et.', 'Gerçek kişisel dosyalarla silme veya kurtarma deneyi yapma.'),
       history: note('Tim Berners-Lee 1989’da CERN’de Web için bir öneri yazdı. Web, ağ üzerinde bağlantılı belgelere erişim sağladı.', web.label, web.url),
-      challenge: choose('Bir yedeğin işe yaradığını en iyi nasıl gösterirsin?', 2, [
-        ['Dosya adının ekranda olduğunu görürüm.', 'Ad, içeriğin okunabildiğini göstermez.'],
-        ['Yedek klasörünü tek cihazda çoğaltırım.', 'Cihaz bozulursa iki kopya da kaybolabilir.'],
-        ['Yedeği ayrı test klasörüne geri getirir, kaydı açıp karşılaştırırım.', 'Geri yükleme ve içerik doğrulama birlikte sınandı.'],
-      ]),
+      example: 'Yedek arşiv başka bir cihazda açılır. Örnek dosyanın içeriği okunup sürümü kayıtla karşılaştırılır. Böylece geri yükleme yolu sınanmış olur.',
     },
   ],
 } satisfies Chapter

@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 1.3.2
+Sürüm 1.4.0
 
 Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -25,7 +25,9 @@ Gözlem, gördüğün veya ölçtüğün bilgidir. Yorum, buna getirdiğin açı
 3. Gördüğün şeyi bir cümleye, olası açıklamayı ikinci cümleye yaz.
 4. Güvenli bir noktadan hangi ek gözlemin açıklamanı sınayacağını belirle.
 
-**Başarı kontrolü** Başka bir kişi kayıttan doğru yeri buluyor, hangi ifadenin gözlem olduğunu ve neyin kontrol edileceğini açıklıyor.
+**Kurulmuş örnek** Defterde iki satır var. Gözlem · Dalda çamur ve kuru ot birikmiş. Yorum · Su bu yüksekliğe ulaşmış olabilir. Başka dalda benzer bir iz aramak yorumu sınamaya yardım eder.
+
+**Çalışan düzende gözleyeceğin şey** Başka bir kişi kayıttan doğru yeri buluyor, hangi ifadenin gözlem olduğunu ve neyin kontrol edileceğini açıklıyor.
 
 **Sorun çıkarsa** “Burası güvenli” gibi bir sonuç yazdıysan onu destekleyen görülebilir işareti ayrı alana taşı.
 
@@ -48,7 +50,9 @@ Suyun görünüşünden güvenli olup olmadığını anlayamazsın. Temiz su da 
 3. Yerel talimatı uygula. Yalnız mikrobiyolojik risk varsa CDC berrak suyun kuvvetli kaynamaya ulaştıktan sonra 1 dakika, yaklaşık 2.000 m üzerinde 3 dakika kaynatılmasını önerir. Bulanık suyu önce durultma ve süzme rehberini izle.
 4. Suyu soğutup temiz kapaklı kaba aktar. Temiz kabın içine el veya ortak bardak sokma.
 
-**Başarı kontrolü** Her kap için kaynak, işlem ve karar açıklanabiliyor. Güvenli su, işlem bekleyen suyla karışmıyor.
+**Kurulmuş örnek** Kapalı içme suyu ile dere suyu farklı kaplara konur. İkisinin de kaynak ve saat etiketi vardır. Dere kıyısında yakıt izi görülürse su ayrı tutulur ve güvenilir kaynak kullanılır.
+
+**Çalışan düzende gözleyeceğin şey** Her kap için kaynak, işlem ve karar açıklanabiliyor. Güvenli su, işlem bekleyen suyla karışmıyor.
 
 **Sorun çıkarsa** Etiket düştüyse suyun durumunu tahmin etme. Kabı ayır, kaydı kontrol et ve gerekirse yeniden değerlendir.
 
@@ -70,7 +74,9 @@ Barınak kuru kalma, rüzgârı azaltma ve güvenli çıkış içindir. Taşkın
 4. Kapalı temiz suyu ve atık noktasını krokide ayrı göster. Akışın atığı suya ve gıda alanına taşıyabileceği yolu incele.
 5. Kroki üzerinde bir sağanak senaryosu dene. Islanabilecek noktaları işaretle ve dereyi geçmeden kullanabileceğin çıkış yolunu tarif et.
 
-**Başarı kontrolü** Bir ekip arkadaşı krokiden kampı ve çıkışı buluyor. Yağmurda suyun nereye gideceğini tarif edebiliyor.
+**Kurulmuş örnek** Üst düzlükteki barınak ve taş terastaki su kabı taşkın hattının dışında. Atık aşağıdaki ayrı sekide, çıkış kuru sırt yolunda.
+
+**Çalışan düzende gözleyeceğin şey** Bir ekip arkadaşı krokiden kampı ve çıkışı buluyor. Yağmurda suyun nereye gideceğini tarif edebiliyor.
 
 **Sorun çıkarsa** Eğim suyu barınağa taşıyorsa zemini zorlamak yerine daha uygun yer seç.
 
@@ -91,7 +97,9 @@ Isı önce kuru katman ve rüzgâr korumasıyla tutulabilir. Ateş uygun açık 
 3. Küçük alevi gözetim altında tut. İnce yakacak tutuşunca daha kalın parçaya geç. Kapalı alanda kömür veya açık ateş kullanma.
 4. Bitirirken suyla söndür, külleri karıştır ve yeniden ıslat. Alan tamamen soğumadan ayrılma.
 
-**Başarı kontrolü** Ateş bütün kullanım boyunca gözetimli kalıyor ve yer terk edilmeden önce köz ile kül tamamen soğuyor.
+**Kurulmuş örnek** Aion önce izin, yer ve rüzgârı gözden geçiriyor. Hazırlık uygunsa kontrollü küçük alevi gözetiyor. Kullanım, alan tamamen soğuyunca bitiyor.
+
+**Çalışan düzende gözleyeceğin şey** Ateş bütün kullanım boyunca gözetimli kalıyor ve yer terk edilmeden önce köz ile kül tamamen soğuyor.
 
 **Sorun çıkarsa** Malzeme ıslak veya rüzgâr değişkense ateşi büyütmeye çalışma. Kuru yalıtım ve güvenli alternatif ısı düzenine dön.
 
@@ -118,7 +126,9 @@ Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşt
 3. Koyu odun tozu birikip kendi kendine kızardığında durmuş mili güvenle ayır. Közü açık ateş alanındaki kuru çıra yuvasına aktar ve hafif hava ver.
 4. Küçük alevi gözeterek ince yakacağa geçir. Kullanım sonunda suyla söndür, karıştır, yeniden ıslat ve tam soğumayı kontrol et.
 
-**Başarı kontrolü** Köz sürtünme durduktan sonra kendi kendine kısa süre kızarıyor. Kullanım sonunda ateş alanı tamamen soğumuş.
+**Kurulmuş örnek** Sürtünme durduktan sonra kızarmaya devam eden küçük bölge közdür. Alevden önce görülen bu aşamayı renk ve süreyle ayırt edebilirsin.
+
+**Çalışan düzende gözleyeceğin şey** Köz sürtünme durduktan sonra kendi kendine kısa süre kızarıyor. Kullanım sonunda ateş alanı tamamen soğumuş.
 
 **Sorun çıkarsa** Yalnız açık renk odun tozu oluşuyorsa malzemenin kuruluğunu, milin temasını ve düzenin sabitliğini kontrol et. Koşullar uygun değilse bırak.
 
@@ -137,7 +147,9 @@ Stok hesabı başlangıç + giriş − çıkıştır. Ölçülen miktar hesapla 
 3. Kalanı hesapla ve fiziksel ölçümle karşılaştır.
 4. Sonraki kontrol saatini ve işi devralacak kişiyi yaz.
 
-**Başarı kontrolü** İkinci görevli kayıttan beklenen miktarı hesaplıyor ve ayrı sayımla karşılaştırıyor.
+**Kurulmuş örnek** Deftere başlangıç, eklenen ve kullanılan su aynı birimle girilir. Kalan miktar otomatik hesaplanır ve fiziksel sayımla karşılaştırılır.
+
+**Çalışan düzende gözleyeceğin şey** İkinci görevli kayıttan beklenen miktarı hesaplıyor ve ayrı sayımla karşılaştırıyor.
 
 **Sorun çıkarsa** Fark varsa saat, birim, eksik giriş veya sızıntı gibi olasılıkları kontrol et. Sebebi doğrulanmadan kesin yazma.
 
@@ -155,7 +167,9 @@ Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli ka
 4. Kamp yeri, çıkış, temiz su ve atık noktasını güncel krokiye geçir. Stok miktarını, sorumluyu ve sonraki kontrol zamanını yaz.
 5. Kaydı bir başkasına ver. Önceki planı görmeden güncel konumları ve yapacağı ilk kontrolü tarif etmesini iste.
 
-**Başarı kontrolü** İkinci kişi yeni planla kamp yerini, güvenli suyu ve kontrol saatini buluyor.
+**Kurulmuş örnek** Taş sırttaki yerleşimin çıkışı kuzey patikasına alınır. Nöbet kaydına yeni kroki, içme suyu miktarı ve yağmur sonrası kontrol girilir.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi yeni planla kamp yerini, güvenli suyu ve kontrol saatini buluyor.
 
 **Sorun çıkarsa** Plan değiştiği halde eski iş tahtası duruyorsa üzerindeki geçersiz kararları işaretle ve ekibe güncel kaydı göster.
 
@@ -190,7 +204,9 @@ Bir araç için önce işi tarif et. İşaretleme çubuğunda düz kenar, bir ba
 3. Aynı boyuttaki iki parçayı aynı hafif yük altında karşılaştır. Esneme ve biçim değişimini ayrı kaydet.
 4. Kullanım sınırını etikete yaz. Uygun aracı seçtiğinde karşılaştırma numunelerinden birini sakla.
 
-**Başarı kontrolü** Bir başkası aynı numuneyi seçip hangi özelliği ölçtüğünü açıklayabiliyor.
+**Kurulmuş örnek** Düz işaret çizgisi için kenarı sağlam bir çıta kullan. Çıtayı ters çevirip aynı iki uçtan ikinci çizgiyi çek. Aradaki açıklık kenarın eğriliğini gösterir.
+
+**Çalışan düzende gözleyeceğin şey** Bir başkası aynı numuneyi seçip hangi özelliği ölçtüğünü açıklayabiliyor.
 
 **Sorun çıkarsa** Sonuç farklıysa parçaların boyutu, lif yönü ve yük koşullarını karşılaştır.
 
@@ -211,7 +227,9 @@ Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel b
 3. Aynı işaretleri ikinci şeride kopyala. Kopyaları sıfır çizgisinden başlayarak karşılaştır.
 4. İki kişi aynı nesneyi okuyup birimiyle yazsın. Referansı sakla ve kenar hasarını kontrol et.
 
-**Başarı kontrolü** Kopyalar sıfırdan hizalandığında çizgiler çakışıyor, iki kişi aynı sonucu birimiyle okuyabiliyor.
+**Kurulmuş örnek** Referans çizgiyi ve kopyanın sıfırını aynı hizaya getir. Aralıkları ortak referanstan aktar. Kopyayı bitirince sıfırı ve sondaki çizgiyi yeniden çakıştır.
+
+**Çalışan düzende gözleyeceğin şey** Kopyalar sıfırdan hizalandığında çizgiler çakışıyor, iki kişi aynı sonucu birimiyle okuyabiliyor.
 
 **Sorun çıkarsa** Fark düzenli büyüyorsa aralıkları, sabit fark varsa sıfır konumunu kontrol et.
 
@@ -230,7 +248,9 @@ Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel b
 3. Bu açıyı kâğıt üzerindeki köşelere aktar ve iki yönden karşılaştır.
 4. Kenarları aynı birime getirip dikdörtgen alanını hesapla. Sonucun birimini kare olarak yaz.
 
-**Başarı kontrolü** Çizilen köşe referansa uyuyor ve başka bir ölçen aynı alanı buluyor.
+**Kurulmuş örnek** Gönye iki kenarın dik olduğunu gösterir. 4 m × 3 m dikdörtgen 12 m² alan kaplar. Çizimde her kare 1 m²’yi temsil eder.
+
+**Çalışan düzende gözleyeceğin şey** Çizilen köşe referansa uyuyor ve başka bir ölçen aynı alanı buluyor.
 
 **Sorun çıkarsa** Köşe açık kaldıysa ipi sarkıtmadan ve başlangıç işaretini atlamadan ölç.
 
@@ -251,7 +271,9 @@ Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerek
 3. Kenarları işaretlenen çizime göre hazırla. Parçayı zorlamadan yuvaya dene.
 4. Çizimi başka birine ver. O kişinin ürettiği parçayı aynı yuvada karşılaştır.
 
-**Başarı kontrolü** Her iki parça da aynı yuvaya zorlamadan giriyor ve hedeflenen sıkılıkta duruyor.
+**Kurulmuş örnek** Aynı mastardan yapılan iki parçada önce genişliği ve köşeyi karşılaştır. İlk parçanın oturması, ikinci parçanın da hedef ölçüde olduğunu göstermez.
+
+**Çalışan düzende gözleyeceğin şey** Her iki parça da aynı yuvaya zorlamadan giriyor ve hedeflenen sıkılıkta duruyor.
 
 **Sorun çıkarsa** Kopya uymuyorsa çizim birimini, sıfırı ve okuma yönünü kontrol et. Hizalamayı her ölçümde aynı taraftan yap.
 
@@ -278,7 +300,9 @@ Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlen
 3. Bir güvenli koşulu değiştir. Örneğin uygun örtü altında ve örtüsüz iki deneme yap.
 4. Aynı tarihlerde filiz sayısı ve sulamayı yaz. Koşulları karşılaştır, küçük denemeden kesin tarla verimi çıkarma.
 
-**Başarı kontrolü** İkinci kişi neyin değiştiğini ve neyin sabit tutulduğunu kayıttan okuyabiliyor.
+**Kurulmuş örnek** Yan yana iki deneme alanında tohum, su ve gözlem zamanı aynı tutulur. Örtü tek fark olursa iki alandaki değişim karşılaştırılabilir.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi neyin değiştiğini ve neyin sabit tutulduğunu kayıttan okuyabiliyor.
 
 **Sorun çıkarsa** Her iki yatakta çıkış yoksa tohum yaşı, toprak ve su koşullarını ayrı kontrol et.
 
@@ -299,7 +323,9 @@ Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlen
 3. Filiz sayısını toplam tohum sayısına böl. Yüzde için 100 ile çarp.
 4. Sonucu koşullarıyla kaydet. Bir sonraki partiyi aynı yöntemle değerlendir.
 
-**Başarı kontrolü** İkinci kişi aynı sayıları kullanarak aynı yüzdeyi elde ediyor.
+**Kurulmuş örnek** Çıkan 14 fideyi ekilen 20 tohuma bölüp 100 ile çarp. Çıkış oranı %70 olur. Pay ve paydayı ayrı kaydet.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi aynı sayıları kullanarak aynı yüzdeyi elde ediyor.
 
 **Sorun çıkarsa** Beklenenden düşükse sayım günü, nem ve partinin güvenilirliğini kontrol et.
 
@@ -318,7 +344,9 @@ Bir parti aynı işlemi görmüş, kaynağı belli bir grup üründür. Gıda, t
 3. İşlem öncesi ve sonrası kütleyi, saklama koşulunu ve kontrol tarihini kaydet.
 4. Küf, ıslanma veya kayıp etiket varsa partiyi ayır. Belirsiz partiyi iyi ürünle karıştırma.
 
-**Başarı kontrolü** Depo sorumlusu gıda ve tohumluğu etiketten ayırır ve bir sonraki kontrolü bulur.
+**Kurulmuş örnek** Bir partinin etiketi, hasat günü ve sonraki kontrolü taşır. Tüketime ayrılan parti ile kuru tohumluk fiziksel olarak ayrı tutulur.
+
+**Çalışan düzende gözleyeceğin şey** Depo sorumlusu gıda ve tohumluğu etiketten ayırır ve bir sonraki kontrolü bulur.
 
 **Sorun çıkarsa** Farklı torbalardaki kayıtlar uyuşmuyorsa ayrı tutup kaynağı doğrula.
 
@@ -341,7 +369,9 @@ Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay i�
 3. Kayıpları ayır. Kalan güvenli ürünle bir sonraki hasada kadar tüketimi karşılaştır.
 4. Tohumluğun etiketini, sonraki kontrolü ve yedeğin yerini başka birine aktar.
 
-**Başarı kontrolü** İkinci görevli güvenli gıda stokuyla tohumluğu karıştırmadan bir sonraki kontrolü yapabiliyor.
+**Kurulmuş örnek** 40 kg hasattan 6 kg tohumluk ve 4 kg kayıp ayrılınca 30 kg tüketime kalır. Üç miktarı ayrı sütunlarda tut.
+
+**Çalışan düzende gözleyeceğin şey** İkinci görevli güvenli gıda stokuyla tohumluğu karıştırmadan bir sonraki kontrolü yapabiliyor.
 
 **Sorun çıkarsa** Stok eksikse neyin tüketildiğini, kayıp ve kayıt hatasını ayrı araştır.
 
@@ -374,7 +404,9 @@ Kaldıraç bir destek noktasının etrafında döner. Kuvvetle destek arasındak
 3. Eşit yükü diğer tarafta aynı mesafede dene. Sonra yalnızca mesafesini değiştir.
 4. Hangi ucun indiğini kaydet. Yük ve mesafe birlikte değişirse etkileri ayrı incele.
 
-**Başarı kontrolü** Aynı yükler eşit mesafede dengeye yaklaşıyor. Mesafesi daha büyük olan yükün tarafı ağır basıyor.
+**Kurulmuş örnek** 6 N yük desteğe 2 cm uzakta 12 N·cm moment oluşturur. Karşı uç 4 cm uzaktaysa eşit moment için 3 N yeterlidir. Bu, sürtünmesiz bir eğitim modelidir.
+
+**Çalışan düzende gözleyeceğin şey** Aynı yükler eşit mesafede dengeye yaklaşıyor. Mesafesi daha büyük olan yükün tarafı ağır basıyor.
 
 **Sorun çıkarsa** Boş cetvel dengede değilse önce destek noktasını bul. Yükleri yerleştirmeden başlangıç durumunu kaydet.
 
@@ -391,7 +423,9 @@ Mil dönen parçayı taşır. Yatak milin dönmesine izin verir ve konumunu koru
 3. Çarkın merkezini iki çap çizgisiyle bul. Küt uçlu mil çarka gevşek düşmeyecek biçimde otursun.
 4. Çarkı elle döndür. Bir desteği kontrollü biçimde yerinden oynatıp sürtünmeyi gözle, ardından hizayı geri getir.
 
-**Başarı kontrolü** Çark tüm tur boyunca gövdeye değmeden dönüyor. İkinci karton çark aynı mile oturuyor.
+**Kurulmuş örnek** Birinci yatak 18 mm. İkinci yatak aynı yüksekliğe geldiğinde mil yatay olur. Aynı hizada duran iki yatak, çarkın gövdeye sürtmesini azaltır.
+
+**Çalışan düzende gözleyeceğin şey** Çark tüm tur boyunca gövdeye değmeden dönüyor. İkinci karton çark aynı mile oturuyor.
 
 **Sorun çıkarsa** Mil çarksız da sıkıysa önce yatakları hizala. Yalnız çark takılınca sürtüyorsa merkezi ve gövde açıklığını kontrol et.
 
@@ -412,7 +446,9 @@ Birbirine dıştan kavraşan iki dişli ters yönde döner. Aynı diş boyutuyla
 3. Eksenleri oynatmadan deneyi tekrarla. Dişler atlıyorsa merkezler arasındaki aralığı kontrol et.
 4. Aynı görevi örnek bir makine hareketine bağla. Hız değişse de sürtünme ve yük sınırı ayrı ölçülür.
 
-**Başarı kontrolü** Küçük çark iki tur attığında büyük çark ters yönde bir tur tamamlıyor.
+**Kurulmuş örnek** 12 dişli giriş ile 24 dişli çıkışta giriş iki tur dönerken çıkış ters yönde bir tur döner. Giriş altı tur dönerse çıkış üç tur döner.
+
+**Çalışan düzende gözleyeceğin şey** Küçük çark iki tur attığında büyük çark ters yönde bir tur tamamlıyor.
 
 **Sorun çıkarsa** Diş boyutu aynı olmadığı veya eksenler çok yakın olduğu için çark kilitlenebilir.
 
@@ -435,7 +471,9 @@ Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en
 3. Boşta rahat dönüyorsa dişli temasını kur ve elle sayım yap.
 4. Yeni parçayı aynı ölçüyle üret. Değişiklikten önce ve sonra aynı deneyi tekrarla.
 
-**Başarı kontrolü** Sorunu tek bir ayırt edilebilir koşula bağlayabiliyorsun. Yedek parça ile aynı düzenek yeniden çalışıyor.
+**Kurulmuş örnek** Sıkışan düzeneğin ilk gözlemini kaydet. Yalnız bir koşulu değiştirip önceki ölçümle karşılaştır. Böylece hangi değişikliğin işe yaradığını bulabilirsin.
+
+**Çalışan düzende gözleyeceğin şey** Sorunu tek bir ayırt edilebilir koşula bağlayabiliyorsun. Yedek parça ile aynı düzenek yeniden çalışıyor.
 
 **Sorun çıkarsa** İki değişikliği birlikte yaptıysan son güvenilir ayara dön ve tek tek dene.
 
@@ -464,7 +502,9 @@ Bir delme kılavuzu iş parçasına her defasında aynı konumdan yaklaşmaya ya
 3. Şablonu iki karton üzerine sırayla hizala. Delgeçle yalnız eğitim kartonunu işle.
 4. Üst üste koy ve delik hizasını küt uçlu hafif bir çubukla kontrol et.
 
-**Başarı kontrolü** Her iki karton kılavuza aynı yönde oturuyor ve delikler zorlamadan hizalanıyor.
+**Kurulmuş örnek** Şablondaki yön işaretini iki parçanın aynı kenarına dayandır. Yön ters çevrilirse işaretli deliklerin birbiriyle hizası değişir.
+
+**Çalışan düzende gözleyeceğin şey** Her iki karton kılavuza aynı yönde oturuyor ve delikler zorlamadan hizalanıyor.
 
 **Sorun çıkarsa** Kopyalar dönüşümlü olarak ters kayıyorsa birinci yüzü ve hangi köşeden ölçüldüğünü işaretle.
 
@@ -483,7 +523,9 @@ Tornada iş parçası döner, bir takım ise referansa göre kontrollü hareket 
 3. İşlenen milin benzetim ölçüsünü iki uçta karşılaştır. Çizgideki ve mildeki hatayı ayrı yaz.
 4. Bir sonraki tezgâh sürümünde hangi parçanın daha hassas olması gerektiğini ve nasıl doğrulanacağını tarif et.
 
-**Başarı kontrolü** Başka bir kişi çizimden iş parçası hareketini, takım hareketini ve kontrol noktasını ayırt edebiliyor.
+**Kurulmuş örnek** Mil için tutuş, takımın hareketi ve son ölçüm üç ayrı iştir. Önce parçayı güvenli biçimde sabitle, sonra tek işlem yapıp çapı yeniden ölç.
+
+**Çalışan düzende gözleyeceğin şey** Başka bir kişi çizimden iş parçası hareketini, takım hareketini ve kontrol noktasını ayırt edebiliyor.
 
 **Sorun çıkarsa** Ölçü uçtan uca değişirse kılavuzun ve dönme ekseninin paralelliğini ayrı incele.
 
@@ -502,7 +544,9 @@ Debi birim zamanda geçen hacimdir. Düşü, suyun kaynak ve çıkış arasında
 3. Kaynak ile çıkışın dikey yükseklik farkını model üzerinde ölç.
 4. Akış ve düşüyü iki ayrı sütuna yaz. Mevsimsel değişim ve kayıplar için doğrulama ihtiyacını ekle.
 
-**Başarı kontrolü** Başka bir kişi hacim ile zamanı doğru birimle karşılaştırıp aynı debiyi hesaplayabiliyor.
+**Kurulmuş örnek** 6 L su 30 saniyede toplanıyorsa debi 6 ÷ 30 = 0,2 L/s olur. Düşü ise suyun yükseklik farkıdır ve ayrı ölçülür.
+
+**Çalışan düzende gözleyeceğin şey** Başka bir kişi hacim ile zamanı doğru birimle karşılaştırıp aynı debiyi hesaplayabiliyor.
 
 **Sorun çıkarsa** Kova erken doluyorsa ölçüm aralığını küçültüp süreyi kaydet. Her denemede aynı koşulu kullan.
 
@@ -521,7 +565,9 @@ Bir su çarkı akışın enerjisini dönmeye aktarır. İş dönme gerektiriyors
 3. Hafif bir eğitim yükü bağla. Aynı su ve süreyle ölçümü tekrarla.
 4. Duruşa, aktarımın kaymasına ve su kaybına bak. Yeniden başlatma ve bakım noktasını çiz.
 
-**Başarı kontrolü** Model aynı yük altında iki benzer denemede ölçülebilir dönüş sağlıyor.
+**Kurulmuş örnek** Su çarkını önce boşta izle. Hafif bir yükü bağlı mile aktarırken aynı su ve süreyle tur sayımını tekrarla. Çark dönüp mil duruyorsa bağlantıyı incele.
+
+**Çalışan düzende gözleyeceğin şey** Model aynı yük altında iki benzer denemede ölçülebilir dönüş sağlıyor.
 
 **Sorun çıkarsa** Boşta dönüp yükte duruyorsa sürtünme, aktarım kayması ve giriş enerjisini sırayla kontrol et.
 
@@ -544,7 +590,9 @@ Su alma, arıtma, depolama ve dağıtım ayrı işlevlerdir. Her bağlantı içi
 3. Bir tıkanma varsay ve güvenli kapanma ile alternatif besleme yolunu şemada göster.
 4. Ekip arkadaşından kaydı kullanarak etkilenen bölgeyi ve sonraki kontrolü bulmasını iste.
 
-**Başarı kontrolü** İkinci kişi kesinti noktasını ve güvenli geri dönüş için gerekli kontrolü biliyor.
+**Kurulmuş örnek** Su hattı krokisinde kaynak, dağıtım ve kesme noktaları birlikte işaretlenir. Bakım ekibi kesilecek bölgeyi ve geri açmadan önce yapılacak kontrolü aynı krokiden okur.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi kesinti noktasını ve güvenli geri dönüş için gerekli kontrolü biliyor.
 
 **Sorun çıkarsa** Aynı hat iki etiketle anılıyorsa tek kimlik ver, çizimi ve sahadaki etiketleri karşılaştır.
 
@@ -575,7 +623,9 @@ Jeneratör hareketten elektrik üretir. Motor elektrik enerjisiyle hareket üret
 3. Hız, yük durumu ve ekrandaki ölçüyü kaydet. Gerilimi güçle karıştırma.
 4. Önceki koşula dönüp aynı gözlemin tekrar oluştuğunu dene.
 
-**Başarı kontrolü** İkinci kişi aynı düzenekte hız ve ölçüm değişimini tekrar gözlüyor.
+**Kurulmuş örnek** Aynı düşük gerilimli eğitim düzeneğinde yalnızca krank hızını değiştir. Yük ve bağlantılar sabitken ölçümdeki farkın hızla ilişkisini inceleyebilirsin.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi aynı düzenekte hız ve ölçüm değişimini tekrar gözlüyor.
 
 **Sorun çıkarsa** Değer çıkmıyorsa önce kılavuzdaki bağlantıyı ve kitin ölçüm modunu kontrol et.
 
@@ -596,7 +646,9 @@ Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt il
 3. Toplamı kullanılabilir bütçeyle karşılaştır. Dönüştürme kaybı ve yedek süre için pay bırak.
 4. Kritik yükler için bir kesinti koşulu seç. İkinci kişi planı aynı sayı ve birimlerle kontrol etsin.
 
-**Başarı kontrolü** Her yükün watt-saat hesabı ve toplam koşulları yazılı. Farklı sürelerle plan yeniden hesaplanabiliyor.
+**Kurulmuş örnek** 10 W ile iki saat çalışan aygıt 20 Wh enerji tüketir. Güç, anlık tüketim hızıdır. Enerji hesabı gücü çalışma süresiyle çarpar.
+
+**Çalışan düzende gözleyeceğin şey** Her yükün watt-saat hesabı ve toplam koşulları yazılı. Farklı sürelerle plan yeniden hesaplanabiliyor.
 
 **Sorun çıkarsa** Toplam tutmuyorsa dakika/saat karışıklığını ve eşzamanlı çalışan aygıtları kontrol et.
 
@@ -613,7 +665,9 @@ Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt il
 3. Alıcı kritik alanı ve sıra numarasını geri okusun. Eksik bölümü seçip yeniden istesin.
 4. İlk denemede bir kısım eksik bırakılıp yanlışın fark edilip edilmediği sınansın.
 
-**Başarı kontrolü** Alıcı eksik mesajı ayırt eder ve yalnız eksik parçayı geri ister. Son kayıt eşleşir.
+**Kurulmuş örnek** Gönderici mesajı numaralı parçalarla iletir. Alıcı sıra ve içeriği geri okur. Bir parça eksikse sadece o parça yeniden gönderilir.
+
+**Çalışan düzende gözleyeceğin şey** Alıcı eksik mesajı ayırt eder ve yalnız eksik parçayı geri ister. Son kayıt eşleşir.
 
 **Sorun çıkarsa** Sıra numarası iki farklı mesaja verildiyse kod tablosunu ve mesaj kaydını eşleştir.
 
@@ -630,7 +684,9 @@ Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. En
 3. Bütçe düşükse ertelenebilen yükü ayır. Uygun hazır yedek yöntemini belirle.
 4. Kayıtla bir kesinti provası yap. Ekip arkadaşı önceliği ve alternatifi bulsun.
 
-**Başarı kontrolü** Kritik hizmetin bütçesi ve ikinci yol bir başkası tarafından tekrar hesaplanabiliyor.
+**Kurulmuş örnek** 25 Wh bütçenin 15 Wh’ı haberleşmeye, 10 Wh’ı çalışma ışığına ayrılır. 8 Wh isteyen ek lamba bu bütçede bekler.
+
+**Çalışan düzende gözleyeceğin şey** Kritik hizmetin bütçesi ve ikinci yol bir başkası tarafından tekrar hesaplanabiliyor.
 
 **Sorun çıkarsa** Gerçek süre beklenenden kısa çıkıyorsa aygıtın çalışma değişimlerini ve depolama kayıplarını incele.
 
@@ -659,7 +715,9 @@ Bir hipotez sınanabilir bir açıklamadır. Tek değişkeni değiştir, başlan
 3. Her iki kabı aynı aralıkta ölç. Gözlem ve açıklamayı ayrı kaydet.
 4. Düzeni yeniden kur ve sonucu tekrarla. Sistematik fark varsa aletin referansını kontrol et.
 
-**Başarı kontrolü** İkinci kişi kayıttan tek değişkeni söyleyip aynı ölçümü tekrarlayabiliyor.
+**Kurulmuş örnek** Yalıtım etkisini görmek için iki aynı kabın birini sar, diğerini açık bırak. Başlangıç sıcaklığı, süre ve ortam aynı kalır. Son iki ölçümü karşılaştır.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi kayıttan tek değişkeni söyleyip aynı ölçümü tekrarlayabiliyor.
 
 **Sorun çıkarsa** Kapların başlangıç sıcaklığı farklıysa deney baştan karşılaştırılabilir olmayabilir.
 
@@ -678,7 +736,9 @@ Dışbükey mercek, yeterince uzaktaki aydınlık nesnenin ters gerçek görünt
 3. Mercek ile kâğıt arasındaki mesafeyi kaydet. Ölçümü iki kez tekrarla.
 4. Başka bir hazır mercekle dene. Görüntü konumu ve netliği farkını ayrı kaydet.
 
-**Başarı kontrolü** Kâğıt üzerinde tekrar bulunabilen net bir görüntü var. Mercek ile ekran mesafesi birimiyle kaydedilmiş.
+**Kurulmuş örnek** Nesne merceğin 30 cm önünde, odak uzaklığı 15 cm. Görüntü merceğin diğer tarafında 30 cm mesafede oluşur. Ekran bu düzlemdeyken ışınlar aynı noktada toplanır.
+
+**Çalışan düzende gözleyeceğin şey** Kâğıt üzerinde tekrar bulunabilen net bir görüntü var. Mercek ile ekran mesafesi birimiyle kaydedilmiş.
 
 **Sorun çıkarsa** Hiç görüntü çıkmıyorsa dışbükey merceği, ışığın yönünü ve hedefin yeterince uzakta olup olmadığını kontrol et.
 
@@ -706,7 +766,9 @@ Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölç�
 4. Hazır örnekleri aynı hedefte ölç. Merkezde ve kenarda netliği ayrı kaydet.
 5. İkinci kişi aynı düzeneği kurup benzer görüntü farkını açıklasın.
 
-**Başarı kontrolü** Okur yüzey biçimi ve görüntü kontrolünü ayrı açıklayabiliyor. İki örnekte netlik karşılaştırması yeniden yapılabiliyor.
+**Kurulmuş örnek** İlk değerlendirmede yüzey biçimi kaydedilir. Sonra aynı nesne ve ışıkla bir ekrana görüntü düşürülür. Biçim ile görüntü niteliği ayrı ölçülür.
+
+**Çalışan düzende gözleyeceğin şey** Okur yüzey biçimi ve görüntü kontrolünü ayrı açıklayabiliyor. İki örnekte netlik karşılaştırması yeniden yapılabiliyor.
 
 **Sorun çıkarsa** Örnekler farklı mesafelerde ölçülmüşse her mercek için en iyi odağı bulup yeniden karşılaştır.
 
@@ -725,7 +787,9 @@ Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır.
 3. Kesinti halinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.
 4. Bir ikinci kişiyle kayıt devrini sına. Gıda, sağlık malzemesi ve ölçüm ekipmanı ayrı işaretlensin.
 
-**Başarı kontrolü** Kayıt, koşulun ne zaman değiştiğini ve hangi ürünün değerlendirilmesi gerektiğini gösteriyor.
+**Kurulmuş örnek** Örnek kayıt 4 °C’den 7 °C’ye çıkıyor. Değişim +3 °C. Saat, süre ve ürüne ait kayıt farkla birlikte değerlendirilir.
+
+**Çalışan düzende gözleyeceğin şey** Kayıt, koşulun ne zaman değiştiğini ve hangi ürünün değerlendirilmesi gerektiğini gösteriyor.
 
 **Sorun çıkarsa** Ölçüm yoksa ürünün güvenli olduğunu görünüşe dayanarak varsayma.
 
@@ -758,7 +822,9 @@ Bit iki durumdan birini alır. İkili sayıda sağdan başlar, her hanede değer
 3. Yalnız açık kartların ağırlığını topla. Sonucu onluk birimde yaz.
 4. Başka bir kişinin bildirdiği üç sayıyı kartlarla kodla ve birlikte çöz.
 
-**Başarı kontrolü** İkinci kişi ağırlık çizelgesinden önceki ve yeni dizileri doğru okuyabiliyor.
+**Kurulmuş örnek** 1011 dizisinde açık basamakların ağırlıkları 8, 2 ve 1’dir. Toplam 11. Her bitin ağırlığı soldaki komşusundan yarı yarıya küçüktür.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi ağırlık çizelgesinden önceki ve yeni dizileri doğru okuyabiliyor.
 
 **Sorun çıkarsa** Sonuç iki kat fazlaysa sağ uçtaki birler hanesinden başladığını kontrol et.
 
@@ -775,7 +841,9 @@ VE kapısında iki giriş de 1 ise çıkış 1 olur. VEYA kapısında en az bir 
 3. Her çıkışı tanımından kontrol et. Sonra ikinci kişinin aynı tabloyu bağımsız hazırlamasını iste.
 4. Basit bir kapı koşulu yaz ve her girişle beklenen sonucu kaydet.
 
-**Başarı kontrolü** Dört giriş çifti için çıkışlar tekrar hesaplanınca aynı sonuç elde ediliyor.
+**Kurulmuş örnek** VE kapısı iki giriş de 1 olduğunda 1 üretir. Birinci giriş 1 ve ikinci giriş 0 ise çıkış 0 olur.
+
+**Çalışan düzende gözleyeceğin şey** Dört giriş çifti için çıkışlar tekrar hesaplanınca aynı sonuç elde ediliyor.
 
 **Sorun çıkarsa** VEYA ve XOR karıştıysa iki girişin de 1 olduğu satırı karşılaştır.
 
@@ -798,7 +866,9 @@ Yarım toplayıcı iki bit alır. XOR toplam bitini, VE eldeyi üretir. Bellek b
 3. Elde kartını üst haneye taşı. 1 + 1 için ikili 10 yaz.
 4. Bir bellek kartı ekle. Her saat adımında eski durumu oku ve yeni toplamı yalnız seçilen adımda yaz.
 
-**Başarı kontrolü** Tüm girişlerde toplam ile elde doğru. Yazma yapılmadığında bellek kartındaki eski değer kalıyor.
+**Kurulmuş örnek** İki 1 toplanınca toplam biti 0 ve elde biti 1 olur. Bellek, yazma sinyali geldiğinde yeni biti alır ve sonraki yazmaya kadar tutar.
+
+**Çalışan düzende gözleyeceğin şey** Tüm girişlerde toplam ile elde doğru. Yazma yapılmadığında bellek kartındaki eski değer kalıyor.
 
 **Sorun çıkarsa** İki adet 1 toplandığında sonuç 00 çıkıyorsa elde hattını kontrol et.
 
@@ -817,7 +887,9 @@ En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne
 3. Bir sonraki talimatı oku. Yazmaca 3 ekle, sonucu kaydet.
 4. DUR okunduğunda yeni işlem yapma. Başka biri aynı adımları bağımsız çalıştırsın.
 
-**Başarı kontrolü** İki çalıştırmada yazmaç 5 olur ve DUR adımında sabit kalır.
+**Kurulmuş örnek** Örnek işlemci sıradaki talimatı alır, anlamını çözer ve uygular. Başlangıç 0, ardından +2 ve +3 işlemleriyle yazmaç 5 olur. DUR geldiğinde 5 korunur.
+
+**Çalışan düzende gözleyeceğin şey** İki çalıştırmada yazmaç 5 olur ve DUR adımında sabit kalır.
 
 **Sorun çıkarsa** İlk adım doğru, ikinci yanlışsa yazmacın eski değeri ve okunan talimatı ayrı kontrol et.
 
@@ -840,7 +912,9 @@ En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne
 3. Asıl veriye dokunmadan yedeği test klasörüne geri getir.
 4. Dosyayı açıp son kaydı doğrula. İkinci kişi aynı kurtarma işlemini yapabilsin.
 
-**Başarı kontrolü** Örnek dosya çevrimdışı ve başka bir cihazda açılabiliyor. Son kayıt beklenen sürümle eşleşiyor.
+**Kurulmuş örnek** Yedek arşiv başka bir cihazda açılır. Örnek dosyanın içeriği okunup sürümü kayıtla karşılaştırılır. Böylece geri yükleme yolu sınanmış olur.
+
+**Çalışan düzende gözleyeceğin şey** Örnek dosya çevrimdışı ve başka bir cihazda açılabiliyor. Son kayıt beklenen sürümle eşleşiyor.
 
 **Sorun çıkarsa** Yedek açılmıyorsa dosya biçimini, izinleri ve kopya tarihini kontrol et.
 
@@ -871,7 +945,9 @@ Yüksek saflıkta silikon, tek kristal, ince plaka ve desen aktarımı ayrı end
 3. Bir ölçüm hizmetinin kesildiğini varsay. Hangi adımların güvenilir biçimde devam edemeyeceğini işaretle.
 4. Kararı ikinci kişiyle gözden geçir. Yerinde üretim ile güvenilir tedarik ve yeniden kullanım yollarını kıyasla.
 
-**Başarı kontrolü** İkinci kişi malzeme ve ölçüm akışını aynı sırayla okuyabiliyor.
+**Kurulmuş örnek** Kavramsal üretim zinciri malzeme hazırlama, plaka, desen ve ölçüm adımlarına ayrılır. Her istasyon bir sonraki aşamaya ölçülebilir bir çıktı verir.
+
+**Çalışan düzende gözleyeceğin şey** İkinci kişi malzeme ve ölçüm akışını aynı sırayla okuyabiliyor.
 
 **Sorun çıkarsa** Tesis yalnız bir adımda başarılıysa sonraki adıma uygun kalite ve teslim koşulunu ayrı kontrol et.
 
@@ -892,7 +968,9 @@ Bir yongada transistörler durumları denetler, metal yollar sinyali ve gücü t
 3. İşaretleri üst üste getirerek bağlantılara bak. Bir katmanı kaydırıp kopan bağlantıyı işaretle.
 4. Hizayı geri getir ve tekrar kontrol et. Kaymanın yönünü ve hangi işlevi etkilediğini kaydet.
 
-**Başarı kontrolü** Her bağlantı yalnız hedef noktasına oturur. Başka bir kişi iki işaretle hizayı yeniden kurar.
+**Kurulmuş örnek** İki referans işareti üst üste geldiğinde desenin konumu görülür. Bir kenar çevrilmişse tek işaretin tutması diğer bağlantıların oturmasını garanti etmez.
+
+**Çalışan düzende gözleyeceğin şey** Her bağlantı yalnız hedef noktasına oturur. Başka bir kişi iki işaretle hizayı yeniden kurar.
 
 **Sorun çıkarsa** Bir işaret oturuyor diğeri oturmuyorsa dönüş açısını ve ölçek farkını kontrol et.
 
@@ -917,7 +995,9 @@ Bir yongada transistörler durumları denetler, metal yollar sinyali ve gücü t
 3. İddiayı doğrulayan, çürüten ya da yetersiz kalan kaydı işaretle.
 4. Belirsiz alanı bildir ve bir kişinin asıl kaydı kontrol etmesini sağla.
 
-**Başarı kontrolü** Özetin her sayısı bir kayıtla ilişkilendirilebiliyor veya açıkça belirsiz olarak işaretleniyor.
+**Kurulmuş örnek** Dünkü stok 40, bugünkü stok 26. Bir özet “şu an 40” diyorsa sayı eski kayıttan gelmiştir. Güncel özet 26’yı tarihli bugünkü ölçüme bağlar.
+
+**Çalışan düzende gözleyeceğin şey** Özetin her sayısı bir kayıtla ilişkilendirilebiliyor veya açıkça belirsiz olarak işaretleniyor.
 
 **Sorun çıkarsa** Aynı sayı farklı günlerden geliyorsa hangi günün kararınıza konu olduğunu doğrula.
 
@@ -938,7 +1018,9 @@ Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiy
 3. Bir kesinti senaryosu çalış. Zararsız örnekte alternatif yolu ve geri dönüşü göster.
 4. İşi ikinci bir ekibe devret. Son kontrolün tarihini, kayıt yerini ve sonraki işlemi birlikte doğrula.
 
-**Başarı kontrolü** İkinci ekip kaynaktan ilgili yöntemi bulup denemeyi tekrar yapabiliyor, kesinti koşulunda güvenli yolu gösterebiliyor.
+**Kurulmuş örnek** İkinci ekip kaydı, yedek erişimini ve güvenli başlangıç sırasını birlikte teslim alır. Açılış, eski sorumlu yanında olmadan tekrar edilebilmelidir.
+
+**Çalışan düzende gözleyeceğin şey** İkinci ekip kaynaktan ilgili yöntemi bulup denemeyi tekrar yapabiliyor, kesinti koşulunda güvenli yolu gösterebiliyor.
 
 **Sorun çıkarsa** İki yedek aynı kaynağa bağlıysa ortak arıza yolunu işaretle ve farklı bir seçenek değerlendir.
 

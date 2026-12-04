@@ -86,7 +86,7 @@ for chapter in book["chapters"]:
         anchor = chapter["id"] + "/" + page["id"]
         story.extend([Bookmark(page["title"], anchor, heading, 1), Paragraph(escape(page["lesson"]), par)])
         card = page["card"]
-        for label, content in [("Gerekenler", card["materials"]), ("Adımlar", card["steps"]), ("Başarı kontrolü", card["measure"]), ("Sorun çıkarsa", card["troubleshoot"]), ("Durma koşulu", card["stop"])]:
+        for label, content in [("Gerekenler", card["materials"]), ("Adımlar", card["steps"]), ("Kurulmuş örnek", page["example"]), ("Çalışan düzende gözleyeceğin şey", card["measure"]), ("Sorun çıkarsa", card["troubleshoot"]), ("Durma koşulu", card["stop"])]:
             story.append(Paragraph(label, sub))
             if isinstance(content, list):
                 for step, line in enumerate(content, 1):

@@ -1,5 +1,5 @@
 import type { Chapter } from '../content.ts'
-import { card, choose, note, order } from '../lessons.ts'
+import { card, note } from '../lessons.ts'
 
 const silicon = { label: 'Computer History Museum · Silikon yonga tarihi', url: 'https://www.computerhistory.org/siliconengine/timeline/' }
 const euv = { label: 'ASML · EUV laboratuvardan üretime', url: 'https://www.asml.com/en/company/stories/2022/making-euv-lab-to-fab' }
@@ -20,7 +20,7 @@ export default {
       ], 'İkinci kişi malzeme ve ölçüm akışını aynı sırayla okuyabiliyor.', 'Tesis yalnız bir adımda başarılıysa sonraki adıma uygun kalite ve teslim koşulunu ayrı kontrol et.', 'Kâğıt şema gerçek kimyasal veya ısıl üretim talimatı değildir.'),
       sources: [silicon],
       diagrams: [{ image: 'levha-6.png', caption: 'Hammaddeden saf silikona, tek kristale, plakaya ve desene ilerleyen üretim akışı.' }],
-      challenge: order('Kavramsal silikon üretim zinciri hangi sırayı izler?', ['Hammadde ve saflık ihtiyacını belirle.', 'Uygun tek kristal altyapısını kur.', 'İnce plakaları hazırla ve yüzeyi ölç.', 'Deseni aktar ve işlevi doğrula.'], 'Malzeme, plaka, desen ve test bağımlılıklarını doğru sıraladın.', 'Desen aktarımı için önce uygun ve kontrol edilmiş bir yüzey gerekir.'),
+      example: 'Kavramsal üretim zinciri malzeme hazırlama, plaka, desen ve ölçüm adımlarına ayrılır. Her istasyon bir sonraki aşamaya ölçülebilir bir çıktı verir.',
     },
     {
       id: 'katmanlar', title: 'Çipte bağlantıları hizala', theme: 'chip',
@@ -34,11 +34,8 @@ export default {
       ], 'Her bağlantı yalnız hedef noktasına oturur. Başka bir kişi iki işaretle hizayı yeniden kurar.', 'Bir işaret oturuyor diğeri oturmuyorsa dönüş açısını ve ölçek farkını kontrol et.', 'Şema çip üretim toleranslarını temsil etmez.'),
       history: note('EUV litografi desen aktarımında çok kısa dalga boylu ışık ve özel aynalar kullanır. Kaynak, maske, optik yol ve ışığa duyarlı yüzey farklı görevler üstlenir.', euv.label, euv.url),
       diagrams: [{ image: 'levha-7.png', caption: 'Metal yollar, düşey bağlantılar ve transistörlerin katman düzeni.' }, { image: 'levha-8.png', caption: 'EUV ışığı kaynak, aydınlatma, maske ve izdüşüm yoluyla duyarlı tabakaya ulaşır.' }],
-      challenge: choose('Dört bağlantıdan ikisi uymuyor. Önce hangi kontrolü yaparsın?', 1, [
-        ['Tüm alt katmanı silerim.', 'Sorun yalnız yerleşimde olabilir.'],
-        ['Hizalama işaretlerini ve katman ölçeğini karşılaştırırım.', 'Dönme, yer kayması ve ölçek farkını önce ayırdın.'],
-        ['Eksik uçların üzerine rastgele çizgi çizerim.', 'Bu, yeni ve yanlış bağlantılar kurabilir.'],
-      ]),
+      example: 'İki referans işareti üst üste geldiğinde desenin konumu görülür. Bir kenar çevrilmişse tek işaretin tutması diğer bağlantıların oturmasını garanti etmez.',
+      lab: 'layers',
     },
     {
       id: 'model-dogrulama', title: 'Model çıktısını kaynağa bağla', theme: 'digital',
@@ -51,11 +48,7 @@ export default {
         'Belirsiz alanı bildir ve bir kişinin asıl kaydı kontrol etmesini sağla.',
       ], 'Özetin her sayısı bir kayıtla ilişkilendirilebiliyor veya açıkça belirsiz olarak işaretleniyor.', 'Aynı sayı farklı günlerden geliyorsa hangi günün kararınıza konu olduğunu doğrula.', 'Sağlık ve altyapı kararlarını yalnız model metnine dayandırma.'),
       history: note('2017’de yayımlanan Transformer çalışması, dizideki öğelerin birbirleriyle ilişkisini dikkat mekanizmasıyla işleyen bir mimari sundu.', 'Vaswani ve diğerleri · Attention Is All You Need', 'https://proceedings.neurips.cc/paper/7181-attention-is-all-you-need'),
-      challenge: choose('Dün 40, bugün 26 birim stok ölçülmüş. Model “şu an 40” diyor. Ne yazarsın?', 0, [
-        ['Güncel kayıt 26 birim. Model sayısı önceki tarihteki kayda uyuyor.', 'Aynı birimde güncel kayıt ile model iddiasını karşılaştırdın.'],
-        ['40 ve 26’yı ortalayıp 33 derim.', 'İki tarih farklı koşul. Ortalama bugünkü stoku göstermez.'],
-        ['En yüksek sayıyı seçerim.', 'En yüksek sayı güncel sayı olmayabilir.'],
-      ]),
+      example: 'Dünkü stok 40, bugünkü stok 26. Bir özet “şu an 40” diyorsa sayı eski kayıttan gelmiştir. Güncel özet 26’yı tarihli bugünkü ölçüme bağlar.',
     },
     {
       id: 'devir', title: 'İleri sistemi çalışır halde devret', theme: 'chip',
@@ -68,11 +61,7 @@ export default {
         'İşi ikinci bir ekibe devret. Son kontrolün tarihini, kayıt yerini ve sonraki işlemi birlikte doğrula.',
       ], 'İkinci ekip kaynaktan ilgili yöntemi bulup denemeyi tekrar yapabiliyor, kesinti koşulunda güvenli yolu gösterebiliyor.', 'İki yedek aynı kaynağa bağlıysa ortak arıza yolunu işaretle ve farklı bir seçenek değerlendir.', 'Gerçek kritik hizmeti tatbikat adına habersiz kapatma.'),
       sources: [silicon, euv],
-      challenge: choose('Kayıt sorumlusu yok, güç kesilmiş ve ikinci cihazla aynı hatta bağlısınız. Hangi devir işe yarar?', 2, [
-        ['Yalnız cihaz sayısını artır.', 'Aynı güç arızasında ek cihaz da durabilir.'],
-        ['Bir kişi bütün kayıtları ezberlesin.', 'Hizmet yine tek kişiye bağlı kalır.'],
-        ['Bağımsız çevrimdışı kopya ve ikinci görevliyle örnek geri yüklemeyi çalıştır.', 'Bağımsız yedek, devir ve sınama birlikte gerçekleşti.'],
-      ]),
+      example: 'İkinci ekip kaydı, yedek erişimini ve güvenli başlangıç sırasını birlikte teslim alır. Açılış, eski sorumlu yanında olmadan tekrar edilebilmelidir.',
     },
   ],
 } satisfies Chapter

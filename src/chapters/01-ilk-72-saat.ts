@@ -28,11 +28,8 @@ export default {
       },
       history: { text: 'Mezopotamya’da kil tabletler, tahıl dağıtımı gibi gündelik işlerin kaydını taşıdı. Bir bilgiyi bir yüzeye aktarmak, onu başkasına devretmeyi mümkün kıldı.', source: { label: 'Metropolitan Museum · Tahıl dağıtım tableti', url: 'https://www.metmuseum.org/art/collection/search/327384' } },
       sources: [flood],
-      challenge: { kind: 'choice', prompt: 'Hangisini defterin gözlem sütununa yazarsın?', options: [
-        { text: 'Derenin suyu dün taştı.', correct: false, feedback: 'Taşkın, gördüğün izin bir açıklaması. Önce izin kendisini tarif et.' },
-        { text: 'Bir dalda çamurla kuru ot birikmiş.', correct: true, feedback: 'Bu bir gözlem. Taşkın açıklamasını ayrı yazıp güvenli bir noktadan benzer izleri kontrol edebilirsin.' },
-        { text: 'Kampı burada kurmak güvenli.', correct: false, feedback: 'Bu bir karar. Önce konum, akış ve çıkış yoluyla ilgili gözlemleri kaydet.' },
-      ] },
+      example: 'Defterde iki satır var. Gözlem · Dalda çamur ve kuru ot birikmiş. Yorum · Su bu yüksekliğe ulaşmış olabilir. Başka dalda benzer bir iz aramak yorumu sınamaya yardım eder.',
+      lab: 'observation',
     },
     {
       id: 'su', title: 'Suyu kaynaktan kaba kadar koru', theme: 'river',
@@ -51,11 +48,8 @@ export default {
         stop: 'Yakıt, toksik kimyasal veya radyoaktif kirlenme şüphesinde alternatif su kullan. Kaynatma bu kirleticileri gidermez.',
       },
       sources: [water, sanitation],
-      challenge: { kind: 'choice', prompt: 'Eski bir yakıt varilinin yanındaki dere için ne yaparsın?', options: [
-        { text: 'Berraksa güvenli su olarak işaretlerim.', correct: false, feedback: 'Berraklık, yakıt veya diğer kirleticilerin olmadığını göstermez.' },
-        { text: 'Daha uzun kaynatıp depolarım.', correct: false, feedback: 'Kaynatma mikrobiyolojik risk için kullanılır. Yakıt ve toksik kimyasallar için güvenli kaynak gerekir.' },
-        { text: 'Kabı ayırır, güvenilir alternatif kaynak ararım.', correct: true, feedback: 'Kimyasal kirlenme şüphesinde güvenilir alternatif kaynak seçilir.' },
-      ] },
+      example: 'Kapalı içme suyu ile dere suyu farklı kaplara konur. İkisinin de kaynak ve saat etiketi vardır. Dere kıyısında yakıt izi görülürse su ayrı tutulur ve güvenilir kaynak kullanılır.',
+      lab: 'water',
     },
     {
       id: 'barinak', title: 'Barınağı su yolunun dışına kur', theme: 'shelter',
@@ -75,7 +69,8 @@ export default {
         stop: 'Sel suyu veya düşme tehlikesi olan bölgeye girme. Zemin ya da yapı güvenliğinden emin değilsen güvenli alternatifi kullan.',
       },
       sources: [flood, sanitation],
-      challenge: { kind: 'camp', map: 'practice', prompt: 'Kampı kur ve sağanakta sına' },
+      example: 'Üst düzlükteki barınak ve taş terastaki su kabı taşkın hattının dışında. Atık aşağıdaki ayrı sekide, çıkış kuru sırt yolunda.',
+      lab: 'camp',
     },
     {
       id: 'ates', title: 'Isıyı hazırla ve kontrol et', theme: 'fire',
@@ -95,7 +90,8 @@ export default {
       },
       history: { text: 'Güney Afrika’daki Wonderwerk Mağarası’nda yaklaşık bir milyon yıllık yanma kalıntıları bulunmuştur. İngiltere’deki Barnham bulguları yaklaşık 400 bin yıl önce bilinçli ateş yakımına ilişkin ayrı kanıt sunar.', source: { label: 'Davis ve diğerleri · Barnham araştırması', url: 'https://pubmed.ncbi.nlm.nih.gov/41372405/' } },
       sources: [fire, { label: 'Berna ve diğerleri · Wonderwerk araştırması', url: 'https://pubmed.ncbi.nlm.nih.gov/22474385/' }, { label: 'CDC · Karbonmonoksitten korunma', url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/avoiding-carbon-monoxide-poisoning.html' }],
-      challenge: { kind: 'order', prompt: 'Kontrollü açık alan ateşi için adımları sırala.', items: ['İzin, yer ve rüzgârı kontrol et.', 'Söndürme suyunu ve kuru yakacağı hazırla.', 'Küçük alevi sürekli gözet.', 'Söndür ve alanın soğuduğunu kontrol et.'], feedback: 'Yer ve malzeme hazırlığı tutuşturmadan önce gelir. Son adım alanın tamamen soğuduğunu doğrulamaktır.', hint: 'Ateşi başlatmadan önce güvenli yeri ve söndürme yolunu belirle.' },
+      example: 'Aion önce izin, yer ve rüzgârı gözden geçiriyor. Hazırlık uygunsa kontrollü küçük alevi gözetiyor. Kullanım, alan tamamen soğuyunca bitiyor.',
+      lab: 'fire',
     },
     {
       id: 'surtnme', title: 'Hazır tutuşturucu yoksa közü tanı', theme: 'fire',
@@ -114,11 +110,8 @@ export default {
         stop: 'Yerel yasak, rüzgâr, yanıcı çevre, uygun gözetim veya söndürme suyu eksikliğinde ateş yakma. Kapalı alanda deneme.',
       },
       sources: [fire],
-      challenge: { kind: 'choice', prompt: 'Sürtünme durunca odun tozu kızarmaya devam ediyor. Bir sonraki adım ne?', options: [
-        { text: 'Islak ve kalın oduna gömerim.', correct: false, feedback: 'Kalın veya ıslak malzeme küçük közü söndürebilir.' },
-        { text: 'Közü kuru çıra yuvasına aktarır ve gözeterek hafif hava veririm.', correct: true, feedback: 'Küçük közden kontrollü aleve geçiş için kuru, ince malzeme kullanılır.' },
-        { text: 'Kapalı barınağa taşırım.', correct: false, feedback: 'Açık ateşi kapalı alana taşıma. İzinli ve gözetimli dış alanı kullan.' },
-      ] },
+      example: 'Sürtünme durduktan sonra kızarmaya devam eden küçük bölge közdür. Alevden önce görülen bu aşamayı renk ve süreyle ayırt edebilirsin.',
+      lab: 'ember',
     },
     {
       id: 'stok', title: 'Stoku say ve görevi devret', theme: 'supplies',
@@ -136,11 +129,8 @@ export default {
         troubleshoot: 'Fark varsa saat, birim, eksik giriş veya sızıntı gibi olasılıkları kontrol et. Sebebi doğrulanmadan kesin yazma.',
         stop: 'İçilebilirliği belirsiz kapları güvenli stok sayımına katma.',
       },
-      challenge: {
-        kind: 'number', prompt: 'Kalan güvenli suyu deftere geçir', answer: 13, unit: 'L',
-        ledger: [{ label: 'Başlangıç sayımı', amount: 12 }, { label: 'Kapalı kaptan eklendi', amount: 4 }, { label: 'Kampta kullanıldı', amount: -3 }],
-        feedback: '12 + 4 − 3 = 13 litre. Sonuç gece nöbetinin devir kaydına geçti.', hint: 'İlk miktara geleni ekle, kullanılanı çıkar.',
-      },
+      example: 'Deftere başlangıç, eklenen ve kullanılan su aynı birimle girilir. Kalan miktar otomatik hesaplanır ve fiziksel sayımla karşılaştırılır.',
+      lab: 'stock',
     },
     {
       id: 'ilk-gece', title: 'Yağmur gelmeden planı değiştir', theme: 'shelter',
@@ -160,7 +150,8 @@ export default {
         stop: 'Yükselen suya, kuvvetli rüzgârda ateşe veya güvenliği belirsiz bir barınağa dönme.',
       },
       sources: [flood, water, fire],
-      challenge: { kind: 'camp', map: 'transfer', prompt: 'Yeni arazide planı kur ve devret' },
+      example: 'Taş sırttaki yerleşimin çıkışı kuzey patikasına alınır. Nöbet kaydına yeni kroki, içme suyu miktarı ve yağmur sonrası kontrol girilir.',
+      lab: 'night',
     },
   ],
 } satisfies Chapter

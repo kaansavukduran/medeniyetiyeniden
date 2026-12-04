@@ -24,10 +24,7 @@ for (const chapter of chapters) {
     const key = chapter.id + '/' + page.id
     if (ids.has(key)) throw new Error('Duplicate page: ' + key)
     ids.add(key)
-    const challenge = page.challenge
-    if (challenge.kind === 'choice' && challenge.options.filter(option => option.correct).length !== 1) {
-      throw new Error('Expected a unique solution: ' + key)
-    }
+    if (!page.example || !page.card.steps.length) throw new Error('Missing worked example or steps: ' + key)
     for (const source of [...(page.sources ?? []), ...(page.history ? [page.history.source] : [])]) {
       if (new URL(source.url).protocol !== 'https:') throw new Error('Insecure source: ' + key)
     }
@@ -49,7 +46,8 @@ for (const chapter of chapters) {
     markdown.push('### ' + page.title, page.lesson,
       '**Gerekenler** ' + card.materials,
       card.steps.map((step, i) => (i + 1) + '. ' + step).join('\n'),
-      '**Başarı kontrolü** ' + card.measure, '**Sorun çıkarsa** ' + card.troubleshoot, '**Durma koşulu** ' + card.stop)
+      '**Kurulmuş örnek** ' + page.example,
+      '**Çalışan düzende gözleyeceğin şey** ' + card.measure, '**Sorun çıkarsa** ' + card.troubleshoot, '**Durma koşulu** ' + card.stop)
     for (const diagram of page.diagrams ?? []) markdown.push('![' + diagram.caption + '](art/diagrams/' + diagram.image + ')')
     if (page.history) markdown.push('**Tarihten bir not** ' + page.history.text, '[' + page.history.source.label + '](' + page.history.source.url + ')')
     for (const source of page.sources ?? []) markdown.push('[' + source.label + '](' + source.url + ')')

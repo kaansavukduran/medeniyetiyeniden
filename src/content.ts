@@ -1,4 +1,4 @@
-import type { CampMapId } from './camp.ts'
+import type { LabName } from './labs.ts'
 
 export type Theme = 'river' | 'shelter' | 'fire' | 'supplies' | 'field' | 'workshop' | 'watermill' | 'power' | 'optics' | 'digital' | 'chip'
 
@@ -15,22 +15,6 @@ export interface Card {
   stop: string
 }
 
-export interface Control {
-  label: string
-  unit: string
-  min: number
-  max: number
-  value: number
-  target: number
-}
-
-export type Challenge =
-  | { kind: 'choice'; prompt: string; options: { text: string; correct: boolean; feedback: string }[] }
-  | { kind: 'order'; prompt: string; items: string[]; feedback: string; hint: string }
-  | { kind: 'model'; model: 'alignment' | 'focus'; prompt: string; controls: Control[]; feedback: string; hint: string }
-  | { kind: 'number'; prompt: string; answer: number; unit: string; feedback: string; hint: string; ledger?: { label: string; amount: number }[] }
-  | { kind: 'camp'; prompt: string; map: CampMapId }
-
 export interface Page {
   id: string
   title: string
@@ -42,7 +26,8 @@ export interface Page {
   history?: { text: string; source: Source }
   diagrams?: { image: string; caption: string }[]
   sources?: Source[]
-  challenge: Challenge
+  example: string
+  lab?: LabName | 'camp' | 'night'
 }
 
 export interface Chapter {
