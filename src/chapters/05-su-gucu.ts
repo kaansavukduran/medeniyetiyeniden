@@ -19,6 +19,7 @@ export default {
       ], 'Her iki karton kılavuza aynı yönde oturuyor ve delikler zorlamadan hizalanıyor.', 'Kopyalar dönüşümlü olarak ters kayıyorsa birinci yüzü ve hangi köşeden ölçüldüğünü işaretle.', 'Motorlu delme veya metal işleme için eğitim, doğru sıkma ve koruma gerekir.'),
       sources: [{ label: 'OpenWA · Atölyede iş planlama', url: 'https://openwa.pressbooks.pub/intromachining1/part/chapter-6/' }],
       example: 'Şablondaki yön işaretini iki parçanın aynı kenarına dayandır. Yön ters çevrilirse işaretli deliklerin birbiriyle hizası değişir.',
+      lab: 'jig',
     },
     {
       id: 'tezgah', title: 'İlk takım tezgâhının görevlerini ayır', theme: 'workshop',
@@ -32,6 +33,7 @@ export default {
       ], 'Başka bir kişi çizimden iş parçası hareketini, takım hareketini ve kontrol noktasını ayırt edebiliyor.', 'Ölçü uçtan uca değişirse kılavuzun ve dönme ekseninin paralelliğini ayrı incele.', 'Gerçek döner tezgâhta eğitim, siper, tutma düzeni ve yetkin denetim gerekir. Karton modele elektrik motoru bağlama.'),
       sources: [{ label: 'OpenWA · Torna ve iş bağlama', url: 'https://openwa.pressbooks.pub/intromachining1/part/chapter-10/' }],
       example: 'Mil için tutuş, takımın hareketi ve son ölçüm üç ayrı iştir. Önce parçayı güvenli biçimde sabitle, sonra tek işlem yapıp çapı yeniden ölç.',
+      lab: 'fixture',
     },
     {
       id: 'debi', title: 'Debiyi ve düşüyü ayır', theme: 'watermill',
@@ -74,6 +76,7 @@ export default {
       ], 'İkinci kişi kesinti noktasını ve güvenli geri dönüş için gerekli kontrolü biliyor.', 'Aynı hat iki etiketle anılıyorsa tek kimlik ver, çizimi ve sahadaki etiketleri karşılaştır.', 'İçme suyu şebekesini amatör model üzerinden tasarlama. Su kalitesi ve geri akış için yetkin inceleme gerekir.'),
       sources: [{ label: 'DSÖ · Acil durumlarda su hizmeti', url: 'https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies' }],
       example: 'Su hattı krokisinde kaynak, dağıtım ve kesme noktaları birlikte işaretlenir. Bakım ekibi kesilecek bölgeyi ve geri açmadan önce yapılacak kontrolü aynı krokiden okur.',
+      lab: 'shutoff',
     },
   ],
 } satisfies Chapter

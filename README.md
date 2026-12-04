@@ -2,9 +2,9 @@
 
 [İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases)
 
-Türkçe Fragaria Interactive oyun kitabı. Aion ile ilk 72 saatten ileri üretime doğru ilerle. Teknik metin ve tarih notları aynı uygulamadan okunabilir.
+Türkçe Fragaria Interactive uygulama kılavuzu. İlk 72 saatten ileri üretime kadar her sayfada işlem adımları, kurulmuş bir örnek ve değiştirilebilir bir düzenek bulunur. Aion ve Baykuş Ömer adımları gösterir. Teknik metin ve kısa tarih notları aynı kitapta okunabilir.
 
-Sayfaları alt köşelerdeki düğmelerle veya `←` ve `→` tuşlarıyla çevirin. Geniş ekranda anlatım ve uygulama karşılıklı yapraklarda açılır. Cihazda hareket azaltma tercih edildiğinde yaprak animasyonu atlanır.
+Sayfayı çevirmek için alt köşeyi sayfanın içine sürükleyip bırakın, alt köşeye dokunun veya `←` ve `→` tuşlarını kullanın. Geniş ekranda anlatım ve uygulama karşılıklı yapraklarda açılır. Cihazda hareket azaltma tercih edildiğinde yaprak animasyonu atlanır. Düzeneği dilediğiniz gibi değiştirin ve başlangıç ayarları için **Örneğe dön** düğmesini kullanın.
 
 ## Geliştirme
 

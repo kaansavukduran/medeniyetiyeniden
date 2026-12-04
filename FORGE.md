@@ -25,6 +25,12 @@ Sınama yaygın hataları ve kayıt bütünlüğünü kapsar. `npm run check` il
 
 v1.3.1, Android 11’in WebView 83'ünde açılışı durduran sözdizimini uyumlu hale getirir. Üretim derlemesi WebView 83 hedefini içerir. [Tanı çalıştırması](https://github.com/kaansavukduran/medeniyetiyeniden/actions/runs/47064240784)
 
-## Sıradaki bölüm
+## v1.4.0 · Uygulama kılavuzu ve İlk 72 Saat
 
-İlk Araçlar ve Ortak Ölçü. Aynı bağlantıya uyan iki parça yapma etkinliğini ölçü, hata payı ve ortak referansla çalışan bir sahneye dönüştür. Sonra malzeme, gıda, makine ve enerji bölümlerini sırayla Forge et. Mevcut plan sonraki işlerde ilerleme kaydı olarak bu dosyadan sürdürülür.
+Kurulmuş örnek, açık adımlar ve isteğe bağlı karakter gösterimi kullanılır. Eski sayfa bağlantıları ve kamp kayıtları korunur. Alt sayfa köşesi fareyle veya dokunarak çekilebilir. Kampta arazi koşulları değiştirilebilir ve parçalar kroki üzerinde yeniden yerleştirilebilir.
+
+## v1.5.0 · Dokuz bölümde uygulama
+
+41 sayfanın her biri bir çalışır örnek ve değiştirilebilir düzenek içerir. Parçanın konumu önemli olduğunda kamp ekipmanı, cetvel, mil yatağı, odak ekranı veya çip katmanı doğrudan taşınabilir. Ayarları değiştirmek sonucu anında gösterir. Örneğe dönme eylemi her düzeneği başlangıç durumuna getirir.
+
+Doğrulama `npm run check` ve `npm run build` ile başlar. Web akışında bütün sayfaları aç, bir adım göster ve düzenek değişikliğini geri al. Kamp, su defteri ve nöbet devrini aynı kayıtta doğrula. Sayfa çekme eşiğini ve klavyeyle sayfa çevirmeyi ayrı dene. Yayın kapıları ilgili sürümün GitHub Actions sonuçları ve Releases dosyalarıdır.

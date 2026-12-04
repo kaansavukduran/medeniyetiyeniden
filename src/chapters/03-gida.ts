@@ -48,6 +48,7 @@ export default {
       ], 'Depo sorumlusu gıda ve tohumluğu etiketten ayırır ve bir sonraki kontrolü bulur.', 'Farklı torbalardaki kayıtlar uyuşmuyorsa ayrı tutup kaynağı doğrula.', 'Küflenmiş partiyi öğüterek veya pişirerek güvenli sayma. Çiğ un ve hamur tüketme.'),
       sources: [food, seeds, { label: 'FDA · Unun güvenli kullanımı', url: 'https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know' }],
       example: 'Bir partinin etiketi, hasat günü ve sonraki kontrolü taşır. Tüketime ayrılan parti ile kuru tohumluk fiziksel olarak ayrı tutulur.',
+      lab: 'batches',
     },
     {
       id: 'stok-ve-tohum', title: 'Bir sonraki ekimi bugünden ayır', theme: 'supplies',

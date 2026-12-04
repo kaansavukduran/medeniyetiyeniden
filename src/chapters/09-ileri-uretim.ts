@@ -21,6 +21,7 @@ export default {
       sources: [silicon],
       diagrams: [{ image: 'levha-6.png', caption: 'Hammaddeden saf silikona, tek kristale, plakaya ve desene ilerleyen üretim akışı.' }],
       example: 'Kavramsal üretim zinciri malzeme hazırlama, plaka, desen ve ölçüm adımlarına ayrılır. Her istasyon bir sonraki aşamaya ölçülebilir bir çıktı verir.',
+      lab: 'wafer',
     },
     {
       id: 'katmanlar', title: 'Çipte bağlantıları hizala', theme: 'chip',
@@ -49,6 +50,7 @@ export default {
       ], 'Özetin her sayısı bir kayıtla ilişkilendirilebiliyor veya açıkça belirsiz olarak işaretleniyor.', 'Aynı sayı farklı günlerden geliyorsa hangi günün kararınıza konu olduğunu doğrula.', 'Sağlık ve altyapı kararlarını yalnız model metnine dayandırma.'),
       history: note('2017’de yayımlanan Transformer çalışması, dizideki öğelerin birbirleriyle ilişkisini dikkat mekanizmasıyla işleyen bir mimari sundu.', 'Vaswani ve diğerleri · Attention Is All You Need', 'https://proceedings.neurips.cc/paper/7181-attention-is-all-you-need'),
       example: 'Dünkü stok 40, bugünkü stok 26. Bir özet “şu an 40” diyorsa sayı eski kayıttan gelmiştir. Güncel özet 26’yı tarihli bugünkü ölçüme bağlar.',
+      lab: 'source',
     },
     {
       id: 'devir', title: 'İleri sistemi çalışır halde devret', theme: 'chip',
@@ -62,6 +64,7 @@ export default {
       ], 'İkinci ekip kaynaktan ilgili yöntemi bulup denemeyi tekrar yapabiliyor, kesinti koşulunda güvenli yolu gösterebiliyor.', 'İki yedek aynı kaynağa bağlıysa ortak arıza yolunu işaretle ve farklı bir seçenek değerlendir.', 'Gerçek kritik hizmeti tatbikat adına habersiz kapatma.'),
       sources: [silicon, euv],
       example: 'İkinci ekip kaydı, yedek erişimini ve güvenli başlangıç sırasını birlikte teslim alır. Açılış, eski sorumlu yanında olmadan tekrar edilebilmelidir.',
+      lab: 'handover',
     },
   ],
 } satisfies Chapter

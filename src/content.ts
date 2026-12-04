@@ -27,7 +27,7 @@ export interface Page {
   diagrams?: { image: string; caption: string }[]
   sources?: Source[]
   example: string
-  lab?: LabName | 'camp' | 'night'
+  lab: LabName | 'camp' | 'night'
 }
 
 export interface Chapter {

@@ -200,6 +200,8 @@ p.source-list { padding-inline-start: 0; }
 .bench-reading { font-weight: 670; margin: 10px 0; }
 .bench-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .bench-toggle input { width: 19px; height: 19px; accent-color: var(--green); }
+.bench-toggle select { min-height: 44px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: inherit; font: inherit; }
+.leaf-play .scene { margin-block-start: 20px; }
 .bench-part { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); border: 1px dashed #735938; border-radius: 5px; background: #fffae72c; }
 .bench-part:focus-visible { outline-offset: 1px; }
 .camp-board .camp-map { margin-top: 8px; }

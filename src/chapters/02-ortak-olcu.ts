@@ -17,6 +17,7 @@ export default {
       ], 'Bir başkası aynı numuneyi seçip hangi özelliği ölçtüğünü açıklayabiliyor.', 'Sonuç farklıysa parçaların boyutu, lif yönü ve yük koşullarını karşılaştır.', 'Kırık, zehirli veya tanınmayan malzemeyi gıda, yük taşıma ya da insan güvenliği için kullanma.'),
       history: note('Kenya’daki Lomekwi buluntuları yaklaşık 3,3 milyon yıl öncesine tarihlenir. Taş alet, gövdenin tek başına yapamadığı işi uygun biçimde seçilen malzemeye devreder.', 'Harmand ve diğerleri · Lomekwi 3', 'https://pubmed.ncbi.nlm.nih.gov/25993961/'),
       example: 'Düz işaret çizgisi için kenarı sağlam bir çıta kullan. Çıtayı ters çevirip aynı iki uçtan ikinci çizgiyi çek. Aradaki açıklık kenarın eğriliğini gösterir.',
+      lab: 'straightedge',
     },
     {
       id: 'cetvel', title: 'Herkesin kullanabileceği bir cetvel yap', theme: 'workshop',
@@ -30,6 +31,7 @@ export default {
       ], 'Kopyalar sıfırdan hizalandığında çizgiler çakışıyor, iki kişi aynı sonucu birimiyle okuyabiliyor.', 'Fark düzenli büyüyorsa aralıkları, sabit fark varsa sıfır konumunu kontrol et.', 'Yerel birimi doğrulanmış SI ölçümü gibi etiketleme.'),
       sources: [{ label: 'NIST · Ölçüm izlenebilirliği', url: 'https://www.nist.gov/metrology/metrological-traceability' }],
       example: 'Referans çizgiyi ve kopyanın sıfırını aynı hizaya getir. Aralıkları ortak referanstan aktar. Kopyayı bitirince sıfırı ve sondaki çizgiyi yeniden çakıştır.',
+      lab: 'ruler',
     },
     {
       id: 'gonye', title: 'Açıyı ve alanı ölç', theme: 'workshop',

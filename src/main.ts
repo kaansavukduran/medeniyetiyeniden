@@ -156,29 +156,29 @@ function render(index: number, setFocus: boolean) {
   const prior = index > 0 ? '<a class="pager-link drag-handle" draggable="false" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
   const next = index + 1 < entries.length ? '<a class="pager-link next drag-handle" draggable="false" rel="next" href="' + href(index + 1) + '">' +
     (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
-  const scene = lab ? '' :
+  const scene = inChapter === 1 ?
     '<figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>'
-  const handsOn = 'Düzeneğe geç'
-  const labContent = lab === 'camp' || lab === 'night' ? campMarkup(lab === 'camp' ? 'practice' : 'transfer') : lab ? labMarkup(lab) : ''
+    : ''
+  const labContent = lab === 'camp' || lab === 'night' ? campMarkup(lab === 'camp' ? 'practice' : 'transfer') : labMarkup(lab)
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
     '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF</a><a href="' + releases + '" target="_blank" rel="noopener">İndir</a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
     '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
-    '<a class="secondary camp-jump" href="#duzenek">' + (lab ? handsOn : 'Örneğe geç') + '</a>' +
+    '<a class="secondary camp-jump" href="#duzenek">Düzeneğe geç</a>' +
     '<section class="manual-steps" aria-labelledby="steps-title"><h2 id="steps-title">Uygulama adımları</h2><p class="materials"><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' +
     page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol></section>' +
     '<section class="reading" aria-label="Teknik ayrıntılar ve tarih"><details><summary>Kontroller ve durma koşulu</summary><div class="card-body"><dl><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' + escape(page.card.measure) +
     '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' +
     (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + sourceMarkup(page) + '</section></section>' +
-    '<section class="leaf leaf-play" id="duzenek" tabindex="-1" aria-label="Kurulmuş örnek ve düzenek">' + scene +
+    '<section class="leaf leaf-play" id="duzenek" tabindex="-1" aria-label="Kurulmuş örnek ve düzenek">' +
     '<section class="example"><h2>Kurulmuş örnek</h2><p>' + escape(page.example) + '</p></section>' +
     '<section class="activity" aria-label="Gösterim ve serbest deneme">' +
     '<div class="guide-demo"><button class="secondary guide-show" type="button" aria-expanded="false" aria-controls="guide-steps">Adımları göster</button>' +
     '<div class="guide-steps" id="guide-steps" hidden><canvas class="guide-face" width="128" height="128" aria-hidden="true"></canvas><div><p class="guide-line" role="status"></p>' +
     '<div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button><button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></div>' +
-    labContent + '</section>' +
+    labContent + '</section>' + scene +
     '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
   const sceneCanvas = app.querySelector<HTMLCanvasElement>('#scene')
@@ -242,7 +242,7 @@ function render(index: number, setFocus: boolean) {
       progress.camp[camp] = draft
       save()
     })
-  } else if (lab && lab !== 'camp' && lab !== 'night') {
+  } else if (lab !== 'camp' && lab !== 'night') {
     connectLab(app.querySelector<HTMLElement>('.bench')!, lab, stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock

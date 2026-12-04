@@ -20,6 +20,7 @@ export default {
       ], 'İkinci kişi kayıttan tek değişkeni söyleyip aynı ölçümü tekrarlayabiliyor.', 'Kapların başlangıç sıcaklığı farklıysa deney baştan karşılaştırılabilir olmayabilir.', 'Kaynar veya tehlikeli madde kullanma. Ölçüm aracının güvenli aralığına uy.'),
       sources: [{ label: 'NIST · Ölçüm izlenebilirliği', url: 'https://www.nist.gov/metrology/metrological-traceability' }],
       example: 'Yalıtım etkisini görmek için iki aynı kabın birini sar, diğerini açık bırak. Başlangıç sıcaklığı, süre ve ortam aynı kalır. Son iki ölçümü karşılaştır.',
+      lab: 'experiment',
     },
     {
       id: 'odak', title: 'Mercekle görüntüyü ekrana düşür', theme: 'optics', guide: 'omer',
@@ -50,6 +51,7 @@ export default {
       ], 'Okur yüzey biçimi ve görüntü kontrolünü ayrı açıklayabiliyor. İki örnekte netlik karşılaştırması yeniden yapılabiliyor.', 'Örnekler farklı mesafelerde ölçülmüşse her mercek için en iyi odağı bulup yeniden karşılaştır.', 'Evde cam taşlama yapma. Profesyonel işlem toz kontrolü, eğitim ve koruyucu donanım ister.'),
       sources: [optics],
       example: 'İlk değerlendirmede yüzey biçimi kaydedilir. Sonra aynı nesne ve ışıkla bir ekrana görüntü düşürülür. Biçim ile görüntü niteliği ayrı ölçülür.',
+      lab: 'lensQuality',
     },
     {
       id: 'soguk-zincir', title: 'Bir hizmetin koşullarını kaydet', theme: 'supplies',

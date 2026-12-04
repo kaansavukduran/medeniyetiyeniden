@@ -58,6 +58,7 @@ export default {
         'Yeni parçayı aynı ölçüyle üret. Değişiklikten önce ve sonra aynı deneyi tekrarla.',
       ], 'Sorunu tek bir ayırt edilebilir koşula bağlayabiliyorsun. Yedek parça ile aynı düzenek yeniden çalışıyor.', 'İki değişikliği birlikte yaptıysan son güvenilir ayara dön ve tek tek dene.', 'Gerçek makine tam durmadan ve enerjisi güvenli biçimde ayrılmadan bakım yapılmaz.'),
       example: 'Sıkışan düzeneğin ilk gözlemini kaydet. Yalnız bir koşulu değiştirip önceki ölçümle karşılaştır. Böylece hangi değişikliğin işe yaradığını bulabilirsin.',
+      lab: 'maintenance',
     },
   ],
 } satisfies Chapter

@@ -77,6 +77,7 @@ export default {
       ], 'Örnek dosya çevrimdışı ve başka bir cihazda açılabiliyor. Son kayıt beklenen sürümle eşleşiyor.', 'Yedek açılmıyorsa dosya biçimini, izinleri ve kopya tarihini kontrol et.', 'Gerçek kişisel dosyalarla silme veya kurtarma deneyi yapma.'),
       history: note('Tim Berners-Lee 1989’da CERN’de Web için bir öneri yazdı. Web, ağ üzerinde bağlantılı belgelere erişim sağladı.', web.label, web.url),
       example: 'Yedek arşiv başka bir cihazda açılır. Örnek dosyanın içeriği okunup sürümü kayıtla karşılaştırılır. Böylece geri yükleme yolu sınanmış olur.',
+      lab: 'archive',
     },
   ],
 } satisfies Chapter

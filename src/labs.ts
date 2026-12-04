@@ -5,6 +5,7 @@ export interface Dial {
   max: number
   value: number
   step?: number
+  options?: string[]
 }
 
 export interface Bench {
@@ -18,6 +19,8 @@ export const format = (value: number) => value.toLocaleString('tr-TR', { maximum
 const dial = (label: string, unit: string, min: number, max: number, value: number, step?: number) =>
   ({ label, unit, min, max, value, step })
 const toggle = (label: string, value = 0) => dial(label, '', 0, 1, value)
+const steps = (label: string, options: string[], value = 0): Dial =>
+  ({ ...dial(label, '', 0, options.length - 1, value), options })
 const amount = (value: number, unit: string) => format(value) + ' ' + unit
 const remaining = ([start, added, used]: number[]) => start + added - used
 
@@ -139,6 +142,95 @@ export const benches = {
     title: 'Bağlantı desenini kaydır', controls: [dial('Yatay kayma', 'öğretim birimi', -6, 6, 0), dial('Dikey kayma', 'öğretim birimi', -6, 6, 0)],
     reading: ([x,y]) => x === 0 && y === 0 ? 'İki referans da örtüşüyor. Dört bağlantının merkezi karşılığıyla aynı hizada.'
       : 'Üst desen kaydığında bağlantı merkezleri ayrılıyor. Yatay ve dikey sapmayı ayrı izleyebilirsin.',
+  },
+  straightedge: {
+    title: 'Çıtayı çevirip ikinci izi çek',
+    controls: [dial('Kenarın orta sapması', 'mm', 0, 6, 2), toggle('Çıtayı ters çevir', 1)],
+    reading: ([bend, turned]) => turned ? 'Uçlar aynı kaldı. Ortadaki iki izin arası ' + amount(bend * 2, 'mm') + '. Kenar sapması bu aralığın yarısıdır.'
+      : 'İlk çizgiyi kaydettin. Aynı iki ucu kullanarak çıtayı çevir ve ikinci izi gör.',
+  },
+  ruler: {
+    title: 'Kopya cetveli referansın altına taşı',
+    controls: [dial('Sıfırın kayması', 'mm', -8, 8, 0), dial('Çizgi aralığı', 'mm', 7, 13, 10)],
+    reading: ([offset, spacing]) => 'Kopyanın sıfırı ' + amount(offset, 'mm') + ', beşinci çizgisi ' + amount(offset + 5 * spacing, 'mm') +
+      '. Referansta bu iki çizgi 0 mm ve 50 mm. Sıfır kayması ile aralık hatası ayrı ölçülür.',
+  },
+  batches: {
+    title: 'İki hasat partisini takip et',
+    controls: [toggle('Hasat tarihlerini etiketle', 1), toggle('Tohumluğu ayrı rafa al', 1)],
+    reading: ([labels, separate]) => (labels ? 'Tüketim kabı 12 Ağustos, tohumluk 15 Ağustos etiketiyle izleniyor. ' : 'Tarih etiketi yokken iki hasat gününü raftan ayırt edemezsin. ') +
+      (separate ? 'Tohumluk kendi rafında. Sonraki kontrolde her parti ayrı açılır.' : 'Tohumluk tüketim kabının yanında. Ayrı bir raf yanlış kabın açılmasını önleyebilir.'),
+  },
+  maintenance: {
+    title: 'Boştaki milde iki ölçümü karşılaştır',
+    controls: [toggle('Sürtünen kapağı ayır', 1), toggle('Yatak yüksekliğini değiştir')],
+    reading: ([cover, support]) => 'İlk ölçüm 10 saniyede 4 tur. Yeni ölçüm bu örnekte ' + (4 + cover * 4 + support) + ' tur. ' +
+      (cover && support ? 'İki ayar değişti. Farkı tek bir parçaya bağlayamazsın.' : cover ? 'Yalnız kapak ayrıldı. Artış sürtünme gözlemini destekler.' : support ? 'Bu ölçüm yalnız yatak ayarının etkisini gösterir.' : 'Düzen değişmedi. Bu başlangıç ölçümünü tekrar ediyorsun.'),
+  },
+  jig: {
+    title: 'Şablonun dayanma kenarını değiştir',
+    controls: [toggle('Şablonu ters çevir'), dial('Kenar boşluğu', 'mm', 0, 8, 0)],
+    reading: ([flipped, gap]) => 'İlk işaret soldan 12 mm. İkinci işaret soldan ' + amount((flipped ? 28 : 12) + gap, 'mm') +
+      '. Aynı kenara dayamak, iki 40 mm parçadaki işaretin aynı yere düşmesini sağlar.',
+  },
+  fixture: {
+    title: 'Sabitleme, hareket ve ölçümü izle',
+    controls: [steps('Tezgâhta yapılan iş', ['Sabitle', 'İşle', 'Ölç'])],
+    reading: ([stage]) => ['İş parçasının dayandığı yüzey ve kelepçenin basacağı nokta ayrıdır. Parçanın oynamadığını işlemden önce kontrol et.',
+      'Bu kesit modelinde takım yalnız kızak boyunca hareket eder. Parça sabittir. Ölçüm için hareketin tamamen durmasını bekle.',
+      'İşlem durmuşken çapı aynı doğrultudan yeniden ölç. Modelde 22 mm başlangıç ölçüsü 20 mm’ye indi.'][stage],
+  },
+  shutoff: {
+    title: 'Krokide bakım için bir kolu ayır',
+    controls: [toggle('Üst kol vanası açık'), toggle('Alt kol vanası açık', 1)],
+    reading: ([upper, lower]) => (upper ? 'Üst kola su gidiyor. ' : 'Üst kol kapalı. Bakımdan önce o noktada akışın durduğunu doğrula. ') +
+      (lower ? 'Alt kol hizmette kalıyor.' : 'Alt kolun beslemesi de kesildi.'),
+  },
+  message: {
+    title: 'Mesajın eksik parçasını yeniden gönder',
+    controls: [toggle('İkinci parça alıcıya ulaştı')],
+    reading: ([received]) => received ? 'Alıcı geri okur. 1. kuzey patikası, 2. su kabı, 3. sabah. Gönderici sıra ve içeriği kendi kaydıyla karşılaştırır.'
+      : 'Alıcı 1. kuzey patikası ile 3. sabahı duydu. İkinci parça eksik. Yalnızca 2. parçayı yeniden gönder.',
+  },
+  experiment: {
+    title: 'Aynı süre boyunca iki kabı karşılaştır',
+    controls: [toggle('İkinci kaba yalıtım sar', 1), toggle('İkinci kabı daha sıcak başlat')],
+    reading: ([cover, hotter]) => 'İlk kap 40 °C’den 30 °C’ye, ikinci kap ' + (40 + hotter * 10) + ' °C’den ' + (30 + cover * 5 + hotter * 6) +
+      ' °C’ye geldi. ' + (hotter ? 'Başlangıçlar farklı. Son sıcaklık farkı tek başına yalıtımı ölçmez.' : cover ? 'Başlangıçlar aynı. Bu örnekte yalıtılan kap 5 °C daha az soğudu.' : 'İki koşul da aynı. Bu ölçüm karşılaştırma kaydıdır.'),
+  },
+  lensQuality: {
+    title: 'Yüzey çizgisini ve görüntüyü ayrı incele',
+    controls: [toggle('Yüzeyde çizik var', 1), toggle('Ekran odakta', 1)],
+    reading: ([scratch, focus]) => (scratch ? 'Yüzeyde ince bir çizik görülüyor. ' : 'Bu modelde görünür yüzey izi yok. ') +
+      (focus ? 'Ekran odakta. ' : 'Ekran odaktan uzakta, görüntünün kenarları dağılıyor. ') +
+      (scratch && focus ? 'Odak doğru olsa da çizik çevresinde ışık saçılıyor.' : 'Yüzey gözlemi ile görüntü kaydını ayrı satırlara yaz.'),
+  },
+  archive: {
+    title: 'İkinci cihazdaki kopyayı aç',
+    controls: [toggle('Yedek aktarılmış', 1), toggle('Kopya güncel')],
+    reading: ([copied, fresh]) => !copied ? 'İkinci cihazda yedek bulunmuyor. Dosya listesinden geri yükleme yapılamaz.' :
+      'Kopyadaki örnek kayıt açıldı · EL-KİTABI ' + (fresh ? '3. Kaynakla aynı sürüm.' : '2. Kaynak sürümü 3. Okunabilen yedek bile eski olabilir.'),
+  },
+  wafer: {
+    title: 'Plakanın geçtiği istasyonları izle',
+    controls: [steps('Üretim istasyonu', ['Malzeme', 'Plaka', 'Desen', 'Ölçüm'])],
+    reading: ([stage]) => ['Malzeme hazırlanır. Bir sonraki istasyon girişte saflığı ve malzeme kaydını karşılaştırır.',
+      'Düz plaka elde edilir. Kalınlık ve yüzey durumu desen aktarılmadan önce ölçülür.',
+      'Katmanın deseni plakaya aktarılır. İşaretler desenin plaka üzerindeki konumunu gösterir.',
+      'Bu ölçüm durağında çizgi ve bağlantı merkezleri referansla karşılaştırılır. Sonuç üretim kaydına girer.'][stage],
+  },
+  source: {
+    title: 'Özetin kullandığı stok kaydını değiştir',
+    controls: [toggle('Bugünkü kaydı kullan', 1), toggle('Ölçüm tarihini göster', 1)],
+    reading: ([current, dated]) => 'Özet · ' + (current ? '26 adet' : '40 adet') + (dated ? (current ? ' · bugünkü ölçüm.' : ' · dünkü ölçüm. Bugünkü stok için eski veri.') : '. Tarih gösterilmediği için okur sayının ne zaman ölçüldüğünü göremiyor.'),
+  },
+  handover: {
+    title: 'Yedekle başlangıç sırasını prova et',
+    controls: [steps('Devir provası', ['Kayıt', 'Yedek', 'Başlangıç', 'Tekrar'])],
+    reading: ([stage]) => ['Yeni ekip çalışır durumdaki örneğin kaydını açar ve hangi sürümü devraldığını okur.',
+      'Yedeği ayrı cihaza geri yükler ve örnek kaydın okunabildiğini doğrular.',
+      'Yazılı başlangıç sırasını izler. Beklenen güvenli durum her adımdan sonra kayıtla karşılaştırılır.',
+      'Ekip başlangıcı eski sorumlu olmadan tekrar eder. Eksiği devir kaydına ekler ve aynı adımı yeniden dener.'][stage],
   },
 } satisfies Record<string, Bench>
 

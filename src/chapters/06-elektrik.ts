@@ -43,6 +43,7 @@ export default {
         'İlk denemede bir kısım eksik bırakılıp yanlışın fark edilip edilmediği sınansın.',
       ], 'Alıcı eksik mesajı ayırt eder ve yalnız eksik parçayı geri ister. Son kayıt eşleşir.', 'Sıra numarası iki farklı mesaja verildiyse kod tablosunu ve mesaj kaydını eşleştir.', 'Hassas sağlık veya kimlik bilgisi için yetkili ve güvenli iletişim kanalı kullan.'),
       example: 'Gönderici mesajı numaralı parçalarla iletir. Alıcı sıra ve içeriği geri okur. Bir parça eksikse sadece o parça yeniden gönderilir.',
+      lab: 'message',
     },
     {
       id: 'kesinti', title: 'Kesintide kritik yükü önceliklendir', theme: 'power',
