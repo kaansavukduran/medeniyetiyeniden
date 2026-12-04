@@ -160,7 +160,8 @@ export function connectCamp(
       const items = roleKeys.map(role => campRoles[role] + ' · ' + map.sites[draft.placements[role]!].label)
       items.push((stock === undefined ? 'Örnek su stoku · 13 L' : 'Su defterindeki stok · ' + format(stock) + ' L') +
         '. Yağmur dinince çıkışı ve kapları yeniden kontrol et.')
-      note.replaceChildren(...items.map(item => {
+      note.textContent = ''
+      note.append(...items.map(item => {
         const li = document.createElement('li')
         li.textContent = item
         return li
