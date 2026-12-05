@@ -36,3 +36,11 @@ Kurulmuş örnek, açık adımlar ve isteğe bağlı karakter gösterimi kullan�
 Doğrulama `npm run check` ve `npm run build` ile başlar. Web akışında bütün sayfaları aç, bir adım göster ve düzenek değişikliğini geri al. Kamp, su defteri ve nöbet devrini aynı kayıtta doğrula. Sayfa çekme eşiğini ve klavyeyle sayfa çevirmeyi ayrı dene. Yayın kapıları ilgili sürümün GitHub Actions sonuçları ve Releases dosyalarıdır.
 
 v1.5.1 gece nöbeti notunun Android 11 WebView 83 üzerinde de oluşmasını sağlar. Android kurulum denetimi kitabı çevrimdışı açar, içindekilerden gece nöbetine geçer ve çıkış kaydını okur.
+
+## v1.6.0 · Resimli keşif atlası
+
+Dizgi telefonda başlıktan canlı levhaya, geniş ekranda okuma yaprağından uygulama yaprağına geçer. Dere gözleminde iki dalın her biri yakın plan ve saha kaydı açar. Su çarkı ile mil aynı modelde çalışır. Optikte ekran, ışınların kesiştiği düzleme sürüklenir. Diğer sayfalar mekân resmini değiştirilebilir teknik model ve rehberle aynı levhada birleştirir. Kampın alan çizimi taşkın koşulları ve yerleşim kayıtlarıyla eşleşir.
+
+Yeni paftaların kaynak çizimleri Aion Endless Run’daki karakter kimliğini referans alır. 192×192 sahne karelerinin 0. karesi bekleme, 1–3 gösterme, 4–6 not alma, 7–9 alet tutma içindir. 256×256 portreler rehber panelinde yer alır. Ayak sınırı 179. pikselde kalır. Arka planlar kullanım anında ilgili sayfayla birlikte yüklenir. Source Serif yazı tipi ve OFL lisansı `public/fonts` altındadır.
+
+Doğrulamaya `gozlem`, `atolye-su-gucu/devir` ve `bilim-optik/odak` ile başla. Telefon görünümünde dal seçimini ve yakın planı, fareyle mercek ekranını, hareket azaltıldığında sabit rehber pozunu kontrol et. Ardından bölüm adreslerini, kamp kaydını ve ekran yönlerine göre sayfa çevirmeyi dene.

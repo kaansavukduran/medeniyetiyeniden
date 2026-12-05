@@ -1,6 +1,6 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { drawScene, sceneNames, sceneWidth, sceneHeight } from './scene'
+import { artBase, guideName, guides, portrait } from './atlas'
 import { decodeProgress, storageKey } from './state'
 import { campMarkup, connectCamp } from './camp-board'
 import { labMarkup, connectLab } from './workbench'
@@ -15,7 +15,6 @@ const loadProgress = document.querySelector<HTMLProgressElement>('#load-progress
 const loadStatus = document.querySelector<HTMLParagraphElement>('#load-status')!
 const loadRetry = document.querySelector<HTMLButtonElement>('#load-retry')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-const guides = { aion: new Image(), omer: new Image() }
 const spriteFor = (page: Page) => guides[page.guide ?? 'aion']
 const releases = 'https://github.com/kaansavukduran/medeniyetiyeniden/releases'
 const entries = chapters.flatMap(chapter => chapter.pages.map(page => ({ chapter, page, key: chapter.id + '/' + page.id })))
@@ -24,8 +23,6 @@ let stored: string | null = null
 try { stored = localStorage.getItem(storageKey) } catch { /* private storage can be disabled */ }
 let progress = decodeProgress(stored)
 let activeIndex = 0
-let frameRequest = 0
-let sceneObserver: ResizeObserver | undefined
 let booting = false
 
 function save() {
@@ -80,135 +77,58 @@ function diagramsMarkup(page: Page) {
 
 const spreadLayout = matchMedia('(min-width: 940px)')
 
-function connectScene(page: Page, canvas: HTMLCanvasElement) {
-  const viewport = canvas.parentElement!
-  const figure = viewport.parentElement!
-  const world = document.createElement('canvas')
-  world.width = sceneWidth
-  world.height = sceneHeight
-  const screen = canvas.getContext('2d')!
-  // Keep at least the guide and the subject in view on narrow, low-density screens.
-  const centers: Partial<Record<Page['theme'], number>> = { river: 346, shelter: 442, fire: 436, supplies: 408, field: 388, watermill: 388 }
-  const center = centers[page.theme] ?? 380
-  const minimumView = 520
-  let visible = 0
-  let crop = 0
-  const blit = () => {
-    if (visible) screen.drawImage(world, crop, 0, visible, sceneHeight, 0, 0, canvas.width, canvas.height)
-  }
-  const resize = () => {
-    const dpr = window.devicePixelRatio || 1
-    const pixels = Math.floor(viewport.clientWidth * dpr)
-    if (!pixels) return
-    const scale = Math.max(1, Math.floor(pixels / sceneWidth))
-    visible = Math.min(sceneWidth, Math.max(minimumView, Math.floor(pixels / scale)))
-    crop = Math.max(0, Math.min(sceneWidth - visible, center - Math.floor(visible / 2)))
-    const width = Math.min(pixels, visible * scale)
-    const height = Math.max(1, Math.round(sceneHeight * width / visible))
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width
-      canvas.height = height
-    }
-    canvas.style.width = width / dpr + 'px'
-    canvas.style.height = height / dpr + 'px'
-    figure.style.setProperty('--illustration-width', canvas.style.width)
-    screen.imageSmoothingEnabled = false
-    blit()
-  }
-  const draw = (result: 'idle' | 'success' | 'retry', elapsed = 0) => {
-    drawScene(world, page, spriteFor(page), result, elapsed)
-    blit()
-  }
-  draw('idle')
-  resize()
-  sceneObserver = new ResizeObserver(resize)
-  sceneObserver.observe(viewport)
-
-  return () => {
-    cancelAnimationFrame(frameRequest)
-    if (motion.matches) {
-      draw('success')
-      return
-    }
-    const start = performance.now()
-    const animate = (time: number) => {
-      if (!canvas.isConnected) return
-      if (motion.matches) {
-        draw('success')
-        return
-      }
-      const elapsed = time - start
-      draw('success', elapsed)
-      if (elapsed < 560) frameRequest = requestAnimationFrame(animate)
-    }
-    frameRequest = requestAnimationFrame(animate)
-  }
-}
-
 function render(index: number, setFocus: boolean) {
-  cancelAnimationFrame(frameRequest)
-  sceneObserver?.disconnect()
   const { chapter, page } = entries[index]
   const { lab } = page
   const camp = lab === 'camp' || lab === 'night' ? (lab === 'camp' ? 'practice' : 'transfer') : undefined
   const inChapter = chapter.pages.indexOf(page) + 1
-  const chapterIndex = chapters.indexOf(chapter)
   const prior = index > 0 ? '<a class="pager-link drag-handle" draggable="false" rel="prev" href="' + href(index - 1) + '"><span aria-hidden="true">' + arrow(true) + '</span> Önceki sayfa</a>' : ''
   const next = index + 1 < entries.length ? '<a class="pager-link next drag-handle" draggable="false" rel="next" href="' + href(index + 1) + '">' +
     (entries[index + 1].chapter === chapter ? 'Sonraki sayfa' : 'Sonraki bölüm') + ' <span aria-hidden="true">' + arrow() + '</span></a>' : ''
-  const scene = inChapter === 1 ?
-    '<figure class="scene"><div class="scene-viewport"><canvas id="scene" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas></div><figcaption><span class="location">' + escape(sceneNames[page.theme]) + '</span><span class="voice">' + escape(page.story) + '</span></figcaption></figure>'
-    : ''
-  const labContent = lab === 'camp' || lab === 'night' ? campMarkup(lab === 'camp' ? 'practice' : 'transfer') : labMarkup(lab)
+  const guideControls = '<div class="guide-demo"><button class="secondary guide-show" type="button" aria-expanded="false" aria-controls="guide-steps">Adımları göster</button>' +
+    '<div class="guide-steps" id="guide-steps" hidden>' + portrait(page) + '<div>' +
+    '<p class="guide-speaker">' + guideName(page) + '</p><p class="guide-line" role="status"></p>' +
+    '<div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button><button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></div>'
+  const labContent = lab === 'camp' || lab === 'night' ? campMarkup(lab === 'camp' ? 'practice' : 'transfer', guideControls) : labMarkup(lab, page, guideControls)
   app.innerHTML =
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
     '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + import.meta.env.BASE_URL + 'art/fragaria-128.png" width="26" height="26" alt=""><span>Fragaria Interactive</span></a><nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + import.meta.env.BASE_URL + 'el-kitabi.pdf" target="_blank" rel="noopener">Teknik PDF</a><a href="' + releases + '" target="_blank" rel="noopener">İndir</a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<div class="shell"><div class="book-tools"><p class="book-brand">Medeniyeti Yeniden İnşa Etme El Kitabı</p><details id="toc" class="toc"><summary>İçindekiler</summary><ol class="chapters">' + navigation(chapter, page) + '</ol></details></div>' +
-    '<main id="main-content" tabindex="-1"><div class="spread"><section class="leaf leaf-notes"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + String(chapterIndex + 1).padStart(2, '0') + ' · ' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
+    '<main id="main-content" tabindex="-1"><div class="spread"><header class="leaf leaf-intro"><div class="context"><a href="' + href(entries.findIndex(entry => entry.chapter === chapter)) + '">' + escape(chapter.title) + '</a><span>' + inChapter + ' / ' + chapter.pages.length + '</span></div>' +
     '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' +
-    '<a class="secondary camp-jump" href="#duzenek">Düzeneğe geç</a>' +
+    '<a class="secondary camp-jump" href="#duzenek">Düzeneğe geç</a></header>' +
+    '<section class="leaf leaf-play" id="duzenek" tabindex="-1" aria-label="Gösterim ve serbest deneme"><div class="activity">' + labContent + '</div></section>' +
+    '<section class="leaf leaf-notes" aria-label="Uygulama adımları ve teknik ayrıntılar">' +
+    '<section class="example"><h2>Kurulmuş örnek</h2><p>' + escape(page.example) + '</p></section>' +
     '<section class="manual-steps" aria-labelledby="steps-title"><h2 id="steps-title">Uygulama adımları</h2><p class="materials"><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol>' +
     page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol></section>' +
     '<section class="reading" aria-label="Teknik ayrıntılar ve tarih"><details><summary>Kontroller ve durma koşulu</summary><div class="card-body"><dl><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' + escape(page.card.measure) +
     '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) + '</dd></dl>' + diagramsMarkup(page) + '</div></details>' +
     (inChapter === 1 ? chapterRouteMarkup(chapter) : '') + sourceMarkup(page) + '</section></section>' +
-    '<section class="leaf leaf-play" id="duzenek" tabindex="-1" aria-label="Kurulmuş örnek ve düzenek">' +
-    '<section class="example"><h2>Kurulmuş örnek</h2><p>' + escape(page.example) + '</p></section>' +
-    '<section class="activity" aria-label="Gösterim ve serbest deneme">' +
-    '<div class="guide-demo"><button class="secondary guide-show" type="button" aria-expanded="false" aria-controls="guide-steps">Adımları göster</button>' +
-    '<div class="guide-steps" id="guide-steps" hidden><canvas class="guide-face" width="128" height="128" aria-hidden="true"></canvas><div><p class="guide-line" role="status"></p>' +
-    '<div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button><button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></div>' +
-    labContent + '</section>' + scene +
-    '</section></div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
+    '</div><nav class="pager" aria-label="Sayfa çevir"><div>' + prior + '</div><div>' + next + '</div></nav></main></div>'
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
-  const sceneCanvas = app.querySelector<HTMLCanvasElement>('#scene')
-  const react = sceneCanvas ? connectScene(page, sceneCanvas) : undefined
   const show = app.querySelector<HTMLButtonElement>('.guide-show')!
   const guidePanel = app.querySelector<HTMLElement>('.guide-steps')!
   const line = guidePanel.querySelector<HTMLElement>('.guide-line')!
   const previousStep = guidePanel.querySelector<HTMLButtonElement>('.guide-back')!
   const playSteps = guidePanel.querySelector<HTMLButtonElement>('.guide-play')!
   const nextStep = guidePanel.querySelector<HTMLButtonElement>('.guide-next')!
-  const face = guidePanel.querySelector('canvas')!.getContext('2d')!
   const steps = [...app.querySelectorAll<HTMLLIElement>('.manual-steps li')]
   let currentStep = 0
   let timer = 0
+  let demonstrate: ((step: number) => void) | undefined
   function pauseSteps() {
     window.clearInterval(timer)
     timer = 0
     playSteps.textContent = 'Oynat'
   }
   function showStep() {
-    const guide = spriteFor(page)
-    face.clearRect(0, 0, 128, 128)
-    face.imageSmoothingEnabled = false
-    face.drawImage(guide, (currentStep === steps.length - 1 ? 2 : currentStep % 2) * 128, 0, 128, 128, 0, 0, 128, 128)
     line.textContent = (currentStep + 1) + ' / ' + steps.length + ' · ' + page.card.steps[currentStep]
     previousStep.disabled = currentStep === 0
     nextStep.disabled = currentStep === steps.length - 1
     if (nextStep.disabled) pauseSteps()
     steps.forEach((item, index) => item.toggleAttribute('data-guide-current', !guidePanel.hidden && index === currentStep))
-    if (!guidePanel.hidden) react?.()
+    if (!guidePanel.hidden) demonstrate?.(currentStep)
   }
   show.addEventListener('click', () => {
     guidePanel.hidden = !guidePanel.hidden
@@ -237,13 +157,13 @@ function render(index: number, setFocus: boolean) {
     }, 4600)
   })
   if (camp) {
-    connectCamp(app.querySelector<HTMLElement>('.camp-board')!, camp, spriteFor(page), progress.camp?.[camp], progress.camp?.stock, draft => {
+    demonstrate = connectCamp(app.querySelector<HTMLElement>('.camp-board')!, camp, spriteFor(page), progress.camp?.[camp], progress.camp?.stock, draft => {
       progress.camp = progress.camp ?? {}
       progress.camp[camp] = draft
       save()
     })
   } else if (lab !== 'camp' && lab !== 'night') {
-    connectLab(app.querySelector<HTMLElement>('.bench')!, lab, stock => {
+    demonstrate = connectLab(app.querySelector<HTMLElement>('.bench')!, lab, spriteFor(page), stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
@@ -269,11 +189,19 @@ function copyFace(source: HTMLElement) {
   return copy
 }
 
+function paperFace(spread: HTMLElement, double: boolean, right: boolean) {
+  if (!double) return copyFace(spread)
+  if (right) return copyFace(spread.querySelector<HTMLElement>('.leaf-play')!)
+  const left = document.createElement('div')
+  left.className = 'turn-left'
+  left.append(copyFace(spread.querySelector<HTMLElement>('.leaf-intro')!), copyFace(spread.querySelector<HTMLElement>('.leaf-notes')!))
+  return left
+}
+
 function turnPaper(oldFace: HTMLElement, direction: number) {
   const spread = app.querySelector<HTMLElement>('.spread')!
   const double = spreadLayout.matches
-  const backSource = double ? spread.querySelector<HTMLElement>(direction > 0 ? '.leaf-notes' : '.leaf-play')! : spread
-  const reverse = copyFace(backSource)
+  const reverse = paperFace(spread, double, direction < 0)
   const overlay = document.createElement('div')
   overlay.className = 'page-turn' + (double ? ' spread-turn' : '') + (direction < 0 ? ' backward' : '')
   overlay.inert = true
@@ -312,7 +240,7 @@ function connectPageGrip(handle: HTMLAnchorElement | null, target: number, direc
     overlay.setAttribute('aria-hidden', 'true')
     overlay.innerHTML = '<div class="turn-under">' + preview + '</div><div class="turn-sheet"><div class="turn-face front"></div>' +
       '<div class="turn-face back">' + preview + '</div></div>'
-    overlay.querySelector('.front')!.append(copyFace(source))
+    overlay.querySelector('.front')!.append(paperFace(spread, double, direction > 0))
     spread.append(overlay)
     const sheet = overlay.querySelector<HTMLElement>('.turn-sheet')!
     const transform = (amount: number) => 'rotateY(' + (-direction * 179 * amount) + 'deg)'
@@ -341,10 +269,8 @@ function route(focus = false, animatePage = true) {
   const next = index < 0 ? 0 : index
   const direction = next - activeIndex
   app.querySelector('.page-turn')?.remove()
-  const source = app.querySelector<HTMLElement>(spreadLayout.matches
-    ? (direction > 0 ? '.leaf-play' : '.leaf-notes')
-    : '.spread')
-  const outgoing = animatePage && direction && source && !motion.matches ? copyFace(source) : null
+  const spread = app.querySelector<HTMLElement>('.spread')
+  const outgoing = animatePage && direction && spread && !motion.matches ? paperFace(spread, spreadLayout.matches, direction > 0) : null
   activeIndex = next
   if (location.hash !== href(next)) history.replaceState(null, '', href(next))
   progress.lastPage = entries[next].key
@@ -372,8 +298,11 @@ async function start() {
     const names = new Set(entries.map(({ page }) => page.guide ?? 'aion'))
     await Promise.all([...names].map(name => {
       const sprite = guides[name]
-      sprite.src = import.meta.env.BASE_URL + 'art/' + name + '.png?v=' + __BOOK_VERSION__
-      return sprite.decode()
+      sprite.src = artBase + 'atlas/' + name + '.png?v=' + __BOOK_VERSION__
+      return sprite.decode().catch(() => {
+        sprite.src = artBase + name + '.png'
+        return sprite.decode().catch(() => undefined)
+      })
     }))
     if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
     route(false)

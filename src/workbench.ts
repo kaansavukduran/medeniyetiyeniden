@@ -1,13 +1,27 @@
 import { benches, format, type Bench, type LabName } from './labs'
-import { drawModel, modelHeight, modelWidth, polygon, rectangle } from './scene'
+import { drawAlignment, modelHeight, modelWidth, polygon, rectangle } from './scene'
 import { trackDrag } from './drag'
+import { landscape, pixelGrid, plateLocation, stampGuide } from './atlas'
+import type { Page } from './content'
+import { paintPlate, plateWidth, plateHeight, widePlate } from './plate'
 
-export function labMarkup(name: LabName) {
+export function labMarkup(name: LabName, page: Page, guideControls: string) {
   const bench: Bench = benches[name]
+  const full = widePlate(name)
+  const target = draggable[name]
+  const hint = name === 'observation' ? 'Dallara dokun ve iki izi yakından karşılaştır.' :
+    name === 'focus' ? 'Ekranı tutup ışınların kesiştiği yere taşı.' : ''
   return '<fieldset class="bench"><legend>' + bench.title + '</legend>' +
-    '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
-    (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
-    '</div><p class="bench-reading" role="status">' + bench.reading(bench.controls.map(control => control.value)) + '</p>' +
+    '<div class="bench-figure plate ' + (full ? 'plate-full' : 'plate-inset') + '">' + landscape(page) +
+    (!full ? '<canvas class="plate-guide" width="192" height="192" aria-hidden="true"></canvas>' : '') +
+    '<div class="plate-model"><canvas class="model" width="' + (full ? plateWidth : modelWidth) + '" height="' + (full ? plateHeight : modelHeight) + '" aria-hidden="true"></canvas>' +
+    (target ? '<button class="bench-part drag-handle" type="button" aria-label="' + target.label + '"></button>' : '') + '</div>' +
+    (name === 'observation' ? '<button class="branch-target branch-one" type="button" aria-label="Birinci dalı incele" aria-pressed="false">1</button>' +
+      '<button class="branch-target branch-two" type="button" aria-label="İkinci dalı incele" aria-pressed="false">2</button>' : '') +
+    '<span class="plate-place">' + plateLocation(page) + '</span>' + pixelGrid + '</div>' +
+    (hint ? '<p class="plate-hint">' + hint + '</p>' : '') + guideControls +
+    (name === 'observation' ? '<dl class="field-record" hidden><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '<p class="bench-reading" role="status">' + bench.reading(bench.controls.map(control => control.value)) + '</p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
       if (control.options) {
@@ -35,15 +49,16 @@ const draggable: Partial<Record<LabName, {
   scale: number
   detents: number[]
 }>> = {
-  focus: { label: 'Ekranı taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [156 + x * 3.1, 54], axis: 'x', scale: 3.1, detents: [30] },
+  focus: { label: 'Ekranı taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [156 + x * 3.1, 118], axis: 'x', scale: 3.1, detents: [30] },
   alignment: { label: 'Yatağı yükselt veya alçalt. Ok tuşlarıyla da hareket eder.', position: ([y]) => [269, 83 - (y - 6) * 3], axis: 'y', scale: -3, detents: [18] },
   layers: { label: 'Üst deseni kaydır. Ok tuşlarıyla da hareket eder.', position: ([x,y]) => [180 + x * 4, 55 + y * 4], axis: 'both', scale: 4, detents: [0, 0] },
   ruler: { label: 'Kopya cetveli taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [168 + x * 2, 68], axis: 'x', scale: 2, detents: [0] },
 }
 
-export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: number) => void) {
+export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageElement, saveStock: (stock: number) => void) {
   const bench: Bench = benches[name]
-  const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
+  const canvas = root.querySelector<HTMLCanvasElement>('.model')!
+  const plateGuide = root.querySelector<HTMLCanvasElement>('.plate-guide')?.getContext('2d')
   const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
   const result = root.querySelector<HTMLElement>('.bench-reading')!
   const part = root.querySelector<HTMLButtonElement>('.bench-part')
@@ -54,6 +69,44 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
   const values = () => inputs.map(input => isCheckbox(input) ? Number(input.checked) : Number(input.value))
   let memory = 0
   let angle = 0
+  let branch = -1
+  let gesture = 0
+  let gestureRequest = 0
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const branches = [...root.querySelectorAll<HTMLButtonElement>('.branch-target')]
+  const record = root.querySelector<HTMLElement>('.field-record')
+  const recordValues = record?.querySelectorAll('dd')
+
+  function paint(v: number[]) {
+    if (widePlate(name)) paintPlate(canvas, name, v, guide, gesture, angle, branch)
+    else {
+      paintBench(canvas, name, v, memory)
+      if (plateGuide) {
+        plateGuide.clearRect(0, 0, 192, 192)
+        stampGuide(plateGuide, guide, gesture, 0, 0, 192)
+      }
+    }
+  }
+
+  function demonstrate(step: number) {
+    cancelAnimationFrame(gestureRequest)
+    const handling = name === 'wheel' || name === 'focus'
+    const sequence = handling ? [7, 8, 9, 8] : step % 2 === 0 ? [1, 2, 3, 3] : [4, 5, 6, 6]
+    if (reduced.matches) {
+      gesture = sequence[sequence.length - 1]
+      paint(values())
+      return
+    }
+    const start = performance.now()
+    function animate(now: number) {
+      if (!root.isConnected) return
+      const index = Math.min(sequence.length - 1, Math.floor(Math.max(0, now - start) / 110))
+      gesture = sequence[index]
+      paint(values())
+      if (!reduced.matches && index < sequence.length - 1) gestureRequest = requestAnimationFrame(animate)
+    }
+    gestureRequest = requestAnimationFrame(animate)
+  }
 
   function update() {
     const v = values()
@@ -72,9 +125,17 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
     if (part && handle) {
       const [x, y] = handle.position(v)
       part.style.left = x / 3.6 + '%'
-      part.style.top = y / 1.1 + '%'
+      part.style.top = y / (widePlate(name) ? 2.2 : 1.1) + '%'
     }
-    paintBench(canvas, name, v, memory, angle)
+    if (record && recordValues) {
+      record.hidden = branch < 0
+      branches.forEach((button, index) => button.setAttribute('aria-pressed', String(index === branch)))
+      recordValues[0].textContent = branch === 1 && !v[0] ? 'İkinci dalda bu hizada birikinti görünmüyor.' :
+        (branch === 1 ? 'İkinci' : 'Birinci') + ' dalda çamur çizgisi ve kuru ot var.'
+      recordValues[1].textContent = v[0] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.' :
+        'Tek bir iz suyun seviyesini kesinleştirmez. Yakındaki dallarla karşılaştır.'
+    }
+    paint(v)
   }
 
   inputs.forEach(input => input.addEventListener('input', update))
@@ -86,8 +147,17 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
     }
     memory = 0
     angle = 0
+    branch = -1
+    gesture = 0
+    cancelAnimationFrame(gestureRequest)
     update()
   })
+  branches.forEach((button, index) => button.addEventListener('click', () => {
+    branch = index
+    if (index === 1 && isCheckbox(inputs[0])) inputs[0].checked = true
+    update()
+    demonstrate(index)
+  }))
   save?.addEventListener('click', () => {
     const stock = bench.saveStock?.(values())
     if (stock === undefined || stock < 0) return
@@ -96,7 +166,6 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
   })
   const motion = root.querySelector<HTMLButtonElement>('.bench-motion')
   if (motion) {
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let tickAt = 0
     const stop = () => {
@@ -110,7 +179,7 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
       const v = values()
       if (v[0] && now - tickAt >= 45) {
         angle += v[0] * .024
-        paintBench(canvas, name, v, memory, angle)
+        paint(v)
         tickAt = now
       }
       frame = requestAnimationFrame(spin)
@@ -165,11 +234,12 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
     })
   }
   update()
+  return demonstrate
 }
 
-function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memory: number, angle: number) {
-  if (name === 'alignment' || name === 'focus') {
-    drawModel(canvas, name, v)
+function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memory: number) {
+  if (name === 'alignment') {
+    drawAlignment(canvas, v[0])
     return
   }
   const ctx = canvas.getContext('2d')!
@@ -405,19 +475,6 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
       rect(teal, x2 - 9, 46 - Math.min(36, a * b / c * 1.5), 18, Math.min(36,a * b / c * 1.5))
       break
     }
-    case 'wheel': {
-      if (a) for (let i = 0; i <= a; i++) rect(teal, 82, 24 + i * 7, 72 + i * 4, 2)
-      disc(ink, 171, 54, 37, angle, 10)
-      disc(amber, 171, 54, 28)
-      for (let i = 0; i < 6; i++) {
-        const r = i * Math.PI / 3 + angle
-        rect(ink, 168 + Math.cos(r) * 21, 51 + Math.sin(r) * 21, 6, 6)
-      }
-      rect(b ? ink : '#b2a28b', 168, 51, b ? 119 : 14, 7)
-      if (!b) rect(ink, 224, 51, 63, 7)
-      rect('#efd18c', 238, 52 + Math.round(b * Math.sin(angle) * 2), 40, 2)
-      break
-    }
     case 'layers':
       rect(ink, 95, 19, 170, 72)
       rect('#657365', 99, 23, 162, 64)
@@ -445,16 +502,6 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
       }
       break
     }
-    case 'observation':
-      for (const [x, marked] of [[100, 1], [234, a]] as const) {
-        rect('#806246', x, 23, 10, 68)
-        shape('#806246', [[x + 5, 59], [x + 45, 41], [x + 43, 47], [x + 6, 64]])
-        if (marked) {
-          rect(amber, x + 18, 44, 21, 5)
-          rect(green, x + 22, 41, 15, 3)
-        }
-      }
-      break
     case 'fire':
     case 'ember': {
       rect('#807260', 77, 74, 206, 4)

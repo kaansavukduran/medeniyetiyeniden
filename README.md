@@ -12,8 +12,9 @@ Node 24 ile `npm ci`, `npm run dev`, `npm run check` ve `npm run build`.
 Teknik kitap için Python 3, ReportLab ve DejaVu yazı tipleri kurulu olduğunda `node scripts/book.mjs`.
 Bölümler numara sırasıyla `src/chapters` altında yer alır. Bölüm ve sayfa kimlikleri kalıcıdır.
 Bölüm önkoşulları, beklenen sonuç ve bakım bilgisi `src/curriculum.ts` dosyasındadır. Kaynak eşlemesi ve sonraki Forge işi için [FORGE.md](FORGE.md).
-Sahneler 720×440, etkileşimli modeller 720×220 pikselde çizilir. Sahne nesnelerinin katmanları ve sprite kareleri en az 128×128 pikseldir. Piksel hizasını kontrol etmek için geliştirme sunucusunu `?izgara=1` ile açın.
-Aion’un dokuz karesi ve Baykuş Ömer’in üç karesi Aion Endless Run’ın [kayıtlı piksel atlaslarından](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) alınır. Her hücre 128×128 pikseldir. Ayak hizası Aion için 112, Ömer için 124. satırdadır.
+Dere gözlemi, su çarkı ve mercek sahneleri 720×440 pikselde çizilir. Diğer 720×220 modeller resimli levhanın içine yerleşir. Kamp krokisi ayrı bir 720×440 tuval kullanır. Piksel hizasını kontrol etmek için geliştirme sunucusunu `?izgara=1` ile açın.
+
+`public/art/atlas` 8 mekân görselini, Aion ve Baykuş Ömer’in 192×192 hücreli onar karelik paftalarını ve 256×256 rehber portrelerini içerir. Sahne paftalarında ayak tabanı 179. piksel sınırına hizalanır. Konuşma, not tutma ve alet tutuşu aynı gövde ve ayak referansını kullanır. Karakterler kitaba özel çizildi. Özgün kimlik için [Aion Endless Run atlas kaydı](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) kullanıldı.
 
 ## Yayın
 
