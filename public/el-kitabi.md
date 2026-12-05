@@ -1,8 +1,8 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 1.7.0
+Sürüm 1.7.1
 
-Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
+İnteraktif kitaba eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
 ## İlk 72 Saat
 
@@ -97,7 +97,7 @@ Isı önce kuru katman ve rüzgâr korumasıyla tutulabilir. Ateş uygun açık 
 3. Küçük alevi gözetim altında tut. İnce yakacak tutuşunca daha kalın parçaya geç. Kapalı alanda kömür veya açık ateş kullanma.
 4. Bitirirken suyla söndür, külleri karıştır ve yeniden ıslat. Alan tamamen soğumadan ayrılma.
 
-**Kurulmuş örnek** Aion önce izin, yer ve rüzgârı gözden geçiriyor. Hazırlık uygunsa kontrollü küçük alevi gözetiyor. Kullanım, alan tamamen soğuyunca bitiyor.
+**Kurulmuş örnek** Önce izin, yer ve rüzgâr gözden geçirilir. Hazırlık uygunsa kontrollü küçük alev gözetilir. Kullanım, alan tamamen soğuyunca biter.
 
 **Çalışan düzende gözleyeceğin şey** Ateş bütün kullanım boyunca gözetimli kalıyor ve yer terk edilmeden önce köz ile kül tamamen soğuyor.
 

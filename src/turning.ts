@@ -1,13 +1,14 @@
 /*
  * Page-curl wiring between the book and src/flip.ts. Builds static copies of the leaves the
- * engine shows while a sheet turns: the live leaf as it looks now (scroll position and canvases
- * included) and real renders of the neighbouring entry, with a still scene and a first bench frame.
+ * engine shows while a sheet turns: the live leaf as it looks now (scroll position, selected tab
+ * and canvases included) and real renders of the neighbouring entry, with a still scene, a first
+ * bench frame and the manual on its default "Adımlar" tab.
  */
 import { connectFlip, type Flip, type FlipDirection } from './flip'
 import { campOf, entries, leafMarkup } from './book'
 import { connectCamp } from './camp-board'
 import { connectLab } from './workbench'
-import { drawPlate, sheetOf, type Sprites } from './plate'
+import { drawPlate, type Sprites } from './plate'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
 
 export interface TurnerHost {
@@ -45,15 +46,12 @@ function copyLive(source: HTMLElement) {
     if (!from.width || !from.height) return
     canvas.getContext('2d')?.drawImage(from, 0, 0)
   })
-  copy.querySelectorAll('details').forEach((details, index) => {
-    details.open = source.querySelectorAll('details')[index]?.open ?? false
-  })
-  // Keep the reader's place inside a scrolling leaf once the copy is in the overlay.
-  const body = source.querySelector<HTMLElement>('.leaf-body')
-  const top = body && body.scrollHeight > body.clientHeight ? body.scrollTop : 0
-  if (top) {
-    const inner = copy.querySelector<HTMLElement>('.leaf-body')
-    if (inner) queueMicrotask(() => { inner.scrollTop = top })
+  // Keep the reader's place inside a scrolling leaf (and its tab panel) once the copy is in the overlay.
+  for (const selector of ['.leaf-body', '.tab-stage']) {
+    const box = source.querySelector<HTMLElement>(selector)
+    const top = box && box.scrollHeight > box.clientHeight ? box.scrollTop : 0
+    const inner = copy.querySelector<HTMLElement>(selector)
+    if (top && inner) queueMicrotask(() => { inner.scrollTop = top })
   }
   return asFace(copy)
 }
@@ -88,7 +86,7 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   const solved = host.solved(index)
   try {
     if (bench) connectLab(bench, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved: noop, saveStock: noop })
-    else if (board && camp) connectCamp(board, camp, { image: host.sprites[page.guide ?? 'aion'], sheet: sheetOf(page) }, { saved: undefined, stock: undefined, persist: noop, solved, onSolved: noop })
+    else if (board && camp) connectCamp(board, camp, { saved: undefined, stock: undefined, persist: noop, solved, onSolved: noop })
   } catch {
     // A face is decoration; a failed preview must never block the turn.
   }

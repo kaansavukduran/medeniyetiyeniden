@@ -7,7 +7,7 @@ export default {
   pages: [
     {
       id: 'malzeme', title: 'İşe göre malzeme seç', theme: 'workshop',
-      story: 'Aion aynı uzunlukta iki dal buldu. Birinde çatlak, ötekinde belirgin bir kıvrım vardı.',
+      story: 'Aynı uzunlukta iki dal buldun. Birinde çatlak, ötekinde belirgin bir kıvrım var.',
       lesson: 'Bir araç için önce işi tarif et. İşaretleme çubuğunda düz kenar, bir bağda esneklik, bir kapta ise kullanım amacına uygun malzeme gerekir.',
       card: card('Düz kâğıt şeritler veya incelenebilir kuru dallar, bir düz kenar ve kalem.', [
         'Bağlama, işaretleme veya taşıma işinden birini seç ve parçaya uygulanacak kuvveti düşün.',
@@ -21,7 +21,7 @@ export default {
     },
     {
       id: 'cetvel', title: 'Herkesin kullanabileceği bir cetvel yap', theme: 'workshop',
-      story: 'Aion ve ekip arkadaşı aynı ipi kendi karışlarıyla ölçünce iki farklı sonuç çıktı.',
+      story: 'Sen ve ekip arkadaşın aynı ipi kendi karışınızla ölçünce iki farklı sonuç çıktı.',
       lesson: 'Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel bir referans eşit parçalara bölünebilir. Santimetre diye etiketlemek için güvenilir bir santimetre referansı gerekir.',
       card: card('Düz şerit, kalem, kâğıt ve varsa güvenilir bir cetvel.', [
         'Şeride bir sıfır çizgisi koy ve ölçümün hangi kenardan başlayacağını belirt.',
@@ -49,7 +49,7 @@ export default {
     },
     {
       id: 'mastarla-kopyala', title: 'Aynı bağlantıya iki parça yap', theme: 'workshop',
-      story: 'Aion bir karton yuvaya giren ilk parçayı gösterdi. Şimdi ikinci bir okur, yeni parçayı yalnız çizimle yapacak.',
+      story: 'İlk parça karton yuvaya oturdu. Şimdi ikinci bir okur, yeni parçayı yalnız çizimle yapacak.',
       lesson: 'Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerekir. Mastar, parçanın uygunluğunu aynı sınırlarla kontrol etmeye yarar.',
       card: card('Karton, cetvel, kalem, kullanıcıya uygun kesme aracı, bir örnek yuva.', [
         'Yuvanın iç genişliğini aynı cetvelle iki noktadan ölç.',

@@ -13,10 +13,9 @@ self.addEventListener('install', event => {
     if (!shell.ok) return
     const html = await shell.clone().text()
     await cache.put(scope, shell)
-    // The page's own scripts, styles and icons, the versioned guide sheets, the portraits,
-    // the eight scene plates and the display font, so every page opens offline.
-    const urls = new Set(['art/atlas/aion.png?v=' + version, 'art/atlas/omer.png?v=' + version,
-      'art/atlas/aion-portrait.png', 'art/atlas/omer-portrait.png', 'fonts/source-serif.woff',
+    // The page's own scripts, styles and icons, Baykuş Ömer's versioned sheet, the eight
+    // scene plates and the display font, so every page opens offline.
+    const urls = new Set(['art/atlas/omer.png?v=' + version, 'fonts/source-serif.woff',
       ...['river', 'field', 'workshop', 'mill', 'power', 'optics', 'digital', 'chip'].map(name => 'art/atlas/' + name + '.webp')])
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) urls.add(match[1])
     await Promise.all([...urls].map(async url => {

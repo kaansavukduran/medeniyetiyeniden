@@ -1,7 +1,7 @@
 import './atlas-preview.css'
 import { atlas, type GuideName, type SpriteAnimation } from './atlas'
 
-const guideLabels: Record<GuideName, string> = { aion: 'Aion', omer: 'Baykuş Ömer' }
+const guideLabels: Record<GuideName, string> = { omer: 'Baykuş Ömer' }
 const animationLabels: Record<string, string> = {
   idle: 'Bekleme', point: 'Gösterme', tool: 'Alet tutma', note: 'Not alma', celebrate: 'Kutlama',
 }
@@ -51,7 +51,7 @@ export function mountAtlasPreview(root: HTMLElement, sprites: Record<GuideName, 
     portrait.src = import.meta.env.BASE_URL + 'art/' + sheet.portrait
     portrait.width = 128
     portrait.height = 128
-    portrait.alt = guideLabels[name] + ' portresi, adım panelinde'
+    portrait.alt = guideLabels[name] + ' portresi'
     section.append(portrait)
 
     const scroller = document.createElement('div')

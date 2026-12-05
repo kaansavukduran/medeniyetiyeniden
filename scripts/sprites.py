@@ -10,7 +10,7 @@ Usage:
   python3 scripts/sprites.py --preview DIR    also write before/after contact sheets at 3x
                                               (the cleaned candidate is always built for them)
 
-Every sheet in SHEETS is one row of square cells. The cell size is per sheet, so the
+Every sheet in SHEETS is one row of square cells (v1.7.1 ships one: Baykuş Ömer). The cell size is per sheet, so the
 pipeline handles any cell size (the v1.6.0 sheets used 128 px cells, the v1.7.0 sheets
 192 px cells).
 
@@ -27,10 +27,9 @@ The clean-up candidate, in order:
  5. Foot line lock: each frame is moved by whole pixels so its lowest opaque row ends
     on the sheet's foot line.
 
-`clean` in SHEETS decides what ships. It is False for the 192 px guide sheets: at
-display size the 64 colour candidate lost the dark iris rim in Aion's eyes and Omer's
-red tongue, so the drawn originals ship untouched (they already have hard alpha and a
-common foot line). The candidate stays reproducible with --preview.
+`clean` in SHEETS decides what ships. It is False for the 192 px guide sheet: at
+display size the 64 colour candidate lost Omer's red tongue, so the drawn original
+ships untouched (it already has hard alpha and a common foot line). The candidate stays reproducible with --preview.
 """
 from __future__ import annotations
 
@@ -52,19 +51,6 @@ TRANSPARENT = -1
 
 # Frame meanings come from the drawn sheets (see FORGE.md, v1.6.0 and v1.6.1).
 SHEETS = {
-    'aion': {
-        'cell': 192, 'frames': 14, 'colors': 64, 'clean': False,
-        'frameNames': ['idle', 'point-1', 'point-2', 'point-3', 'note-1', 'note-2', 'note-3',
-                       'tool-1', 'tool-2', 'tool-3', 'front', 'profile', 'lean-point', 'write'],
-        'animations': {
-            'idle': {'frames': [0], 'fps': 1},
-            'point': {'frames': [1, 2, 3, 3, 3, 2], 'fps': 6},
-            'tool': {'frames': [7, 8, 9, 9, 8], 'fps': 6},
-            'note': {'frames': [4, 5, 6, 13, 13, 13], 'fps': 5, 'loop': False},
-            'celebrate': {'frames': [2, 3, 3, 3, 12, 12, 12, 0], 'fps': 8, 'loop': False,
-                          'offsets': [[0, 0], [0, -6], [0, -10], [0, -6], [0, 0], [0, -6], [0, 0], [0, 0]]},
-        },
-    },
     'omer': {
         'cell': 192, 'frames': 10, 'colors': 64, 'clean': False,
         'frameNames': ['idle', 'show-1', 'show-2', 'show-3', 'note-1', 'note-2', 'note-3',
@@ -249,7 +235,7 @@ def write_atlas(sheets: dict) -> None:
         'export interface SpriteSheet {\n'
         '  /** Path below public/art/. */\n'
         '  file: string\n'
-        '  /** 256 x 256 portrait for the walkthrough panel, below public/art/. */\n'
+        '  /** 256 x 256 portrait shown on the ?atlas=1 preview, below public/art/. */\n'
         '  portrait: string\n'
         '  /** Square cell size in sheet pixels; sheet width = frames x cell. */\n'
         '  cell: number\n'
@@ -274,7 +260,7 @@ def write_atlas(sheets: dict) -> None:
         '    celebrate: SpriteAnimation\n'
         '  }\n'
         '}\n\n'
-        'export type GuideName = \'aion\' | \'omer\'\n'
+        'export type GuideName = \'omer\'\n'
         'export type GuideAction = keyof SpriteSheet[\'animations\']\n\n'
         f'export const atlas: Record<GuideName, SpriteSheet> = {body}\n',
         encoding='utf-8')

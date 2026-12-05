@@ -1,11 +1,11 @@
 /*
  * Markup of the book's leaves. Every function builds the leaf of ANY entry, so the page curl can
- * show real copies of the neighbouring pages. Live behaviour (quests, scene loop, walkthrough) is
- * attached in main.ts; static copies are prepared in turning.ts.
+ * show real copies of the neighbouring pages. Live behaviour (quests, scene loop, manual tabs) is
+ * attached in main.ts; static copies are prepared in turning.ts and show the default tab.
  */
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
 import { sceneNames } from './scene'
-import { artBase, plateHeight, plateWidth, sheetOf } from './plate'
+import { plateHeight, plateWidth } from './plate'
 import { campMarkup } from './camp-board'
 import { labMarkup } from './workbench'
 import { curriculum, nextRoutes } from './curriculum'
@@ -38,7 +38,8 @@ export function navigation(current: Entry, progress: Progress) {
       : '<span class="chapter-progress"><span class="sr-only">Tamamlanan </span>' + done + ' / ' + chapter.pages.length + '</span>'
     // quest progress: end
     const isCurrent = chapter === current.chapter
-    const pages = !isCurrent ? '' : '<ol class="page-list">' + chapter.pages.map(candidate => {
+    // Every chapter lists its pages; nothing in the contents opens or folds.
+    const pages = '<ol class="page-list">' + chapter.pages.map(candidate => {
       const entry = entries.findIndex(value => value.page === candidate)
       const solved = progress.solved.includes(chapter.id + '/' + candidate.id) // quest progress
       return '<li><a href="' + href(entry) + '"' + (candidate === current.page ? ' aria-current="page"' : '') + '><span class="page-dot' + (solved ? ' is-solved' : '') +
@@ -58,18 +59,13 @@ function chapterRouteMarkup(chapter: Chapter) {
   }).filter(Boolean).join(', ')
   const prerequisites = links(route.prerequisites)
   const next = links(nextRoutes(chapter.id))
-  return '<details class="chapter-route"><summary>Bölüm yol haritası</summary><dl>' +
+  return '<dl class="chapter-route">' +
     (prerequisites ? '<dt>Önce öğren</dt><dd>' + prerequisites + '</dd>' : '') +
     '<dt>Kuracağın düzen</dt><dd>' + escape(route.result) + '</dd><dt>Bakım</dt><dd>' + escape(route.upkeep) + '</dd>' +
-    (next ? '<dt>Sonraki uygulamalar</dt><dd>' + next + '</dd>' : '') + '</dl></details>'
+    (next ? '<dt>Sonraki uygulamalar</dt><dd>' + next + '</dd>' : '') + '</dl>'
 }
 
-function sourceMarkup(page: Page) {
-  const link = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
-  const links = page.sources?.length ? '<ul class="source-list">' + page.sources.map(source => '<li>' + link(source) + '</li>').join('') + '</ul>' : ''
-  const history = page.history ? '<details class="history"><summary>Tarihten bir not</summary><p>' + escape(page.history.text) + '</p><p class="source-list">' + link(page.history.source) + '</p></details>' : ''
-  return history + (links ? '<details><summary>Kaynaklar</summary>' + links + '</details>' : '')
-}
+const sourceLink = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
 
 function diagramsMarkup(page: Page) {
   return (page.diagrams ?? []).map(diagram => '<figure class="technical-diagram"><img src="' + import.meta.env.BASE_URL +
@@ -86,30 +82,55 @@ function headMarkup(index: number, withStop = true) {
 
 const stopMarkup = (page: Page) => '<p class="stop-line"><strong>Durma koşulu</strong> ' + escape(page.card.stop) + '</p>'
 
-/** Materials, steps, worked example and the collapsed reading. */
-function manualMarkup(index: number, withStop = false) {
+/** One tab of the manual: its label and panel content. Tabs without content are not built. */
+export interface ManualTab { id: string; label: string; body: string }
+
+export function manualTabs(index: number): ManualTab[] {
   const { chapter, page } = entries[index]
-  return (withStop ? stopMarkup(page) : '') + '<section class="manual-steps" aria-labelledby="steps-title"><h2 id="steps-title">Uygulama adımları</h2><p class="materials"><strong>Gerekenler</strong> ' +
-    escape(page.card.materials) + '</p><ol>' + page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol></section>' +
-    '<section class="example" aria-labelledby="example-title"><h2 id="example-title">Kurulmuş örnek</h2><p>' + escape(page.example) + '</p></section>' +
-    '<div class="reading"><details><summary>Kontroller ve sorun giderme</summary><div class="card-body"><dl><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' +
-    escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' + escape(page.card.troubleshoot) + '</dd><dt>Durma koşulu</dt><dd>' + escape(page.card.stop) +
-    '</dd></dl>' + diagramsMarkup(page) + '</div></details>' +
-    (chapter.pages.indexOf(page) === 0 ? chapterRouteMarkup(chapter) : '') + sourceMarkup(page) + '</div>'
+  const tabs: ManualTab[] = [{
+    id: 'adimlar', label: 'Adımlar',
+    body: '<p class="materials"><strong>Gerekenler</strong> ' + escape(page.card.materials) + '</p><ol class="steps">' +
+      page.card.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol>' +
+      '<section class="example"><h3>Kurulmuş örnek</h3><p>' + escape(page.example) + '</p></section>',
+  }, {
+    id: 'kontroller', label: 'Kontroller',
+    body: '<dl class="checks"><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' +
+      escape(page.card.troubleshoot) + '</dd></dl>' + diagramsMarkup(page),
+  }]
+  if (page.history) tabs.push({ id: 'tarih', label: 'Tarih', body: '<p>' + escape(page.history.text) + '</p><p class="source-list">' + sourceLink(page.history.source) + '</p>' })
+  if (page.sources?.length) tabs.push({ id: 'kaynaklar', label: 'Kaynaklar', body: '<ul class="source-list">' + page.sources.map(source => '<li>' + sourceLink(source) + '</li>').join('') + '</ul>' })
+  if (chapter.pages.indexOf(page) === 0) {
+    const route = chapterRouteMarkup(chapter)
+    if (route) tabs.push({ id: 'yol-haritasi', label: 'Yol haritası', body: route })
+  }
+  return tabs
 }
 
-/** Scene banner, quest and the optional walkthrough. */
+/**
+ * The manual below the stop condition: an in-place tab strip over a fixed panel area.
+ * The first tab ("Adımlar") is selected; main.ts wires the keys, turning.ts shows this default.
+ */
+function manualMarkup(index: number, withStop = false) {
+  const { page } = entries[index]
+  const tabs = manualTabs(index)
+  const id = (tab: ManualTab, part: 'tab' | 'panel') => 'manual-' + part + '-' + tab.id
+  return (withStop ? stopMarkup(page) : '') + '<section class="manual" aria-label="Uygulama kılavuzu bölümleri"><div class="manual-tabs" role="tablist" aria-label="Kılavuz">' +
+    tabs.map((tab, number) => '<button class="manual-tab" type="button" role="tab" id="' + id(tab, 'tab') + '" aria-controls="' + id(tab, 'panel') +
+      '" aria-selected="' + (number === 0) + '" tabindex="' + (number === 0 ? '0' : '-1') + '" data-tab="' + tab.id + '">' + tab.label + '</button>').join('') +
+    '</div><div class="tab-frame"><div class="tab-stage">' +
+    tabs.map((tab, number) => '<div class="tab-panel' + (number === 0 ? ' is-active' : '') + '" role="tabpanel" id="' + id(tab, 'panel') + '" aria-labelledby="' + id(tab, 'tab') +
+      '" tabindex="0" data-panel="' + tab.id + '">' + tab.body + '</div>').join('') +
+    '</div></div></section>'
+}
+
+/** Scene banner and quest. */
 function playMarkup(index: number) {
   const { page } = entries[index]
   const camp = campOf(page)
   return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
     '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
     '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>' +
-    '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>' +
-    '<details class="walkthrough"><summary>Adımları göster</summary><div class="guide-steps"><img class="guide-face" src="' + artBase + sheetOf(page).portrait +
-    '" width="256" height="256" alt="" loading="lazy" decoding="async"><div>' +
-    '<p class="guide-speaker">' + (page.guide === 'omer' ? 'Baykuş Ömer' : 'Aion') + '</p><p class="guide-line" role="status"></p><div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button>' +
-    '<button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></details>'
+    '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
 }
 
 const folio = (number: number, side: 'left' | 'right') => '<span class="folio folio-' + side + '" aria-hidden="true">' + number + '</span>'

@@ -4,10 +4,6 @@ import { trackDrag } from './drag'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 import { format } from './labs'
 import { celebrate } from './workbench'
-import { stampFrame } from './plate'
-import type { SpriteSheet } from './atlas'
-
-export interface CampGuide { image: HTMLImageElement; sheet: SpriteSheet }
 
 export interface CampOptions {
   saved: CampDraft | undefined
@@ -19,7 +15,7 @@ export interface CampOptions {
   onSolved: () => void
   /** Called when a plan is tested: true when the quest is met, false when the rain test finds a problem. */
   onChecked?: (ok: boolean) => void
-  /** Called when the reader moves a piece, so the guide in the scene banner can react. */
+  /** Called when the reader moves a piece, so the scene banner can react. */
   onWork?: () => void
 }
 
@@ -43,7 +39,7 @@ export function campMarkup(id: CampMapId) {
     (id === 'transfer' ? '<button class="primary camp-handoff-send" type="button" hidden>Nöbete devret</button>' : '') +
     '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
     '<button class="secondary camp-reset" type="button">Örneğe dön</button></div>' +
-    (id === 'transfer' ? '<details class="camp-handoff"><summary>Gece nöbetine bırakılan not</summary><ul></ul></details>' : '') +
+    (id === 'transfer' ? '<section class="camp-handoff" aria-labelledby="camp-handoff-title"><h3 id="camp-handoff-title">Gece nöbetine bırakılan not</h3><ul></ul></section>' : '') +
     '</fieldset>'
 }
 
@@ -77,7 +73,7 @@ function paintPiece(canvas: HTMLCanvasElement, role: CampRole) {
   }
 }
 
-function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: CampGuide, wet: boolean, wave = 0, pose = 0) {
+function paintMap(canvas: HTMLCanvasElement, id: CampMapId, wet: boolean, wave = 0) {
   const ctx = canvas.getContext('2d')!
   const rect = (color: string, x: number, y: number, w: number, h: number) => rectangle(ctx, color, x, y, w, h)
   const shape = (color: string, path: [number, number][]) => polygon(ctx, color, path)
@@ -141,13 +137,17 @@ function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: CampGuide, we
     }
   }
   ctx.restore()
-  const x = id === 'practice' ? 194 : 460
-  rect('#253c3240', x / 2 - 1, 203, 42, 2.5)
-  // The 192 px guide at half size: a small figure on the map, smoothed rather than missing rows.
-  stampFrame(ctx, guide.image, guide.sheet, pose, x + 30, 406, guide.sheet.cell / 2)
+  // The team's pennant at the foot of the map, drawn in the map's own pixel blocks.
+  const x = id === 'practice' ? 112 : 245
+  shape('#253c3247', [[x - 7, 204], [x + 9, 202.5], [x + 12, 204.5], [x - 4, 206]])
+  rect('#3b2e22', x, 179, 1.5, 25)
+  rect('#a78451', x + .5, 181, .5, 21)
+  shape('#8f4331', [[x + 1.5, 180.5], [x + 15, 184.5], [x + 1.5, 188.5]])
+  shape('#c8694a', [[x + 1.5, 180.5], [x + 10, 183], [x + 1.5, 185]])
+  rect('#e3d6a2', x - 1, 178, 3.5, 1.5)
 }
 
-export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, options: CampOptions) {
+export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptions) {
   const { saved, stock, persist } = options
   const map = campMaps[id]
   const quest = campQuests[id]
@@ -238,7 +238,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, 
     status.dataset.tone = 'praise'
     update()
     stopCelebration?.()
-    stopCelebration = celebrate(canvas, () => paintMap(canvas, id, guide, draft.rain))
+    stopCelebration = celebrate(canvas, () => paintMap(canvas, id, draft.rain))
     if (hadFocus && (hadFocus as HTMLElement).hidden) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -325,13 +325,13 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, 
     persist(draft)
     evaluate()
     if (draft.rain && questMode && checkCamp(id, draft)) options.onChecked?.(false)
-    paintMap(canvas, id, guide, draft.rain)
+    paintMap(canvas, id, draft.rain)
     if (!draft.rain || motion.matches) return
     const start = performance.now()
     const animate = (now: number) => {
       if (!canvas.isConnected || motion.matches) return
       const elapsed = now - start
-      paintMap(canvas, id, guide, true, Math.floor(elapsed / 36))
+      paintMap(canvas, id, true, Math.floor(elapsed / 36))
       if (elapsed < 540) animation = requestAnimationFrame(animate)
     }
     animation = requestAnimationFrame(animate)
@@ -341,8 +341,6 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, 
     draft.handedOff = true
     draft.handoffStock = stock ?? null
     persist(draft)
-    const details = root.querySelector<HTMLDetailsElement>('.camp-handoff')
-    if (details) details.open = true
     evaluate()
     if (!questMode && document.activeElement === document.body) retry.focus({ preventScroll: true })
   })
@@ -361,7 +359,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, 
     status.dataset.tone = ''
     persist(draft)
     update()
-    paintMap(canvas, id, guide, false)
+    paintMap(canvas, id, false)
     rain.focus({ preventScroll: true })
   })
   root.querySelector('.camp-reset')?.addEventListener('click', () => {
@@ -377,11 +375,11 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, 
     delete draft.handoffStock
     persist(draft)
     update()
-    paintMap(canvas, id, guide, false)
+    paintMap(canvas, id, false)
   })
   update()
   if (solved && questMode === false && !status.textContent) {
     status.textContent = 'Bu görevi tamamladın.'
   }
-  paintMap(canvas, id, guide, draft.rain)
+  paintMap(canvas, id, draft.rain)
 }

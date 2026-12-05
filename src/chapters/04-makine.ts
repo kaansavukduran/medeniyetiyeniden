@@ -20,7 +20,7 @@ export default {
     },
     {
       id: 'mil-yatak', title: 'Mil ve yatakları aynı hizaya al', theme: 'workshop',
-      story: 'Aion çarkı döndürdü. Bir yatak yüksek olduğu için çarkın kenarı gövdeye sürttü.',
+      story: 'Çarkı döndürdün. Bir yatak yüksek olduğu için çarkın kenarı gövdeye sürttü.',
       lesson: 'Mil dönen parçayı taşır. Yatak milin dönmesine izin verir ve konumunu korur. İki delik aynı eksende olmazsa parça sıkışabilir.',
       card: card('Karton taban, kâğıt destekler, iki kısa kâğıt boru, hafif küt uçlu çubuk, karton çark.', [
         'Tabana bir eksen çiz. Eşit yüksekliği ortak cetvelle ölçerek iki desteğe aynı noktayı işaretle.',
@@ -34,7 +34,7 @@ export default {
     },
     {
       id: 'disli-orani', title: 'Hızı dişli oranıyla değiştir', theme: 'workshop',
-      story: 'Biri küçük, diğeri büyük iki çarkın üstünde birer işaret var. Aion ikisinin kaç tur attığını saymanı istiyor.',
+      story: 'Biri küçük, diğeri büyük iki çarkın üstünde birer işaret var. İkisinin kaç tur attığını say.',
       lesson: 'Birbirine dıştan kavraşan iki dişli ters yönde döner. Aynı diş boyutuyla küçük giriş çarkı daha büyük çıkış çarkını daha yavaş döndürür.',
       card: card('Eğitim seti veya ortak diş aralıklı karton dişliler, işaretleyici ve düşük sürtünmeli iki destek.', [
         '12 ve 24 dişli iki çark kullan. Bir dişi işaretle ve çarkların rahatça kavraştığını kontrol et.',
@@ -49,7 +49,7 @@ export default {
     },
     {
       id: 'bakim', title: 'Arızayı tek değişkenle bul', theme: 'workshop',
-      story: 'Düzenek yeniden toplandıktan sonra hem dişliler hem de mil zorlanıyor. Aion sırayla kontrol etmek istiyor.',
+      story: 'Düzenek yeniden toplandıktan sonra hem dişliler hem de mil zorlanıyor. Her birini sırayla kontrol et.',
       lesson: 'Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en son hafif yük. Parçanın görevini doğrulamadan tüm düzeni değiştirme.',
       card: card('Elle çalıştırılan eğitim düzeneği, eski çizim, çalışma cetveli ve ikinci bir karton parça.', [
         'Hareketi durdur. Arıza ortaya çıktığında hangi parça ve koşulun değiştiğini yaz.',

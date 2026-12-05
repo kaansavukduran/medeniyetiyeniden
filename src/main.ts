@@ -2,7 +2,7 @@ import './style.css'
 import { atlas } from './atlas'
 import { campOf, entries, href, indexOfKey, leafMarkup, navigation, pagerMarkup } from './book'
 import { connectCamp } from './camp-board'
-import { artBase, connectPlate, loadPlate, preloadPlates, sheetOf, type PlateHandle, type Sprites } from './plate'
+import { artBase, connectPlate, loadPlate, preloadPlates, type PlateHandle, type Sprites } from './plate'
 import { decodeProgress, markSolved, storageKey } from './state'
 import { connectTurner } from './turning'
 import type { Flip, FlipDirection } from './flip'
@@ -17,7 +17,7 @@ const loadStatus = document.querySelector<HTMLParagraphElement>('#load-status')!
 const loadRetry = document.querySelector<HTMLButtonElement>('#load-retry')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const spreadLayout = matchMedia('(min-width: 940px)')
-const sprites: Sprites = { aion: new Image(), omer: new Image() }
+const sprites: Sprites = { omer: new Image() }
 const releases = 'https://github.com/kaansavukduran/medeniyetiyeniden/releases'
 const atlasMode = new URLSearchParams(location.search).get('atlas') === '1'
 
@@ -32,7 +32,8 @@ let cleanups: (() => void)[] = []
 let pendingTarget = -1
 let pendingMode: HistoryMode = 'push'
 let book: HTMLElement
-let toc: HTMLDetailsElement
+let tocButton: HTMLButtonElement
+let tocPanel: HTMLElement
 
 type HistoryMode = 'push' | 'replace' | 'none'
 
@@ -46,12 +47,41 @@ function shell() {
     '<a class="skip" href="#main-content">İçeriğe geç</a>' +
     '<header class="top"><div class="top-inner"><a class="brand" href="' + href(0) + '"><img src="' + base + 'art/fragaria-128.png" width="26" height="26" alt="">' +
     '<span class="brand-studio">Fragaria Interactive</span></a><p class="book-title">Medeniyeti Yeniden İnşa Etme El Kitabı</p>' +
-    '<details id="toc" class="toc"><summary>İçindekiler</summary><div class="toc-panel"><ol class="chapters"></ol></div></details>' +
+    '<div class="toc"><button id="toc-button" class="toc-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="toc-panel">İçindekiler</button>' +
+    '<div id="toc-panel" class="toc-panel" role="dialog" aria-label="İçindekiler" tabindex="-1" hidden><ol class="chapters"></ol></div></div>' +
     '<nav class="downloads" aria-label="Kitap ve indirmeler"><a href="' + base + 'el-kitabi.pdf" target="_blank" rel="noopener"><span class="wide-only">Teknik&nbsp;</span>PDF</a>' +
     '<a href="' + releases + '" target="_blank" rel="noopener">İndir</a><span class="version">v' + __BOOK_VERSION__ + '</span></nav></div></header>' +
     '<main id="main-content" tabindex="-1"><div class="book"></div></main>'
   book = app.querySelector<HTMLElement>('.book')!
-  toc = app.querySelector<HTMLDetailsElement>('#toc')!
+  tocButton = app.querySelector<HTMLButtonElement>('#toc-button')!
+  tocPanel = app.querySelector<HTMLElement>('#toc-panel')!
+  tocButton.addEventListener('click', () => (tocPanel.hidden ? openToc() : closeToc(true)))
+  // Focus that leaves the overlay (Tab past its last link) closes it.
+  tocPanel.addEventListener('focusout', event => {
+    const next = event.relatedTarget as Node | null
+    if (next && !tocPanel.contains(next) && next !== tocButton) closeToc(false)
+  })
+}
+
+const tocOpen = () => !!tocPanel && !tocPanel.hidden
+
+/** The contents are an overlay over the book: it never moves the page beneath. */
+function openToc() {
+  tocPanel.hidden = false
+  tocButton.setAttribute('aria-expanded', 'true')
+  const current = tocPanel.querySelector<HTMLElement>('.page-list a[aria-current="page"]')
+  if (current) {
+    current.focus({ preventScroll: true })
+    // Bring the open page into view inside the panel only.
+    tocPanel.scrollTop = Math.max(0, current.offsetTop - tocPanel.clientHeight / 2)
+  } else tocPanel.focus({ preventScroll: true })
+}
+
+function closeToc(returnFocus: boolean) {
+  if (!tocOpen()) return
+  tocPanel.hidden = true
+  tocButton.setAttribute('aria-expanded', 'false')
+  if (returnFocus) tocButton.focus({ preventScroll: true })
 }
 
 function solvedAt(index: number) {
@@ -62,61 +92,62 @@ function refreshToc() {
   app.querySelector<HTMLElement>('.chapters')!.innerHTML = navigation(entries[activeIndex], progress)
 }
 
-/** A leaf that is taller than the page scrolls inside itself; a soft paper fade marks more below. */
-function connectScrollHint(leaf: HTMLElement) {
-  const body = leaf.querySelector<HTMLElement>('.leaf-body')!
-  const update = () => leaf.classList.toggle('has-more', body.scrollTop + body.clientHeight < body.scrollHeight - 4)
+/**
+ * A box that is taller than its space scrolls inside itself; a soft paper fade on `marker` marks
+ * more below. Used for the right leaf and for the manual's tab panel on the left leaf.
+ */
+function connectScrollHint(marker: HTMLElement, body: HTMLElement) {
+  const update = () => marker.classList.toggle('has-more', body.scrollTop + body.clientHeight < body.scrollHeight - 4)
   body.addEventListener('scroll', update, { passive: true })
-  body.addEventListener('toggle', update, true)
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : undefined
   observer?.observe(body)
   for (const child of body.children) observer?.observe(child)
   update()
   cleanups.push(() => observer?.disconnect())
+  return update
 }
 
-function connectWalkthrough(root: HTMLElement, index: number) {
-  const { page } = entries[index]
-  const panel = root.querySelector<HTMLDetailsElement>('.walkthrough')!
-  const line = panel.querySelector<HTMLElement>('.guide-line')!
-  const previousStep = panel.querySelector<HTMLButtonElement>('.guide-back')!
-  const playSteps = panel.querySelector<HTMLButtonElement>('.guide-play')!
-  const nextStep = panel.querySelector<HTMLButtonElement>('.guide-next')!
-  const steps = [...root.querySelectorAll<HTMLLIElement>('.manual-steps li')]
-  let current = 0
-  let timer = 0
-  const pause = () => {
-    window.clearInterval(timer)
-    timer = 0
-    playSteps.textContent = 'Oynat'
+/**
+ * The manual's tab strip: roving tabindex, arrows, Home and End. The panel area keeps its place,
+ * so nothing around it moves when the reader switches tabs. Every page opens on "Adımlar".
+ */
+function connectTabs(root: HTMLElement, double: boolean) {
+  const list = root.querySelector<HTMLElement>('.manual-tabs')
+  if (!list) return
+  const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+  const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
+  const stage = root.querySelector<HTMLElement>('.tab-stage')!
+  const frame = root.querySelector<HTMLElement>('.tab-frame')!
+  const hint = double ? connectScrollHint(frame, stage) : undefined
+  const select = (index: number, focus: boolean) => {
+    const top = list.getBoundingClientRect().top
+    tabs.forEach((tab, number) => {
+      const on = number === index
+      tab.setAttribute('aria-selected', String(on))
+      tab.tabIndex = on ? 0 : -1
+      panels[number].classList.toggle('is-active', on)
+    })
+    stage.scrollTop = 0
+    if (focus) tabs[index].focus({ preventScroll: true })
+    // Single page: the strip stays where the reader saw it, whatever the new panel's height.
+    if (!double) {
+      const shift = list.getBoundingClientRect().top - top
+      if (Math.abs(shift) > .5) window.scrollBy(0, shift)
+    }
+    hint?.()
   }
-  const show = () => {
-    const last = current === steps.length - 1
-    line.textContent = (current + 1) + ' / ' + steps.length + ' · ' + page.card.steps[current]
-    previousStep.disabled = current === 0
-    nextStep.disabled = last
-    if (last) pause()
-    steps.forEach((item, step) => item.toggleAttribute('data-guide-current', panel.open && step === current))
-    if (panel.open) plate?.demonstrate(current)
-  }
-  panel.addEventListener('toggle', () => {
-    if (!panel.open) pause()
-    show()
+  tabs.forEach((tab, index) => tab.addEventListener('click', () => select(index, false)))
+  list.addEventListener('keydown', event => {
+    const current = tabs.indexOf(document.activeElement as HTMLButtonElement)
+    if (current < 0 || event.altKey || event.ctrlKey || event.metaKey) return
+    const last = tabs.length - 1
+    const next = event.key === 'ArrowRight' ? (current === last ? 0 : current + 1)
+      : event.key === 'ArrowLeft' ? (current === 0 ? last : current - 1)
+        : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1
+    if (next < 0) return
+    event.preventDefault()
+    select(next, true)
   })
-  previousStep.addEventListener('click', () => { pause(); current--; show() })
-  nextStep.addEventListener('click', () => { pause(); current++; show() })
-  playSteps.addEventListener('click', () => {
-    if (timer) return pause()
-    if (current === steps.length - 1) current = 0
-    show()
-    playSteps.textContent = 'Duraklat'
-    timer = window.setInterval(() => {
-      if (!panel.isConnected || !panel.open) return pause()
-      current++
-      show()
-    }, 4600)
-  })
-  cleanups.push(pause)
 }
 
 function connectQuest(root: HTMLElement, index: number) {
@@ -133,7 +164,7 @@ function connectQuest(root: HTMLElement, index: number) {
   const onWork = () => plate?.work()
   const camp = campOf(page)
   if (camp) {
-    connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, { image: sprites[page.guide ?? 'aion'], sheet: sheetOf(page) }, {
+    connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, {
       saved: progress.camp?.[camp], stock: progress.camp?.stock, solved, onSolved, onChecked, onWork, persist: draft => {
         progress.camp = progress.camp ?? {}
         progress.camp[camp] = draft
@@ -171,8 +202,11 @@ function render(index: number, setFocus: boolean) {
   // The page curl shows the neighbours' banners; have their illustrations decoded by then.
   preloadPlates([index - 1, index + 1].filter(near => near >= 0 && near < entries.length).map(near => entries[near].page))
   connectQuest(spread, index)
-  connectWalkthrough(spread, index)
-  if (double) spread.querySelectorAll<HTMLElement>('.leaf').forEach(connectScrollHint)
+  connectTabs(spread, double)
+  if (double) {
+    const play = spread.querySelector<HTMLElement>('.leaf-play')!
+    connectScrollHint(play, play.querySelector<HTMLElement>('.leaf-body')!)
+  }
   flip = connectTurner({
     spread, index, sprites,
     double: () => spreadLayout.matches,
@@ -204,7 +238,7 @@ function land(index: number, mode: HistoryMode, focus: boolean) {
 /** Turn to any entry: adjacent pages curl once, farther jumps curl once and land on the target. */
 function navigate(index: number, mode: HistoryMode) {
   if (index < 0 || index >= entries.length) return
-  toc.open = false
+  closeToc(false)
   if (index === activeIndex) {
     app.querySelector<HTMLElement>('h1')?.focus()
     return
@@ -258,7 +292,9 @@ async function start() {
   loadBar.hidden = false
   loadStatus.textContent = 'Kitap hazırlanıyor…'
   try {
-    const names = atlasMode ? Object.keys(sprites) as (keyof Sprites)[] : [...new Set(entries.map(({ page }) => page.guide ?? 'aion'))]
+    // Only Baykuş Ömer has a sheet; pages without a guide show the scene alone.
+    const names = atlasMode ? Object.keys(sprites) as (keyof Sprites)[]
+      : [...new Set(entries.map(({ page }) => page.guide).filter((name): name is keyof Sprites => !!name))]
     const total = names.length + 1
     let done = 0
     setLoad(0, total)
@@ -303,8 +339,8 @@ app.addEventListener('click', event => {
   } else if (anchor?.getAttribute('href')?.startsWith('#/') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     event.preventDefault()
     navigate(indexOfKey(anchor.hash.slice(2)), 'push')
-  } else if (toc?.open && !(event.target as HTMLElement).closest('.toc')) {
-    toc.open = false
+  } else if (tocOpen() && !(event.target as HTMLElement).closest('.toc')) {
+    closeToc(false)
   }
 })
 // Pager corners lift the paper corner they stand for while they have focus or the pointer.
@@ -317,13 +353,14 @@ app.addEventListener('focusout', () => flip?.hint(0))
 app.addEventListener('mouseover', event => flip?.hint(hintFor(event.target)))
 window.addEventListener('keydown', event => {
   if (app.hidden || atlasMode || !book || event.defaultPrevented) return
-  if (event.key === 'Escape' && toc.open) {
-    toc.open = false
-    toc.querySelector('summary')!.focus()
+  if (event.key === 'Escape' && tocOpen()) {
+    event.preventDefault()
+    closeToc(true)
     return
   }
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || toc.open) return
-  if ((event.target as HTMLElement | null)?.closest('.activity, input, textarea, select, [contenteditable]')) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || tocOpen()) return
+  // Arrows inside the manual's tab strip, the quest and form fields belong to them, not to the page turn.
+  if ((event.target as HTMLElement | null)?.closest('[role="tablist"], .activity, input, textarea, select, [contenteditable]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   const target = activeIndex + (event.key === 'ArrowLeft' ? -1 : 1)
   if (target < 0 || target >= entries.length) return

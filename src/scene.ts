@@ -18,7 +18,7 @@ export interface SceneState {
   stride?: number
   /** Ambient animation tick at about 12 fps; undefined for a still image. */
   tick?: number
-  /** Guide drawing; without it only the ground shadow is painted. */
+  /** Guide drawing; without it no figure and no ground shadow is painted. */
   stamp?: GuideStamp
 }
 
@@ -285,16 +285,16 @@ function paintScene(canvas: HTMLCanvasElement, page: Page, outcome: Outcome, sta
     const layer = image
     atDepth(y, () => ctx.drawImage(layer, pixel(x), pixel(top)))
   }
-  const actor = (x: number, ground: number) => atDepth(ground, () => {
+  const stamp = state.stamp
+  // A scene without a guide paints no figure, no ground shadow and no reaction mark.
+  const actor = (x: number, ground: number) => stamp && atDepth(ground, () => {
     disc('#23352e62', x, ground + .5, 24, 3.5)
     disc('#28352b48', x, ground, 15, 1.5)
-    if (state.stamp) {
-      ctx.imageSmoothingEnabled = false
-      state.stamp(ctx, onGrid(pixel(x)), onGrid(pixel(ground)))
-    }
+    ctx.imageSmoothingEnabled = false
+    stamp(ctx, onGrid(pixel(x)), onGrid(pixel(ground)))
   })
 
-  if (outcome !== 'idle') {
+  if (outcome !== 'idle' && stamp) {
     const x = indoors ? 169 : theme === 'field' ? 132 : 207
     const y = indoors ? 134 : 143
     rect(outcome === 'success' ? '#d9c788' : '#ce9d7b', x, y, 4, 4)

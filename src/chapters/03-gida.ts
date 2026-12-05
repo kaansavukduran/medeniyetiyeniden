@@ -10,7 +10,7 @@ export default {
   pages: [
     {
       id: 'toprak', title: 'İlk tarlayı küçük tut', theme: 'field',
-      story: 'Aion iki küçük yatağı işaretledi. Ürün kaybolursa bütün mevsim etkilenmeyecek.',
+      story: 'İki küçük yatak işaretli. Ürün kaybolursa bütün mevsim etkilenmeyecek.',
       lesson: 'Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlendir. Güvenilir aynı tohum partisinde bir koşulu değiştirirsen farkın nedenini araştırabilirsin.',
       card: card('İki küçük güvenilir yetiştirme yatağı, bilinen tohum, su ve etiket.', [
         'Yatağın önceki kullanımını ve toprağın güvenliğini kontrol et. Şüpheli toprağı gıda üretimine alma.',
@@ -24,7 +24,7 @@ export default {
     },
     {
       id: 'cikis-orani', title: 'Çıkış oranını hesapla', theme: 'field',
-      story: 'Aion yirmi tohum ekti. Üzerinde on dört işaret bulunan saha defterini açtı.',
+      story: 'Yirmi tohum ekildi. Saha defterinde on dört işaret var.',
       lesson: 'Çıkış oranı gözlenen filiz sayısı ÷ ekilen tohum sayısı × 100. Tarih, tür ve parti bilgisiyle anlam kazanır.',
       card: card('Etiketli yatak, aynı sayım günü ve saha defteri.', [
         'Ekim gününde toplam tohumu yaz.',
@@ -52,7 +52,7 @@ export default {
     },
     {
       id: 'stok-ve-tohum', title: 'Bir sonraki ekimi bugünden ayır', theme: 'supplies',
-      story: 'Bu mevsimlik ürün bugünkü yemeği ve gelecek ekimi karşılayacak. Aion üç ayrı etiket hazırladı.',
+      story: 'Bu mevsimlik ürün bugünkü yemeği ve gelecek ekimi karşılayacak. Masada üç ayrı etiket hazır.',
       lesson: 'Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay için güvenli kullanılabilir miktardan düşülür.',
       card: card('Hasat ölçümü, tüketim kaydı ve ayrı tohum kabı.', [
         'Hasat edilen toplamı birimle yaz.',

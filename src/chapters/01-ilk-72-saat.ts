@@ -12,7 +12,7 @@ export default {
   pages: [
     {
       id: 'gozlem', title: 'Önce gözle, sonra yorumla', theme: 'river',
-      story: 'Aion dere kıyısında durdu. “Yukarı dallarda kuru ot var. Deftere önce gördüğümüzü yazalım.”',
+      story: 'Dere kıyısındasın. Yukarı dallarda kuru ot var. Deftere önce gördüğünü yaz.',
       lesson: 'Gözlem, gördüğün veya ölçtüğün bilgidir. Yorum, buna getirdiğin açıklamadır. İkisini ayrı yazarsan bir başkası aynı yeri bulup senin açıklamanı kontrol edebilir.',
       card: {
         materials: 'Bir defter ve kalem. Yoksa kuru bir yüzey, çizilebilir bir parça ve ortak bir yer işareti.',
@@ -33,7 +33,7 @@ export default {
     },
     {
       id: 'su', title: 'Suyu kaynaktan kaba kadar koru', theme: 'river',
-      story: 'Kampta iki kap var. Biri kapalı içme suyu, diğerinde dere suyu. Aion kapların yanına iki farklı etiket koydu.',
+      story: 'Kampta iki kap var. Biri kapalı içme suyu, diğerinde dere suyu. Kapların yanında iki farklı etiket duruyor.',
       lesson: 'Suyun görünüşünden güvenli olup olmadığını anlayamazsın. Temiz su da kirli el, kepçe veya kapla yeniden kirlenebilir. Kaynak, işlem ve saklama kararlarını ayrı takip et.',
       card: {
         materials: 'Güvenilir su, temiz kapaklı gıda kabı ve yazılı etiket. Arıtma gerekiyorsa uygun yöntem ve güvenli bir ısı kaynağı.',
@@ -53,7 +53,7 @@ export default {
     },
     {
       id: 'barinak', title: 'Barınağı su yolunun dışına kur', theme: 'shelter',
-      story: 'Aion alçak düzlük ile yukarıdaki sağlam zemini gösterdi. Yağmurdan sonra bu iki yer aynı kalmayacak.',
+      story: 'Aşağıda alçak bir düzlük, yukarıda sağlam bir zemin var. Yağmurdan sonra bu iki yer aynı kalmayacak.',
       lesson: 'Barınak kuru kalma, rüzgârı azaltma ve güvenli çıkış içindir. Taşkın çizgisi, dik yamaç, ölü dallar ve tek çıkış yolu yer seçimini değiştirir.',
       card: {
         materials: 'Basit kroki. Kuru katman, örtü ve varsa uygun bir mat.',
@@ -74,7 +74,7 @@ export default {
     },
     {
       id: 'ates', title: 'Isıyı hazırla ve kontrol et', theme: 'fire',
-      story: 'Aion kuru çıra aramadan önce söndürme suyunu gösterdi. “Isınmayı güvenle bitirebileceğimiz bir düzen kuruyoruz.”',
+      story: 'Kuru çıra aramadan önce söndürme suyunu hazırla. Isınmayı güvenle bitirebileceğin bir düzen kuruyorsun.',
       lesson: 'Isı önce kuru katman ve rüzgâr korumasıyla tutulabilir. Ateş uygun açık alanda, izin varsa ve kontrol edilebiliyorsa değerlendirilebilir. Bir tutuşturucu olsa bile hazırlık ve söndürme gerekir.',
       card: {
         materials: 'İzinli ateş yeri, söndürme suyu, kuru çıra, ince ve daha kalın temiz yakacak, güvenilir tutuşturucu.',
@@ -90,12 +90,12 @@ export default {
       },
       history: { text: 'Güney Afrika’daki Wonderwerk Mağarası’nda yaklaşık bir milyon yıllık yanma kalıntıları bulunmuştur. İngiltere’deki Barnham bulguları yaklaşık 400 bin yıl önce bilinçli ateş yakımına ilişkin ayrı kanıt sunar.', source: { label: 'Davis ve diğerleri · Barnham araştırması', url: 'https://pubmed.ncbi.nlm.nih.gov/41372405/' } },
       sources: [fire, { label: 'Berna ve diğerleri · Wonderwerk araştırması', url: 'https://pubmed.ncbi.nlm.nih.gov/22474385/' }, { label: 'CDC · Karbonmonoksitten korunma', url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/avoiding-carbon-monoxide-poisoning.html' }],
-      example: 'Aion önce izin, yer ve rüzgârı gözden geçiriyor. Hazırlık uygunsa kontrollü küçük alevi gözetiyor. Kullanım, alan tamamen soğuyunca bitiyor.',
+      example: 'Önce izin, yer ve rüzgâr gözden geçirilir. Hazırlık uygunsa kontrollü küçük alev gözetilir. Kullanım, alan tamamen soğuyunca biter.',
       lab: 'fire',
     },
     {
       id: 'surtnme', title: 'Hazır tutuşturucu yoksa közü tanı', theme: 'fire',
-      story: 'Aion kuru odun ve bir çıra yuvası hazırladı. “Sürtünme önce bir köz oluşturur. Alevi ayrı yönetiriz.”',
+      story: 'Kuru odun ve bir çıra yuvası hazır. Sürtünme önce bir köz oluşturur. Alevi ayrı yönetirsin.',
       lesson: 'Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşturur. Soğuk ve ıslak koşullarda zorlanıyorsan güvenli barınak ve kuru yalıtım önce gelir. Yetişkin gözetiminde, izinli açık alan eğitimi için kaynak el kitabının ateş bölümündeki sırayı izle.',
       card: {
         materials: 'Kuru ateş tahtası ve mil, sabit yay ipi, üst baskı parçası, kuru çıra yuvası, izinli ateş yeri ve söndürme suyu.',
@@ -115,7 +115,7 @@ export default {
     },
     {
       id: 'stok', title: 'Stoku say ve görevi devret', theme: 'supplies',
-      story: 'Akşam sayımında Aion güvenli su kaplarını ayırdı. Sabah görevlisi kalan miktarı yalnız bu kayıttan öğrenecek.',
+      story: 'Akşam sayımında güvenli su kapları ayrıldı. Sabah görevlisi kalan miktarı yalnız bu kayıttan öğrenecek.',
       lesson: 'Stok hesabı başlangıç + giriş − çıkıştır. Ölçülen miktar hesapla uyuşmuyorsa farkı yaz ve sebebi kontrol et. Su durumu, miktar, sorumlu ve sonraki kontrol ayrı alanlardır.',
       card: {
         materials: 'Defter, aynı hacim birimi ve güvenli stok durumunu gösteren etiket.',

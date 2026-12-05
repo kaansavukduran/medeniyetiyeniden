@@ -121,7 +121,7 @@ test('the eight scene plates are 768 x 469', () => {
   }
 })
 
-for (const name of ['aion', 'omer'] as const) {
+for (const name of ['omer'] as const) {
   const sheet = atlas[name]
   const image = decodePng(sheet.file)
 

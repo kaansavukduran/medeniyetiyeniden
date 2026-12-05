@@ -10,7 +10,7 @@ export interface SpriteAnimation {
 export interface SpriteSheet {
   /** Path below public/art/. */
   file: string
-  /** 256 x 256 portrait for the walkthrough panel, below public/art/. */
+  /** 256 x 256 portrait shown on the ?atlas=1 preview, below public/art/. */
   portrait: string
   /** Square cell size in sheet pixels; sheet width = frames x cell. */
   cell: number
@@ -36,46 +36,10 @@ export interface SpriteSheet {
   }
 }
 
-export type GuideName = 'aion' | 'omer'
+export type GuideName = 'omer'
 export type GuideAction = keyof SpriteSheet['animations']
 
 export const atlas: Record<GuideName, SpriteSheet> = {
-  "aion": {
-    "file": "atlas/aion.png",
-    "portrait": "atlas/aion-portrait.png",
-    "cell": 192,
-    "frames": 14,
-    "foot": 179,
-    "pivotX": 115.5,
-    "colors": 51636,
-    "cleaned": false,
-    "frameNames": ["idle", "point-1", "point-2", "point-3", "note-1", "note-2", "note-3", "tool-1", "tool-2", "tool-3", "front", "profile", "lean-point", "write"],
-    "animations": {
-      "idle": {
-        "frames": [0],
-        "fps": 1
-      },
-      "point": {
-        "frames": [1, 2, 3, 3, 3, 2],
-        "fps": 6
-      },
-      "tool": {
-        "frames": [7, 8, 9, 9, 8],
-        "fps": 6
-      },
-      "note": {
-        "frames": [4, 5, 6, 13, 13, 13],
-        "fps": 5,
-        "loop": false
-      },
-      "celebrate": {
-        "frames": [2, 3, 3, 3, 12, 12, 12, 0],
-        "fps": 8,
-        "loop": false,
-        "offsets": [[0, 0], [0, -6], [0, -10], [0, -6], [0, 0], [0, -6], [0, 0], [0, 0]]
-      }
-    }
-  },
   "omer": {
     "file": "atlas/omer.png",
     "portrait": "atlas/omer-portrait.png",

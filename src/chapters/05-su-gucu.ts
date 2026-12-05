@@ -23,7 +23,7 @@ export default {
     },
     {
       id: 'tezgah', title: 'İlk takım tezgâhının görevlerini ayır', theme: 'workshop',
-      story: 'Aion yedek milin elle şekil verildiğinde iki ucunda farklı kalınlık çıktığını fark etti.',
+      story: 'Yedek mile elle şekil verildi. İki ucunda farklı kalınlık çıktı.',
       lesson: 'Tornada iş parçası döner, bir takım ise referansa göre kontrollü hareket eder. Bir ilk tezgâh düz kılavuz, hizalı destek, güvenli tutma ve ilerleme kontrolü ister. Daha iyi mil daha iyi yatağı, daha iyi yatak sonraki tezgâhı mümkün kılar.',
       card: card('Kâğıt kesit, iki karton destek, hafif küt uçlu çubuk, ortak cetvel. Kuru eğitim modeli.', [
         'Kesitte yatakları, dönen iş parçasını, iş parçasını tutan noktayı ve takımın ilerleme çizgisini göster.',
@@ -37,7 +37,7 @@ export default {
     },
     {
       id: 'debi', title: 'Debiyi ve düşüyü ayır', theme: 'watermill',
-      story: 'Biri yüksekten ince akıyor, diğeri alçak ama daha bol. Aion iki farklı ölçü istiyor.',
+      story: 'Biri yüksekten ince akıyor, diğeri alçak ama daha bol. İkisi için iki farklı ölçü gerekiyor.',
       lesson: 'Debi birim zamanda geçen hacimdir. Düşü, suyun kaynak ve çıkış arasındaki kullanılabilir yükseklik farkıdır. Su gücünü değerlendirirken ikisi de gerekir.',
       card: card('Eğitim düzeneğinde su, dereceli kova, saat ve düşüyü temsilen yükseklik cetveli.', [
         'Suyu güvenli kapalı eğitim düzeneğine ver. Kovaya giren hacmi ve geçen süreyi kaydet.',

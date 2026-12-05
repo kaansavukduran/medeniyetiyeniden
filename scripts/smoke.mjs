@@ -41,6 +41,24 @@ async function open(browser, hash, options = {}) {
 }
 const key = page => page.evaluate(() => location.hash)
 const settle = page => page.waitForFunction(() => !document.querySelector('.flip-layer'), null, { timeout: 5000 })
+// The manual's tabs: switching must not move the strip or the document.
+async function tabsHold(page) {
+  return page.evaluate(async () => {
+    const list = document.querySelector('.manual-tabs')
+    const tabs = [...list.querySelectorAll('[role="tab"]')]
+    const before = { top: list.getBoundingClientRect().top, scroll: scrollY }
+    const moves = []
+    for (const tab of [...tabs.slice(1), tabs[0]]) {
+      tab.click()
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const panel = document.getElementById(tab.getAttribute('aria-controls'))
+      const shown = tab.getAttribute('aria-selected') === 'true' && panel.classList.contains('is-active') && panel.textContent.trim().length > 0 &&
+        getComputedStyle(panel).visibility === 'visible' && panel.getBoundingClientRect().height > 0
+      moves.push({ tab: tab.textContent, top: Math.round(list.getBoundingClientRect().top - before.top), scroll: scrollY - before.scroll, shown })
+    }
+    return { count: tabs.length, moves }
+  })
+}
 
 const browser = await chromium.launch()
 try {
@@ -48,6 +66,25 @@ try {
   const { context, page } = await open(browser, '#/ilk-72-saat/gozlem')
   const fit = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])
   check('1440x900 has no document scroll', fit[0] <= fit[1], fit.join(' / '))
+  const clean = await page.evaluate(() => ({
+    details: document.querySelectorAll('details, summary').length,
+    // The removed character's name, spelled so a repository search for it stays empty.
+    removed: /a[i]on/i.test(document.documentElement.outerHTML),
+  }))
+  check('the book has no details or summary disclosure', clean.details === 0, String(clean.details))
+  check('no element, attribute or text names the removed character', !clean.removed)
+  const held = await tabsHold(page)
+  check('switching the manual tabs keeps the strip and the document in place', held.count >= 4 && held.moves.every(move => move.top === 0 && move.scroll === 0 && move.shown),
+    held.moves.map(move => move.tab + ' ' + move.top + '/' + move.scroll + (move.shown ? '' : ' empty')).join(', '))
+  await page.focus('.manual-tab[aria-selected="true"]')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(400)
+  const keyed = await page.evaluate(() => ({ tab: document.activeElement?.textContent, selected: document.activeElement?.getAttribute('aria-selected'), hash: location.hash, curl: !!document.querySelector('.flip-layer') }))
+  check('ArrowRight inside the tab strip changes the tab and does not turn the page', keyed.tab === 'Kontroller' && keyed.selected === 'true' && keyed.hash === '#/ilk-72-saat/gozlem' && !keyed.curl,
+    keyed.tab + ' · ' + keyed.hash)
+  await page.keyboard.press('End')
+  await page.keyboard.press('Home')
+  check('Home returns to the steps tab', await page.evaluate(() => document.activeElement?.textContent === 'Adımlar' && document.activeElement.getAttribute('aria-selected') === 'true'))
   const plate = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/art/atlas/river.webp')) &&
     document.querySelector('.plate-canvas').width > 300)
   check('the scene banner shows the illustrated river plate', plate)
@@ -56,7 +93,7 @@ try {
     const dl = document.querySelector('.field-record')
     return !!dl && !dl.hidden && dl.textContent.includes('İkinci dalda') && document.querySelector('#dial-2').checked
   })
-  check('the second branch opens its close-up and field record and counts as the second trace', record)
+  check('the second branch fills in its close-up and field record and counts as the second trace', record)
   await page.click('.bench-reset')
   await shot(page, 'desktop-1440-first')
 
@@ -78,6 +115,7 @@ try {
   check('corner drag turns to the next page', (await key(page)) === '#/ilk-72-saat/su', await key(page))
   check('focus lands on the new title', await page.evaluate(() => document.activeElement?.tagName === 'H1'))
 
+  check('a turned page opens on the steps tab', await page.evaluate(() => document.querySelector('.manual-tab[aria-selected="true"]')?.textContent === 'Adımlar'))
   await page.keyboard.press('ArrowRight')
   await settle(page)
   await page.waitForTimeout(100)
@@ -102,11 +140,28 @@ try {
   await shot(quest.page, 'gears-after')
   await quest.page.reload()
   await quest.page.waitForSelector('#loading', { state: 'hidden' })
-  await quest.page.click('#toc > summary')
+  await quest.page.click('#toc-button')
+  const dialog = await quest.page.evaluate(() => {
+    const panel = document.querySelector('#toc-panel')
+    return {
+      open: !panel.hidden && document.querySelector('#toc-button').getAttribute('aria-expanded') === 'true',
+      focusInside: panel.contains(document.activeElement),
+      lists: panel.querySelectorAll('.page-list').length,
+      pages: panel.querySelectorAll('.page-list a').length,
+      chapters: panel.querySelectorAll('.chapter-group').length,
+      bookTop: document.querySelector('.spread').getBoundingClientRect().top,
+    }
+  })
+  check('the contents open as an overlay with focus inside and every chapter\'s pages listed', dialog.open && dialog.focusInside && dialog.lists === dialog.chapters && dialog.pages >= 41,
+    dialog.chapters + ' bölüm, ' + dialog.pages + ' sayfa')
   const solved = await quest.page.locator('.page-list a[href$="cark-makine/disli-orani"] .page-dot.is-solved').count()
   const tally = await quest.page.locator('.chapter-group.current .chapter-progress').innerText()
   check('the contents show the quest solved after reload', solved === 1, 'bölüm ' + tally.replace(/\s+/g, ' '))
   await shot(quest.page, 'toc-open')
+  await quest.page.keyboard.press('Escape')
+  const closed = await quest.page.evaluate(top => document.querySelector('#toc-panel').hidden && document.activeElement?.id === 'toc-button' &&
+    document.querySelector('.spread').getBoundingClientRect().top === top, dialog.bookTop)
+  check('Escape closes the contents and returns focus to its button; the book never moved', closed)
   await quest.context.close()
 
   // Phone: the quest starts on the first screen and nothing scrolls sideways.
@@ -119,11 +174,17 @@ try {
   check('390x844 has no horizontal scroll', layout.wide <= 0, String(layout.wide))
   await shot(phone.page, 'mobile-390-first')
   await shot(phone.page, 'mobile-390-full', true)
+  await phone.page.evaluate(() => document.querySelector('.manual-tabs').scrollIntoView({ block: 'center' }))
+  await phone.page.waitForTimeout(200)
+  const phoneTabs = await tabsHold(phone.page)
+  check('390x844 tab switching keeps the strip and the scroll position', phoneTabs.moves.every(move => move.top === 0 && move.scroll === 0 && move.shown),
+    phoneTabs.moves.map(move => move.tab + ' ' + move.top + '/' + move.scroll).join(', '))
+  const tapTarget = await phone.page.evaluate(() => Math.min(...[...document.querySelectorAll('.manual-tab')].map(tab => tab.getBoundingClientRect().height)))
+  check('390x844 tabs are at least 44 px tall', tapTarget >= 44, String(tapTarget))
   await phone.context.close()
 
   // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
   const night = await open(browser, '#/ilk-72-saat/ilk-gece')
-  await night.page.click('.camp-handoff > summary')
   const note = await night.page.locator('.camp-handoff').innerText()
   check('the night handoff note lists the exit of the carried-over plan', note.includes('Çıkış · Güney sahanlığı'))
   await night.context.close()
@@ -131,7 +192,7 @@ try {
   // The atlas preview is a separate lazy chunk.
   const preview = await open(browser, '', { query: '?atlas=1', ready: '.atlas-preview canvas' })
   const sheets = await preview.page.locator('.atlas-sheet').count()
-  check('?atlas=1 shows both shipped 192 px guide sheets', sheets === 2 && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('192'))
+  check('?atlas=1 shows the one shipped 192 px guide sheet, Baykuş Ömer', sheets === 1 && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('Ömer') && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('192'))
   await shot(preview.page, 'atlas')
   await preview.context.close()
 } finally {

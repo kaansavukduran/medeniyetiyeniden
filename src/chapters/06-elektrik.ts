@@ -7,7 +7,7 @@ export default {
   pages: [
     {
       id: 'donusum', title: 'Hareketi elektrik olarak ölç', theme: 'power',
-      story: 'Aion el krankını döndürdü. Göstergenin neden farklı hızlarda değiştiğini gözlüyor.',
+      story: 'El krankını döndürüyorsun. Gösterge farklı hızlarda değişiyor. Nedenini gözle.',
       lesson: 'Jeneratör hareketten elektrik üretir. Motor elektrik enerjisiyle hareket üretir. Çıkışı değerlendirirken ölçüm koşullarını ve yükün bağlı olup olmadığını yaz.',
       card: card('Üretici talimatlı el kranklı eğitim jeneratörü, uyumlu düşük gerilim yükü ve ölçüm ekranı.', [
         'Eğitim kitinin gerilim sınırını ve uyumlu yükü kılavuzdan kontrol et.',
@@ -21,7 +21,7 @@ export default {
     },
     {
       id: 'watt-saat', title: 'Enerjiyi watt-saatle hesapla', theme: 'power',
-      story: 'Aion yedek gücü sınırlı tutmak zorunda. Bir lamba ve bir haberleşme düzeneği için ayrı süre yazıyor.',
+      story: 'Yedek güç sınırlı. Bir lamba ve bir haberleşme düzeneği için ayrı süre yaz.',
       lesson: 'Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt ile saat çarpılarak watt-saat olarak bulunur. Kullanılabilir depolama ve kayıp ayrıca hesaba katılır.',
       card: card('Etiketli eğitim yükü listesi, zaman tablosu ve hesap sayfası.', [
         'Her aygıtın çalışırken çektiği gücü ve hedef süreyi yaz.',
@@ -47,7 +47,7 @@ export default {
     },
     {
       id: 'kesinti', title: 'Kesintide kritik yükü önceliklendir', theme: 'power',
-      story: 'Bir güç kaynağı devreden çıktı. Aion, ışık ve yerel haberleşme için eldeki enerjiyi yeniden ayırıyor.',
+      story: 'Bir güç kaynağı devreden çıktı. Işık ve yerel haberleşme için eldeki enerjiyi yeniden ayır.',
       lesson: 'Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. Enerjinin miktarı yeterli görünse bile gerçek donanım uygun gerilim ve güvenli koruma ister.',
       card: card('Sanal güç bütçesi, üç yük ve acil haberleşme planı.', [
         'Her yük için zorunlu süre ve güç yaz.',

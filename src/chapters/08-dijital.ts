@@ -10,7 +10,7 @@ export default {
   pages: [
     {
       id: 'bit', title: 'Bitlerle sayı göster', theme: 'digital',
-      story: 'Aion soldan sağa 8, 4, 2 ve 1 yazan dört kartı çevirdi.',
+      story: 'Masada soldan sağa 8, 4, 2 ve 1 yazan dört kart var.',
       lesson: 'Bit iki durumdan birini alır. İkili sayıda sağdan başlar, her hanede değeri ikiye katlarsın. 1011 sayısı 8 + 0 + 2 + 1’dir.',
       card: card('Dört iki yüzlü kâğıt kart ve ağırlık çizelgesi.', [
         'Sağdan başlayarak 1, 2, 4 ve 8 değerlerini yaz.',
@@ -38,7 +38,7 @@ export default {
     },
     {
       id: 'toplayici-bellek', title: 'Toplam, elde ve bellek', theme: 'digital',
-      story: 'Aion iki bit topluyor. İki adet 1’in sonucu tek bit kutusuna sığmıyor.',
+      story: 'İki bit topluyorsun. İki adet 1’in sonucu tek bit kutusuna sığmıyor.',
       lesson: 'Yarım toplayıcı iki bit alır. XOR toplam bitini, VE eldeyi üretir. Bellek bir durumu saklar. Saat sinyali, sıralı bir sistemin durumu hangi adımda güncellediğini belirleyebilir.',
       card: card('Dört satırlık doğruluk tablosu, toplam ve elde için iki kart veya devre simülatörü.', [
         'İki girişi ve beklenen onluk toplamı dört olası çift için yaz.',
@@ -52,7 +52,7 @@ export default {
     },
     {
       id: 'program', title: 'Talimatı al, çöz ve yürüt', theme: 'digital',
-      story: 'Bir kartta talimatlar, ötekinde sayılar var. Aion işlemciyi adım adım çalıştırıyor.',
+      story: 'Bir kartta talimatlar, ötekinde sayılar var. İşlemciyi adım adım çalıştır.',
       lesson: 'En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne yaptığını çözer ve yürütürsün. Program, hangi işlemlerin hangi sırayla yapılacağını belirtir.',
       card: card('Talimat kartı, bir sayı saklayan yazmaç kutusu ve adım tablosu.', [
         'Üç talimat yaz: YÜKLE 2, EKLE 3, DUR. İlk satır adresini işaretle.',
@@ -67,7 +67,7 @@ export default {
     },
     {
       id: 'arsiv', title: 'Arşivi başka bir cihazda geri getir', theme: 'digital',
-      story: 'Ana stok kaydı açılmıyor. Aion ikinci bir kopya ve son güncelleme zamanı arıyor.',
+      story: 'Ana stok kaydı açılmıyor. İkinci bir kopya ve son güncelleme zamanı gerekiyor.',
       lesson: 'İşletim sistemi aygıtları ve dosyaları yönetir. Ağ cihazları birbirine bağlar. Çevrimdışı arşiv ağ kesildiğinde çalışabilir. Bir yedek, geri yüklenebildiği gösterildiğinde işe yarar.',
       card: card('Örnek stok dosyası, iki ayrı saklama yeri ve kayıt çizelgesi.', [
         'Yapay örnek veriyi açık bir dosya biçiminde kaydet. Tarih ve sürümü ekle.',

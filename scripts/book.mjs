@@ -31,7 +31,7 @@ for (const chapter of chapters) {
   }
 }
 const title = 'Medeniyeti Yeniden İnşa Etme El Kitabı'
-const intro = 'Aioniaverse interaktif kitabına eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.'
+const intro = 'İnteraktif kitaba eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.'
 const markdown = ['# ' + title, 'Sürüm ' + version, intro]
 for (const chapter of chapters) {
   markdown.push('## ' + chapter.title, chapter.description)

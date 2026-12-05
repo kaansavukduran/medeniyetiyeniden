@@ -55,7 +55,7 @@ export default {
     },
     {
       id: 'soguk-zincir', title: 'Bir hizmetin koşullarını kaydet', theme: 'supplies',
-      story: 'Soğutucunun ışığı yanıyor. Aion ekranda hangi sıcaklığın izlendiğini ve kesintide yapılacak işi arıyor.',
+      story: 'Soğutucunun ışığı yanıyor. Ekranda hangi sıcaklığın izlendiğini ve kesintide yapılacak işi bul.',
       lesson: 'Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır. Sağlık ve gıda gibi hizmetlerde gerçek koşulun ölçülmesi, kaydedilmesi ve gerektiğinde uzman tarafından değerlendirilmesi gerekir.',
       card: card('Öğretim senaryosu, saat, sıcaklık kaydı ve yetkili ürün rehberi.', [
         'Ürün için gerekli koşulu yetkili rehberden bul.',

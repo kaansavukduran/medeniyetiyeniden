@@ -10,7 +10,7 @@ export default {
   pages: [
     {
       id: 'malzeme-den-desene', title: 'Malzemeden desenli plakaya', theme: 'chip',
-      story: 'Aion ham madde, kristal, ince plaka ve desen kartlarını aynı masaya koydu.',
+      story: 'Ham madde, kristal, ince plaka ve desen kartları aynı masada.',
       lesson: 'Yüksek saflıkta silikon, tek kristal, ince plaka ve desen aktarımı ayrı endüstriyel basamaklardır. İşlem hattı ölçüm, temiz ortam, test ve güvenilir tedarik ister.',
       card: card('Beş kâğıt kart, temiz çalışma masası ve üretim koşulu listesi.', [
         'Hammadde, arıtılmış malzeme, tek kristal, plaka ve desen kartlarını yerleştir.',
@@ -25,7 +25,7 @@ export default {
     },
     {
       id: 'katmanlar', title: 'Çipte bağlantıları hizala', theme: 'chip',
-      story: 'Aion iki şeffaf katmanı üst üste koydu. Bir bağlantı noktası çizgiye değmedi.',
+      story: 'İki şeffaf katman üst üste kondu. Bir bağlantı noktası çizgiye değmedi.',
       lesson: 'Bir yongada transistörler durumları denetler, metal yollar sinyali ve gücü taşır. Katman hizası bozulursa işlevsel bağlantı kesilebilir.',
       card: card('Çizilmiş kâğıt alt katman, saydam üst katman, iki sabit referans işareti.', [
         'Alt katmana dört bağlantı noktası ve iki hizalama işareti çiz.',
@@ -40,7 +40,7 @@ export default {
     },
     {
       id: 'model-dogrulama', title: 'Model çıktısını kaynağa bağla', theme: 'digital',
-      story: 'Bir yardımcı sistem “depoda 40 birim var” dedi. Aion sayının hangi tarihte yazıldığını arıyor.',
+      story: 'Bir yardımcı sistem “depoda 40 birim var” dedi. Sayının hangi tarihte yazıldığını bul.',
       lesson: 'Öğrenen bir model örneklerdeki düzenleri kullanarak çıktı üretir. Bir iddiayı değerlendirmek için kaynak, tarih, birim ve uygunluk kontrolü gerekir.',
       card: card('İki tarihe ait örnek stok kaydı, bir eksik not ve varsayımsal model özeti.', [
         'Özetteki doğrulanabilir iddiayı seç. Miktarı, birimi ve zamanı ayrı yaz.',
@@ -54,7 +54,7 @@ export default {
     },
     {
       id: 'devir', title: 'İleri sistemi çalışır halde devret', theme: 'chip',
-      story: 'Aion son defteri açtı. Atölyeden arşive uzanan her hizmetin bir sahibi, yedeği ve sınaması var.',
+      story: 'Son defter açık. Atölyeden arşive uzanan her hizmetin bir sahibi, yedeği ve sınaması var.',
       lesson: 'Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hale gelir.',
       card: card('Kâğıt bağımlılık tablosu, bakım ve yedek kayıtları, bir eğitim senaryosu.', [
         'Hizmetin ihtiyaçlarını yaz. Enerji, malzeme, ölçüm, personel ve bilgi için ayrı bağlantı göster.',

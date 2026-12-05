@@ -11,7 +11,7 @@ export interface LabOptions {
   onSolved: () => void
   /** Called after every press of Dene while the quest is open: true when the quest is met. */
   onChecked?: (ok: boolean) => void
-  /** Called when the reader changes the model, so the guide in the scene banner can react. */
+  /** Called when the reader changes the model, so the scene banner can react. */
   onWork?: () => void
 }
 
@@ -27,7 +27,7 @@ export function labMarkup(name: LabName) {
     (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
       '%" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
     (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
-    '</div>' + (name === 'observation' ? '<dl class="field-record" hidden><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
     '<p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
@@ -146,10 +146,11 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     if (record) {
       // The field record keeps what was seen apart from what it may mean, like the notebook.
       const [seen, meaning] = record.querySelectorAll('dd')
-      record.hidden = branch < 0
+      // Always on the page, so opening a branch fills it in place instead of pushing the controls down.
+      record.classList.toggle('is-empty', branch < 0)
       branches.forEach((button, index) => button.setAttribute('aria-pressed', String(index === branch)))
-      seen.textContent = branch === 1 ? 'İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.' : 'Birinci dalda çamur çizgisi ve kuru ot var.'
-      meaning.textContent = v[2] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.'
+      seen.textContent = branch < 0 ? 'Modelde bir dala dokun.' : branch === 1 ? 'İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.' : 'Birinci dalda çamur çizgisi ve kuru ot var.'
+      meaning.textContent = branch < 0 ? 'Gördüğün izi yazdıktan sonra açıklamayı ayrı düşün.' : v[2] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.'
         : 'Tek bir iz suyun seviyesini kesinleştirmez. Yakındaki dallarla karşılaştır.'
     }
     if (coupling) {
