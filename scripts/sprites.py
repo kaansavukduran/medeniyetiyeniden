@@ -9,13 +9,17 @@ Usage: python3 scripts/sprites.py [--preview DIR]
 
 What it does, in order:
  1. Grid analysis. The sources are downscaled AI renders; adjacent-pixel
-    differences show no periodic phase for block sizes 2, 3 or 4, so there is
-    no hidden low-resolution grid to recover. The pipeline therefore imposes a
-    uniform 2 px block, which is exactly the scene's `density = 2` grid
-    (64x64 logical pixels per 128x128 cell). The measured phase profile is
-    printed so the claim can be re-checked.
- 2. Each 2x2 block becomes one logical pixel: opaque when at least 2 of the 4
-    source pixels are opaque, colour = mean of the opaque source pixels.
+    differences show no periodic phase for block sizes 2, 3 or 4 (the spread
+    is printed as grid_phase_spread), so there is no hidden low-resolution
+    grid to recover. Instead each character gets a uniform block size chosen
+    so that block x scene draw scale = the scene's `density = 2`:
+      Aion is drawn at 2x in scenes  -> 1 px blocks (128x128 logical),
+      Omer is drawn at 1x            -> 2 px blocks (64x64 logical).
+    Either way one sprite logical pixel is exactly one background pixel.
+ 2. Each block becomes one logical pixel: opaque when at least half of its
+    source pixels are opaque, colour = mean of the opaque source pixels, or,
+    for 2 px blocks, the darkest/brightest source pixel when the block holds
+    a line or a highlight (so eye rims and highlights survive).
     Alpha is hard: 0 or 255.
  3. Silhouette clean-up: orphan pixels (fewer than 2 opaque neighbours) are
     removed, pin holes (7+ opaque neighbours) filled.
@@ -68,8 +72,8 @@ TRANSPARENT = -1
 #  - Aion is drawn at 2x in scenes, so his sheet keeps 1 px logical pixels.
 #  - Omer is drawn at 1x, so his sheet uses 2 px logical pixels.
 CHARACTERS = {
-    'aion': {'colors': 48, 'foot': 112, 'pivotX': 64, 'source_frames': 9, 'block': 1, 'scale': 2, 'shadowWidth': 24},
-    'omer': {'colors': 32, 'foot': 124, 'pivotX': 64, 'source_frames': 3, 'block': 2, 'scale': 1, 'shadowWidth': 20},
+    'aion': {'colors': 48, 'foot': 112, 'pivotX': 64, 'source_frames': 9, 'block': 1, 'scale': 2, 'shadowWidth': 24, 'shadowOffset': 11},
+    'omer': {'colors': 32, 'foot': 124, 'pivotX': 64, 'source_frames': 3, 'block': 2, 'scale': 1, 'shadowWidth': 20, 'shadowOffset': 5},
 }
 
 
@@ -540,8 +544,8 @@ def build_omer() -> tuple[list[np.ndarray], np.ndarray, dict, dict]:
         # step panel; talking is a small nod so the body never jumps sideways.
         'talk': {'frames': [0, 5], 'fps': 6},
         'walk': {'frames': hop, 'fps': 12, 'offsets': hop_offsets},
-        'celebrate': {'frames': hop + [3, 4, 3], 'fps': 12, 'loop': False,
-                      'offsets': hop_offsets + [[0, 0]] * 3},
+        'celebrate': {'frames': hop + [3, 4], 'fps': 12, 'loop': False,
+                      'offsets': hop_offsets + [[0, 0]] * 2},
         'work': {'frames': [0, 5, 5, 0, 6, 0], 'fps': 6},
     }
     return frames, palette, cfg, {'names': names, 'animations': animations}
@@ -576,7 +580,9 @@ def write_atlas(data: dict) -> None:
         '  scale: number\n'
         '  colors: number\n'
         '  frameNames: string[]\n'
+        '  /** Ground shadow half-width and horizontal offset in scene logical pixels. */\n'
         '  shadowWidth: number\n'
+        '  shadowOffset: number\n'
         '  animations: {\n'
         '    idle: SpriteAnimation\n'
         '    walk: SpriteAnimation\n'
@@ -613,7 +619,7 @@ def main() -> None:
         atlas['sheets'][name] = {
             'foot': cfg['foot'], 'pivotX': cfg['pivotX'], 'frames': len(frames), 'block': cfg['block'], 'scale': cfg['scale'],
             'colors': int(len(palette)), 'frameNames': meta['names'],
-            'shadowWidth': cfg['shadowWidth'],
+            'shadowWidth': cfg['shadowWidth'], 'shadowOffset': cfg['shadowOffset'],
             'animations': meta['animations'],
         }
         report[name] = {

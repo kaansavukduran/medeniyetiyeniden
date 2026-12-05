@@ -20,7 +20,9 @@ export interface SpriteSheet {
   scale: number
   colors: number
   frameNames: string[]
+  /** Ground shadow half-width and horizontal offset in scene logical pixels. */
   shadowWidth: number
+  shadowOffset: number
   animations: {
     idle: SpriteAnimation
     walk: SpriteAnimation
@@ -49,6 +51,7 @@ export const atlas: Atlas = {
       "colors": 48,
       "frameNames": ["idle", "talk", "wink", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "breath", "crouch", "jump", "jump-peak"],
       "shadowWidth": 24,
+      "shadowOffset": 11,
       "animations": {
         "idle": {
           "frames": [0, 0, 0, 0, 9, 9, 0, 0, 0, 1],
@@ -83,6 +86,7 @@ export const atlas: Atlas = {
       "colors": 32,
       "frameNames": ["open", "half", "closed", "blink-half", "blink-closed", "crouch", "stretch", "flap-1", "flap-2"],
       "shadowWidth": 20,
+      "shadowOffset": 5,
       "animations": {
         "idle": {
           "frames": [0, 0, 0, 0, 5, 5, 0, 0, 3, 4, 3, 0],
@@ -98,10 +102,10 @@ export const atlas: Atlas = {
           "offsets": [[0, 0], [0, -4], [0, -8], [0, -10], [0, -8], [0, -4], [0, 0], [0, 0]]
         },
         "celebrate": {
-          "frames": [5, 6, 7, 8, 7, 6, 5, 0, 3, 4, 3],
+          "frames": [5, 6, 7, 8, 7, 6, 5, 0, 3, 4],
           "fps": 12,
           "loop": false,
-          "offsets": [[0, 0], [0, -4], [0, -8], [0, -10], [0, -8], [0, -4], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
+          "offsets": [[0, 0], [0, -4], [0, -8], [0, -10], [0, -8], [0, -4], [0, 0], [0, 0], [0, 0], [0, 0]]
         },
         "work": {
           "frames": [0, 5, 5, 0, 6, 0],

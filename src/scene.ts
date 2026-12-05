@@ -1,4 +1,5 @@
 import type { Page, Theme } from './content'
+import { atlas, type GuideName, type SpriteAnimation, type SpriteSheet } from './atlas'
 
 export const sceneNames: Record<Theme, string> = {
   river: 'Dere kıyısı', shelter: 'İlk kamp', fire: 'Isınma alanı', supplies: 'Saha deposu',
@@ -6,20 +7,29 @@ export const sceneNames: Record<Theme, string> = {
   optics: 'Optik masası', digital: 'Devre atölyesi', chip: 'Üretim laboratuvarı',
 }
 
-type Outcome = 'idle' | 'success' | 'retry'
+export type Outcome = 'idle' | 'success' | 'retry'
 type Point = [number, number]
+
+/** Which atlas cell the guide shows, plus an optional lift in sheet pixels. */
+interface Pose { frame: number; offset: [number, number] }
+
+interface SceneState {
+  pose: Pose
+  /** 0..1 progress of the river walk towards the work spot. */
+  stride: number
+  /** Ambient animation tick at about 12 fps; undefined for a still image. */
+  tick?: number
+}
 
 const density = 2
 export const sceneWidth = 720
 export const sceneHeight = 440
 export const modelWidth = sceneWidth
 export const modelHeight = 220
-const tile = 128
+const tile = atlas.cell
 const pixel = (value: number) => Math.round(value * density)
-const guideSprites = {
-  aion: { foot: 112, scale: 2, walk: [3, 4, 5, 6, 7, 8], shadowOffset: 11, shadowWidth: 24 },
-  omer: { foot: 124, scale: 1, walk: [0], shadowOffset: 5, shadowWidth: 20 },
-}
+// Snap a canvas coordinate to the scene's logical pixel grid (density x density blocks).
+const onGrid = (value: number) => Math.round(value / density) * density
 const walkDuration = 380
 const backgrounds = new Map<string, HTMLCanvasElement>()
 const props = new Map<string, HTMLCanvasElement>()
@@ -50,7 +60,36 @@ export function polygon(ctx: CanvasRenderingContext2D, color: string, points: Po
   }
 }
 
+const sheetFor = (page: Page): SpriteSheet => atlas.sheets[page.guide ?? 'aion']
+
+function animationPose(animation: SpriteAnimation, step: number): Pose {
+  const index = animation.loop === false ? Math.min(step, animation.frames.length - 1) : step % animation.frames.length
+  const offset = animation.offsets?.[index]
+  return { frame: animation.frames[index], offset: offset ? [offset[0], offset[1]] : [0, 0] }
+}
+
+const successFrame = (sheet: SpriteSheet) => {
+  const celebrate = sheet.animations.celebrate
+  return celebrate ? celebrate.frames[celebrate.frames.length - 1] : sheet.animations.talk.frames[1] ?? 0
+}
+
+function stillState(page: Page, outcome: Outcome, elapsed: number): SceneState {
+  const sheet = sheetFor(page)
+  const { idle, talk, walk } = sheet.animations
+  const walking = page.theme === 'river' && elapsed > 0 && elapsed < walkDuration
+  const pose: Pose = walking ? animationPose(walk, Math.floor(elapsed * walk.frames.length / walkDuration))
+    : outcome === 'success' ? { frame: elapsed > walkDuration || elapsed === 0 ? successFrame(sheet) : talk.frames[1] ?? 0, offset: [0, 0] }
+    : outcome === 'retry' ? { frame: talk.frames[1] ?? 0, offset: [0, 0] }
+    : { frame: idle.frames[0], offset: [0, 0] }
+  const stride = page.theme === 'river' && outcome === 'success' ? Math.min(1, elapsed / walkDuration) : 0
+  return { pose, stride }
+}
+
 export function drawScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImageElement, outcome: Outcome, elapsed = 0) {
+  paintScene(canvas, page, guide, outcome, stillState(page, outcome, elapsed))
+}
+
+function paintScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImageElement, outcome: Outcome, state: SceneState) {
   const screen = canvas.getContext('2d')
   if (!screen) return
   const { theme } = page
@@ -268,16 +307,22 @@ export function drawScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImag
     atDepth(y, () => ctx.drawImage(layer, pixel(x), pixel(top)))
   }
   const actor = (x: number, ground: number) => atDepth(ground, () => {
-    const { foot, scale, walk, shadowOffset, shadowWidth } = guideSprites[page.guide ?? 'aion']
+    const { foot, pivotX, scale, shadowOffset, shadowWidth } = sheetFor(page)
+    const { frame, offset } = state.pose
+    // A guide in the air keeps a smaller shadow on the ground.
+    const lift = Math.max(0, -offset[1] * scale / density)
+    const spread = Math.max(.6, 1 - lift / 14)
     const shadow = x + shadowOffset
-    disc('#23352e62', shadow, ground + .5, shadowWidth, 3.5)
-    disc('#28352b48', shadow, ground, shadowWidth * .62, 1.5)
-    const walking = theme === 'river' && elapsed > 0 && elapsed < walkDuration
-    const frame = walking ? walk[Math.floor(elapsed * walk.length / walkDuration)]
-      : outcome === 'success' ? (elapsed > walkDuration || elapsed === 0 ? 2 : 1)
-      : outcome === 'retry' ? 1 : 0
+    disc('#23352e62', shadow, ground + .5, shadowWidth * spread, 3.5)
+    disc('#28352b48', shadow, ground, shadowWidth * .62 * spread, 1.5)
+    if (!guide.complete || !guide.naturalWidth) return
+    // block x scale equals density (checked in tests/art.test.ts), so with the
+    // anchor snapped to the grid every sprite pixel lands on a background pixel.
     const size = tile * scale
-    ctx.drawImage(guide, frame * tile, 0, tile, tile, pixel(x) - size / 2, pixel(ground) - foot * scale, size, size)
+    const left = onGrid(pixel(x)) - pivotX * scale + offset[0] * scale
+    const top = onGrid(pixel(ground)) - foot * scale + offset[1] * scale
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(guide, frame * tile, 0, tile, tile, left, top, size, size)
   })
 
   if (outcome !== 'idle') {
@@ -369,7 +414,7 @@ export function drawScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImag
     })
     if (theme === 'digital' && outcome === 'success') atDepth(176, () => disc('#dcea99', 280.5, 124, 2.5))
   } else {
-    const stride = theme === 'river' && outcome === 'success' ? Math.min(1, elapsed / walkDuration) : 0
+    const stride = state.stride
     const guideX = theme === 'field' ? 107 : theme === 'watermill' ? 148 : 185
     actor(guideX + 43 * stride, 186 + 22 * stride)
     if (theme === 'shelter' || theme === 'fire') prop(173, 225, 105, 110, 82, () => {
@@ -480,6 +525,80 @@ export function drawScene(canvas: HTMLCanvasElement, page: Page, guide: HTMLImag
       rect('#d1be84', 135, 112.5, 6, .5)
     })
   }
+  // Ambient details: one small, theme-specific loop drawn in whole logical
+  // pixels (density x density blocks) so it shares the background's grid.
+  const ambient = (tick: number) => {
+    const cell = (color: string, x: number, y: number, width = 1, height = 1) => rect(color, Math.round(x), Math.round(y), width, height)
+    let glintSeed = 9157
+    const glintRandom = () => {
+      glintSeed = (Math.imul(glintSeed, 1103515245) + 12345) | 0
+      return (glintSeed >>> 0) / 4294967296
+    }
+    if (wet) {
+      // Rain: short streaks falling 3 logical pixels per tick.
+      for (let i = 0; i < 26; i++) {
+        const x = glintRandom() * w
+        const y = 12 + (glintRandom() * 200 + tick * 3) % 200
+        cell('#9aaba1', x, y, 1, 2)
+      }
+    }
+    if (theme === 'river' || theme === 'watermill') {
+      // Water shimmer: glints that slide downstream and fade in and out.
+      const spots: [number, number, number][] = []
+      while (spots.length < 14) {
+        const y = 138 + glintRandom() * 60
+        const maxX = y > 199 ? 27 : y < 149 ? 58 : (y < 176 ? 85 : 50)
+        const length = 2 + Math.floor(glintRandom() * 4)
+        const x = glintRandom() * (maxX - length - 4)
+        spots.push([x, y, length])
+      }
+      if (theme === 'watermill') for (let i = 0; i < 5; i++) spots.push([150 + i * 13, 162 + (i % 2) * 2, 3])
+      spots.forEach(([x, y, length], i) => {
+        const phase = (tick + i * 5) % 18
+        if (phase < 7) cell(phase === 3 ? '#d6e3cc' : '#a9c2ab', x + Math.floor(phase / 3), y, length, 1)
+      })
+    } else if (theme === 'fire') {
+      atDepth(194.5, () => {
+        const sway = [0, 1, 0, -1, 0, 1, -1, 0][tick % 8]
+        const height = [1, 2, 1, 3, 2, 1, 2, 1][tick % 8]
+        cell('#e68746', 110 + sway, 170 - height, 1, height)
+        cell('#f4c974', 110 + sway, 179 - (tick % 3), 1, 2)
+        for (let i = 0; i < 2; i++) {
+          const rise = (tick + i * 9) % 18
+          if (rise < 14) cell(rise < 7 ? '#f0c070' : '#c49c68', 107 + i * 5 + (rise >> 2) % 2, 166 - rise, 1, 1)
+        }
+      })
+    } else if (!indoors) {
+      // A small cloud drifting one logical pixel every three ticks.
+      const x = Math.floor(tick / 3) % (w + 40) - 30
+      const light = evening ? '#65726b' : '#e7e4c0'
+      const shade = evening ? '#526262' : '#c0c9aa'
+      cell(shade, x - 1, 22, 20, 1)
+      cell(light, x + 1, 21, 16, 1)
+      cell(light, x + 5, 20, 8, 1)
+    } else {
+      atDepth(177, () => {
+        if (theme === 'workshop') {
+          const phase = tick % 30
+          if (phase < 4) for (let i = 0; i <= phase; i++) cell(i === phase ? '#fff1c4' : '#e7b665', 257 + i, 121 - i * 2, 1, 1)
+        } else if (theme === 'power') {
+          const on = Math.floor(tick / 4) % 2
+          cell(on ? '#f6df8e' : '#b99b61', 282, 117, 3, 2)
+          cell(on ? '#b99b61' : '#f6df8e', 296, 117, 3, 2)
+        } else if (theme === 'digital') {
+          if (Math.floor(tick / 3) % 3 !== 2) cell('#e6f3a8', 254, 118, 4, 1)
+          cell(tick % 12 < 6 ? '#dcea99' : '#7f8a63', 237 + (Math.floor(tick / 2) % 6) * 9, 127, 1, 1)
+        } else if (theme === 'optics') {
+          const length = outcome === 'success' ? 64 : 41
+          cell('#fff3ca', 226 + (tick * 3) % (length - 2), 112, 2, 1)
+        } else if (theme === 'chip') {
+          cell(tick % 16 < 8 ? '#cfe8a8' : '#5d7066', 293, 130, 2, 2)
+          if (tick % 24 < 3) cell('#eef2dc', 250 + (tick % 24) * 8, 119, 3, 1)
+        }
+      })
+    }
+  }
+  if (state.tick !== undefined) ambient(state.tick)
   actors.sort((a, b) => a.y - b.y).forEach(item => item.paint())
   if (showGrid) {
     for (let x = 0; x < w; x += 4) rect('#ffffff26', x, 0, .5, h)
@@ -528,5 +647,127 @@ export function drawModel(canvas: HTMLCanvasElement, model: 'alignment' | 'focus
     line('#966a35', [[63, 30], [156, 55], [249, 80], [283, 89]], 1)
     line(value === 30 ? '#4c7852' : '#6b4b62', [[screen, 14], [screen, 96]], 4)
     if (value === 30) line('#525843', [[screen - 7, 55], [screen - 7, 80], [screen - 12, 73], [screen - 7, 80], [screen - 2, 73]], 2)
+  }
+}
+
+export interface SceneAnimation {
+  /** Stop the loop and release observers and listeners. */
+  stop(): void
+  /** Play the guide's reaction: success = (walk then) celebrate, retry = talk. */
+  react(kind: 'success' | 'retry'): void
+}
+
+export interface AnimateSceneOptions {
+  /** Outcome shown when the loop starts (default 'idle'). */
+  outcome?: Outcome
+  /** Called after every frame is drawn into `canvas`, e.g. to copy an offscreen world canvas to the visible one. */
+  onFrame?: (canvas: HTMLCanvasElement) => void
+  /** Element whose on-screen state gates the loop. Defaults to `canvas` when it is in the document. */
+  visibilityTarget?: Element
+  /** Ambient frame rate, default 12. */
+  fps?: number
+}
+
+/**
+ * Ambient scene loop: guide breathing/blinking plus one theme detail, at about
+ * 12 fps on a single requestAnimationFrame. Paused while the target is off-screen
+ * or the tab is hidden. Under prefers-reduced-motion it draws one still image and
+ * react() only redraws the final pose.
+ */
+export function animateScene(canvas: HTMLCanvasElement, page: Page, sprites: Record<GuideName, HTMLImageElement>,
+  options: AnimateSceneOptions = {}): SceneAnimation {
+  const guide = sprites[page.guide ?? 'aion']
+  const sheet = sheetFor(page)
+  const frameMs = 1000 / (options.fps ?? 12)
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  let outcome: Outcome = options.outcome ?? 'idle'
+  let reaction: { kind: 'success' | 'retry'; start: number; walk: boolean } | undefined
+  let walked = outcome === 'success' && page.theme === 'river' ? 1 : 0
+  const start = performance.now()
+  let raf = 0
+  let lastTick = -1
+  let onScreen = true
+  let stopped = false
+
+  const still = () => {
+    paintScene(canvas, page, guide, outcome, { ...stillState(page, outcome, 0), stride: walked })
+    options.onFrame?.(canvas)
+  }
+  const render = (now: number, tick: number) => {
+    const { idle, talk, walk, celebrate } = sheet.animations
+    const step = (animation: SpriteAnimation, elapsed: number) => Math.floor(elapsed * animation.fps / 1000)
+    let pose = animationPose(idle, step(idle, now - start))
+    if (reaction) {
+      const elapsed = now - reaction.start
+      if (reaction.kind === 'retry') {
+        const length = talk.frames.length * 3
+        if (step(talk, elapsed) < length) pose = animationPose(talk, step(talk, elapsed))
+        else reaction = undefined
+      } else {
+        const walkTime = reaction.walk ? walkDuration : 0
+        if (elapsed < walkTime) {
+          pose = animationPose(walk, Math.floor(elapsed * walk.frames.length / walkDuration))
+          paintScene(canvas, page, guide, outcome, { pose, stride: Math.min(1, elapsed / walkDuration), tick })
+          options.onFrame?.(canvas)
+          return
+        }
+        if (reaction.walk) walked = 1
+        const dance = celebrate ?? { frames: [successFrame(sheet)], fps: 4, loop: false }
+        const danceStep = step(dance, elapsed - walkTime)
+        if (danceStep < dance.frames.length + 2) pose = animationPose({ ...dance, loop: false }, danceStep)
+        else reaction = undefined
+      }
+    }
+    paintScene(canvas, page, guide, outcome, { pose, stride: walked, tick })
+    options.onFrame?.(canvas)
+  }
+  const loop = (now: number) => {
+    raf = 0
+    if (stopped) return
+    const tick = Math.floor((now - start) / frameMs)
+    if (tick !== lastTick) {
+      lastTick = tick
+      render(now, tick)
+    }
+    schedule()
+  }
+  const schedule = () => {
+    if (!raf && !stopped && !reduced && onScreen && !document.hidden) raf = requestAnimationFrame(loop)
+  }
+  const visibility = () => schedule()
+  const target = options.visibilityTarget ?? (canvas.isConnected ? canvas : undefined)
+  const observer = target && typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(entries => {
+      onScreen = entries.some(entry => entry.isIntersecting)
+      schedule()
+    })
+    : undefined
+  if (reduced) still()
+  else {
+    render(start, 0)
+    observer?.observe(target!)
+    document.addEventListener('visibilitychange', visibility)
+    schedule()
+  }
+  return {
+    stop() {
+      stopped = true
+      if (raf) cancelAnimationFrame(raf)
+      raf = 0
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', visibility)
+    },
+    react(kind) {
+      if (stopped) return
+      outcome = kind
+      if (reduced) {
+        if (kind === 'success' && page.theme === 'river') walked = 1
+        still()
+        return
+      }
+      reaction = { kind, start: performance.now(), walk: kind === 'success' && page.theme === 'river' && walked < 1 }
+      lastTick = -1
+      schedule()
+    },
   }
 }
