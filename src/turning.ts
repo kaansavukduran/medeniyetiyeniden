@@ -7,7 +7,7 @@ import { connectFlip, type Flip, type FlipDirection } from './flip'
 import { campOf, entries, leafMarkup } from './book'
 import { connectCamp } from './camp-board'
 import { connectLab } from './workbench'
-import { drawPlate, type Sprites } from './plate'
+import { drawPlate, sheetOf, type Sprites } from './plate'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
 
 export interface TurnerHost {
@@ -88,7 +88,7 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   const solved = host.solved(index)
   try {
     if (bench) connectLab(bench, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved: noop, saveStock: noop })
-    else if (board && camp) connectCamp(board, camp, host.sprites[page.guide ?? 'aion'], { saved: undefined, stock: undefined, persist: noop, solved, onSolved: noop })
+    else if (board && camp) connectCamp(board, camp, { image: host.sprites[page.guide ?? 'aion'], sheet: sheetOf(page) }, { saved: undefined, stock: undefined, persist: noop, solved, onSolved: noop })
   } catch {
     // A face is decoration; a failed preview must never block the turn.
   }

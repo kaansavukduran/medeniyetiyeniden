@@ -7,8 +7,7 @@ import { inflateSync } from 'node:zlib'
 import { atlas } from '../src/atlas.ts'
 
 const artDir = fileURLToPath(new URL('../public/art/', import.meta.url))
-const sceneDensity = 2
-const paletteLimit = { aion: 48, omer: 32 } as const
+const paletteLimit = 64
 
 function pngSize(file: string) {
   const data = readFileSync(join(artDir, file))
@@ -82,101 +81,88 @@ function decodePng(file: string): Bitmap {
   return { width, height, rgba }
 }
 
-function cellStats(image: Bitmap, frame: number) {
-  const { cell } = atlas
-  let top = cell
+function cellStats(image: Bitmap, cell: number, frame: number) {
   let bottom = -1
-  let left = cell
-  let right = -1
   for (let y = 0; y < cell; y++) {
     for (let x = 0; x < cell; x++) {
-      if (image.rgba[(y * image.width + frame * cell + x) * 4 + 3]) {
-        top = Math.min(top, y)
-        bottom = Math.max(bottom, y)
+      if (image.rgba[(y * image.width + frame * cell + x) * 4 + 3] > 127) bottom = Math.max(bottom, y)
+    }
+  }
+  // Feet centre: horizontal extent of the lowest six opaque rows, as scripts/sprites.py measures it.
+  let left = cell
+  let right = -1
+  for (let y = Math.max(0, bottom - 5); y <= bottom; y++) {
+    for (let x = 0; x < cell; x++) {
+      if (image.rgba[(y * image.width + frame * cell + x) * 4 + 3] > 127) {
         left = Math.min(left, x)
         right = Math.max(right, x)
       }
     }
   }
-  return { top, foot: bottom + 1, centre: (left + right + 1) / 2 }
+  return { foot: bottom + 1, centre: (left + right + 1) / 2 }
 }
 
-test('book artwork and guide atlas cells meet the 128-pixel minimum', () => {
+function webpSize(file: string) {
+  const data = readFileSync(join(artDir, file))
+  assert.equal(data.toString('ascii', 0, 4) + data.toString('ascii', 8, 12), 'RIFFWEBP', file)
+  assert.equal(data.toString('ascii', 12, 16), 'VP8 ', file + ': lossy VP8 expected')
+  return [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff]
+}
+
+test('book artwork is at least 128 pixels on each side', () => {
   for (const file of readdirSync(artDir, { recursive: true }).map(String).filter(name => name.endsWith('.png'))) {
     assert.ok(pngSize(file).every(size => size >= 128), file)
   }
-  assert.equal(atlas.cell, 128)
+})
+
+test('the eight scene plates are 768 x 469', () => {
+  for (const name of ['river', 'field', 'workshop', 'mill', 'power', 'optics', 'digital', 'chip']) {
+    assert.deepEqual(webpSize(`atlas/${name}.webp`), [768, 469], name)
+  }
 })
 
 for (const name of ['aion', 'omer'] as const) {
-  const sheet = atlas.sheets[name]
-  const image = decodePng(`${name}.png`)
+  const sheet = atlas[name]
+  const image = decodePng(sheet.file)
 
-  test(`${name}: sheet is frames x 128 wide and 128 tall`, () => {
-    assert.equal(image.width, sheet.frames * atlas.cell)
-    assert.equal(image.height, atlas.cell)
+  test(`${name}: sheet width is frames x cell and the cell is 192 px`, () => {
+    assert.equal(sheet.cell, 192)
+    assert.equal(image.width, sheet.frames * sheet.cell)
+    assert.equal(image.height, sheet.cell)
     assert.equal(sheet.frameNames.length, sheet.frames)
+    assert.deepEqual(pngSize(sheet.portrait), [256, 256])
   })
 
-  test(`${name}: logical pixels sit on the scene's density-${sceneDensity} grid`, () => {
-    assert.equal(sheet.block * sheet.scale, sceneDensity)
-    assert.equal(atlas.cell % sheet.block, 0)
-    assert.equal(sheet.foot % sheet.block, 0)
-    assert.equal(sheet.pivotX % sheet.block, 0)
-    // Every block x block square is a single colour.
-    const { width, rgba } = image
-    for (let y = 0; y < image.height; y += sheet.block) {
-      for (let x = 0; x < width; x += sheet.block) {
-        const first = (y * width + x) * 4
-        for (let dy = 0; dy < sheet.block; dy++) {
-          for (let dx = 0; dx < sheet.block; dx++) {
-            const at = ((y + dy) * width + x + dx) * 4
-            for (let c = 0; c < 4; c++) assert.equal(rgba[at + c], rgba[first + c], `${name} block at ${x},${y}`)
-          }
-        }
-      }
-    }
-  })
-
-  test(`${name}: alpha is only 0 or 255 and the palette is within ${paletteLimit[name]} colours`, () => {
+  test(`${name}: alpha is only 0 or 255 and the atlas states the real colour count`, () => {
     const colours = new Set<number>()
     for (let i = 0; i < image.rgba.length; i += 4) {
       const alpha = image.rgba[i + 3]
       assert.ok(alpha === 0 || alpha === 255, `${name}: soft alpha ${alpha} at pixel ${i / 4}`)
-      if (alpha) colours.add((image.rgba[i] << 16) | (image.rgba[i + 1] << 8) | image.rgba[i + 2])
+      if (alpha) colours.add((image.rgba[i] << 24 >>> 0) + (image.rgba[i + 1] << 16) + (image.rgba[i + 2] << 8) + alpha)
     }
-    assert.ok(colours.size <= paletteLimit[name], `${name}: ${colours.size} colours`)
-    assert.ok(colours.size <= sheet.colors, `${name}: atlas says ${sheet.colors} colours, sheet has ${colours.size}`)
+    assert.equal(colours.size, sheet.colors, `${name}: atlas says ${sheet.colors} colours, sheet has ${colours.size}`)
+    // Only a cleaned sheet promises a small palette; the drawn originals ship as they are.
+    if (sheet.cleaned) assert.ok(colours.size <= paletteLimit, `${name}: ${colours.size} colours`)
   })
 
-  test(`${name}: foot baseline is identical in every frame and standing frames sit on the pivot`, () => {
+  test(`${name}: the foot line is identical in every frame`, () => {
     for (let frame = 0; frame < sheet.frames; frame++) {
-      assert.equal(cellStats(image, frame).foot, sheet.foot, `${name} frame ${frame} foot drift`)
+      assert.equal(cellStats(image, sheet.cell, frame).foot, sheet.foot, `${name} frame ${frame} foot drift`)
     }
-    const { idle, talk, work } = sheet.animations
-    const standing = new Set([...idle.frames, ...talk.frames, ...(work?.frames ?? [])])
-    for (const frame of standing) {
-      const { centre } = cellStats(image, frame)
-      assert.ok(Math.abs(centre - sheet.pivotX) <= sheet.block, `${name} frame ${frame} centre ${centre}`)
-    }
+    assert.equal(cellStats(image, sheet.cell, 0).centre, sheet.pivotX)
   })
 
-  test(`${name}: every animation frame exists and offsets stay on the grid`, () => {
-    assert.ok(sheet.animations.idle && sheet.animations.walk && sheet.animations.talk)
+  test(`${name}: every animation frame exists and offsets are whole pixels`, () => {
+    for (const action of ['idle', 'point', 'tool', 'note', 'celebrate'] as const) assert.ok(sheet.animations[action], `${name}.${action}`)
     for (const [label, animation] of Object.entries(sheet.animations)) {
-      if (!animation) continue
       assert.ok(animation.frames.length > 0 && animation.fps > 0 && animation.fps <= 24, `${name}.${label}`)
       for (const frame of animation.frames) assert.ok(Number.isInteger(frame) && frame >= 0 && frame < sheet.frames, `${name}.${label} frame ${frame}`)
       if (animation.offsets) {
         assert.equal(animation.offsets.length, animation.frames.length, `${name}.${label} offsets`)
-        for (const [x, y] of animation.offsets) assert.ok(Number.isInteger(x / sheet.block) && Number.isInteger(y / sheet.block), `${name}.${label} offset ${x},${y}`)
+        for (const [x, y] of animation.offsets) assert.ok(Number.isInteger(x) && Number.isInteger(y), `${name}.${label} offset ${x},${y}`)
       }
     }
+    // A celebration lifts the guide off the ground at least once.
+    assert.ok(sheet.animations.celebrate.offsets?.some(([, y]) => y < 0), `${name} celebrate hop`)
   })
 }
-
-test('omer has a real loop of at least 6 frames', () => {
-  const { walk, idle } = atlas.sheets.omer.animations
-  assert.ok(new Set(walk.frames).size >= 4 && walk.frames.length >= 6)
-  assert.ok(idle.frames.length >= 6 && new Set(idle.frames).size >= 3)
-})

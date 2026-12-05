@@ -80,3 +80,10 @@
   margin-top: 4px;
   font-size: 13px;
 }
+
+.atlas-portrait {
+  display: block;
+  margin: 0 0 10px;
+  border-radius: 4px;
+  background: #ede4cd;
+}

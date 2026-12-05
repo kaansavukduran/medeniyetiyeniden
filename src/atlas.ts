@@ -2,115 +2,113 @@
 export interface SpriteAnimation {
   frames: number[]
   fps: number
-  /** Optional per-frame offsets in sheet pixels (multiples of the block size). */
+  /** Optional per-frame offsets in whole sheet pixels, e.g. a hop. */
   offsets?: [number, number][]
   loop?: boolean
 }
 
 export interface SpriteSheet {
-  /** Row just below the lowest opaque pixel in every cell. */
-  foot: number
-  /** Horizontal anchor inside each cell. */
-  pivotX: number
-  /** Number of cells in the sheet (sheet width = frames x cell). */
+  /** Path below public/art/. */
+  file: string
+  /** 256 x 256 portrait for the walkthrough panel, below public/art/. */
+  portrait: string
+  /** Square cell size in sheet pixels; sheet width = frames x cell. */
+  cell: number
   frames: number
-  /** Logical pixel size of the cleaned art in sheet pixels. */
-  block: number
-  /** Draw scale in scene canvas pixels; block x scale equals the scene density (2). */
-  scale: number
+  /** Row just below the lowest opaque pixel, the same in every cell. */
+  foot: number
+  /** Horizontal centre of the feet in frame 0. */
+  pivotX: number
+  /** Distinct opaque colours in the shipped sheet. */
   colors: number
+  /** True when the shipped sheet is the clean-up output, false when it is the drawn original. */
+  cleaned: boolean
   frameNames: string[]
-  /** Ground shadow half-width and horizontal offset in scene logical pixels. */
-  shadowWidth: number
-  shadowOffset: number
   animations: {
     idle: SpriteAnimation
-    walk: SpriteAnimation
-    talk: SpriteAnimation
-    celebrate?: SpriteAnimation
-    work?: SpriteAnimation
+    /** Showing or pointing while the reader works. */
+    point: SpriteAnimation
+    /** Holding a tool, for benches that are handled. */
+    tool: SpriteAnimation
+    /** Taking a note after a check that did not pass. */
+    note: SpriteAnimation
+    celebrate: SpriteAnimation
   }
 }
 
 export type GuideName = 'aion' | 'omer'
+export type GuideAction = keyof SpriteSheet['animations']
 
-export interface Atlas {
-  cell: number
-  sheets: Record<GuideName, SpriteSheet>
-}
-
-export const atlas: Atlas = {
-  "cell": 128,
-  "sheets": {
-    "aion": {
-      "foot": 112,
-      "pivotX": 64,
-      "frames": 13,
-      "block": 1,
-      "scale": 2,
-      "colors": 48,
-      "frameNames": ["idle", "talk", "wink", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "breath", "crouch", "jump", "jump-peak"],
-      "shadowWidth": 24,
-      "shadowOffset": 11,
-      "animations": {
-        "idle": {
-          "frames": [0, 0, 0, 0, 9, 9, 0, 0, 0, 1],
-          "fps": 4
-        },
-        "talk": {
-          "frames": [0, 1],
-          "fps": 6
-        },
-        "walk": {
-          "frames": [3, 4, 5, 6, 7, 8],
-          "fps": 12
-        },
-        "celebrate": {
-          "frames": [10, 11, 12, 11, 10, 2],
-          "fps": 10,
-          "loop": false,
-          "offsets": [[0, 0], [0, -3], [0, -5], [0, -3], [0, 0], [0, 0]]
-        },
-        "work": {
-          "frames": [0, 9, 9, 0, 1, 0],
-          "fps": 6
-        }
+export const atlas: Record<GuideName, SpriteSheet> = {
+  "aion": {
+    "file": "atlas/aion.png",
+    "portrait": "atlas/aion-portrait.png",
+    "cell": 192,
+    "frames": 14,
+    "foot": 179,
+    "pivotX": 115.5,
+    "colors": 51636,
+    "cleaned": false,
+    "frameNames": ["idle", "point-1", "point-2", "point-3", "note-1", "note-2", "note-3", "tool-1", "tool-2", "tool-3", "front", "profile", "lean-point", "write"],
+    "animations": {
+      "idle": {
+        "frames": [0],
+        "fps": 1
+      },
+      "point": {
+        "frames": [1, 2, 3, 3, 3, 2],
+        "fps": 6
+      },
+      "tool": {
+        "frames": [7, 8, 9, 9, 8],
+        "fps": 6
+      },
+      "note": {
+        "frames": [4, 5, 6, 13, 13, 13],
+        "fps": 5,
+        "loop": false
+      },
+      "celebrate": {
+        "frames": [2, 3, 3, 3, 12, 12, 12, 0],
+        "fps": 8,
+        "loop": false,
+        "offsets": [[0, 0], [0, -6], [0, -10], [0, -6], [0, 0], [0, -6], [0, 0], [0, 0]]
       }
-    },
-    "omer": {
-      "foot": 124,
-      "pivotX": 64,
-      "frames": 9,
-      "block": 2,
-      "scale": 1,
-      "colors": 32,
-      "frameNames": ["open", "half", "closed", "blink-half", "blink-closed", "crouch", "stretch", "flap-1", "flap-2"],
-      "shadowWidth": 20,
-      "shadowOffset": 5,
-      "animations": {
-        "idle": {
-          "frames": [0, 0, 0, 0, 5, 5, 0, 0, 3, 4, 3, 0],
-          "fps": 6
-        },
-        "talk": {
-          "frames": [0, 5],
-          "fps": 6
-        },
-        "walk": {
-          "frames": [5, 6, 7, 8, 7, 6, 5, 0],
-          "fps": 12,
-          "offsets": [[0, 0], [0, -4], [0, -8], [0, -10], [0, -8], [0, -4], [0, 0], [0, 0]]
-        },
-        "celebrate": {
-          "frames": [5, 6, 7, 8, 7, 6, 5, 0, 3, 4],
-          "fps": 12,
-          "loop": false,
-          "offsets": [[0, 0], [0, -4], [0, -8], [0, -10], [0, -8], [0, -4], [0, 0], [0, 0], [0, 0], [0, 0]]
-        },
-        "work": {
-          "frames": [0, 5, 5, 0, 6, 0],
-          "fps": 6
-        }
+    }
+  },
+  "omer": {
+    "file": "atlas/omer.png",
+    "portrait": "atlas/omer-portrait.png",
+    "cell": 192,
+    "frames": 10,
+    "foot": 179,
+    "pivotX": 89.5,
+    "colors": 11060,
+    "cleaned": false,
+    "frameNames": ["idle", "show-1", "show-2", "show-3", "note-1", "note-2", "note-3", "tool-1", "tool-2", "tool-3"],
+    "animations": {
+      "idle": {
+        "frames": [0],
+        "fps": 1
+      },
+      "point": {
+        "frames": [1, 2, 3, 3, 3, 2],
+        "fps": 6
+      },
+      "tool": {
+        "frames": [7, 8, 9, 9, 8],
+        "fps": 6
+      },
+      "note": {
+        "frames": [4, 5, 6, 6, 6, 6],
+        "fps": 5,
+        "loop": false
+      },
+      "celebrate": {
+        "frames": [2, 3, 3, 3, 2, 3, 3, 0],
+        "fps": 8,
+        "loop": false,
+        "offsets": [[0, 0], [0, -6], [0, -10], [0, -6], [0, 0], [0, -6], [0, 0], [0, 0]]
       }
     }
   }

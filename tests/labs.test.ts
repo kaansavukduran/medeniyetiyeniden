@@ -85,3 +85,18 @@ test('the quest text follows the house style', () => {
     }
   }
 })
+
+test('controls set from the model are on/off toggles the quest needs', () => {
+  for (const [name, bench] of all) {
+    for (const index of bench.inModel ?? []) {
+      const control = bench.controls[index]
+      assert.ok(control && control.min === 0 && control.max === 1 && !control.options, name + ' in-model control ' + index)
+      assert.ok(!bench.quest.lock?.includes(index), name + ' in-model control is not a given')
+    }
+  }
+  // Observation: inspecting the second branch is the second trace; the wheel's coupling joins the shaft.
+  assert.deepEqual(benches.observation.inModel, [2])
+  assert.equal(benches.observation.quest.solution[2], 1)
+  assert.deepEqual(benches.wheel.inModel, [1])
+  assert.equal(benches.wheel.quest.solution[1], 1)
+})

@@ -11,6 +11,8 @@ export interface LabOptions {
   onSolved: () => void
   /** Called after every press of Dene while the quest is open: true when the quest is met. */
   onChecked?: (ok: boolean) => void
+  /** Called when the reader changes the model, so the guide in the scene banner can react. */
+  onWork?: () => void
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]!))
@@ -22,9 +24,18 @@ export function labMarkup(name: LabName) {
     '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
     '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
-    '</div><p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
+    (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
+      '%" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
+    (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
+    '</div>' + (name === 'observation' ? '<dl class="field-record" hidden><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '<p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
+      // Set from the model itself; the form control stays in the DOM for the read-outs but is not shown.
+      if (bench.inModel?.includes(index)) {
+        return '<label class="bench-toggle" data-control="' + index + '" data-in-model hidden><input type="checkbox" id="' + id + '" tabindex="-1"' + (control.value ? ' checked' : '') +
+          '><span>' + control.label + '</span></label>'
+      }
       if (control.options) {
         return '<label class="bench-toggle" for="' + id + '" data-control="' + index + '"><span>' + control.label + '</span><select id="' + id + '">' +
           control.options.map((label, step) => '<option value="' + step + '"' + (step === control.value ? ' selected' : '') + '>' + label + '</option>').join('') +
@@ -45,6 +56,12 @@ export function labMarkup(name: LabName) {
     (bench.saveStock ? '<button class="secondary bench-save" type="button">Su defterine yaz</button><span class="bench-saved" role="status"></span>' : '') +
     '</div></fieldset>'
 }
+
+// Model coordinates are 360 x 110 logical pixels; buttons are placed in percent of that.
+const branchX = [62, 160]
+// Branch buttons sit on the upper trunk so the trace on the limb stays visible.
+const branchSpots = branchX.map((x, index) => ({ left: (x + 5) / 3.6, top: 27 / 1.1, label: index ? 'İkinci dalı incele' : 'Birinci dalı incele' }))
+const couplingSpot = { left: 204 / 3.6, top: 80 / 1.1 }
 
 const draggable: Partial<Record<LabName, {
   label: string
@@ -88,7 +105,12 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   let changes = 0
   let solvedAt = 0
   let stopCelebration: (() => void) | undefined
+  let branch = -1
+  const branches = [...root.querySelectorAll<HTMLButtonElement>('.branch-target')]
+  const record = root.querySelector<HTMLElement>('.field-record')
+  const coupling = root.querySelector<HTMLButtonElement>('.coupling')
   const full = () => questValues(bench, values(), memory)
+  const work = () => options.onWork?.()
 
   function setValues(next: number[]) {
     next.forEach((value, index) => {
@@ -99,7 +121,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
 
   function paint() {
-    paintBench(canvas, name, full(), angle, questMode)
+    paintBench(canvas, name, full(), angle, questMode, branch)
   }
 
   function update() {
@@ -121,6 +143,20 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       part.style.left = x / 3.6 + '%'
       part.style.top = y / 1.1 + '%'
     }
+    if (record) {
+      // The field record keeps what was seen apart from what it may mean, like the notebook.
+      const [seen, meaning] = record.querySelectorAll('dd')
+      record.hidden = branch < 0
+      branches.forEach((button, index) => button.setAttribute('aria-pressed', String(index === branch)))
+      seen.textContent = branch === 1 ? 'İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.' : 'Birinci dalda çamur çizgisi ve kuru ot var.'
+      meaning.textContent = v[2] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.'
+        : 'Tek bir iz suyun seviyesini kesinleştirmez. Yakındaki dallarla karşılaştır.'
+    }
+    if (coupling) {
+      coupling.setAttribute('aria-pressed', String(!!v[1]))
+      coupling.setAttribute('aria-label', v[1] ? 'Mili çarktan ayır' : 'Mili çarka bağla')
+      coupling.textContent = v[1] ? 'Ayır' : 'Bağla'
+    }
     paint()
   }
 
@@ -133,7 +169,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     retry.hidden = questMode
     inputs.forEach((input, index) => {
       input.disabled = questMode && locked.has(index)
-      wrappers[index].hidden = questMode && hidden.has(index)
+      wrappers[index].hidden = (questMode && hidden.has(index)) || wrappers[index].hasAttribute('data-in-model')
       wrappers[index].classList.toggle('quest-given', questMode && locked.has(index))
     })
     if (part && handle) {
@@ -189,8 +225,22 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
 
   inputs.forEach(input => {
-    input.addEventListener('input', update)
+    input.addEventListener('input', () => { update(); work() })
     input.addEventListener('change', committed)
+  })
+  branches.forEach((button, index) => button.addEventListener('click', () => {
+    branch = index
+    // Inspecting the second branch is the notebook's "second trace".
+    if (index === 1) setValues(values().map((value, control) => control === 2 ? 1 : value))
+    update()
+    work()
+    if (index === 1) committed()
+  }))
+  coupling?.addEventListener('click', () => {
+    setValues(values().map((value, control) => control === 1 ? 1 - value : value))
+    update()
+    work()
+    committed()
   })
   check.addEventListener('click', attempt)
   retry.addEventListener('click', () => {
@@ -200,6 +250,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     questMode = true
     memory = 0
     changes = 0
+    branch = -1
     setValues(start)
     applyMode()
     update()
@@ -211,6 +262,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     memory = 0
     angle = 0
     changes = 0
+    branch = -1
     if (questMode) say('', '')
     update()
   })
@@ -272,6 +324,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
           if (handle.y !== undefined) move(handle.y, before[handle.y] + (event.clientY - down.clientY) / (handle.x === undefined ? scale : Math.abs(scale)))
         }
         update()
+        work()
         if (ended) {
           part.focus({ preventScroll: true })
           if (!cancelled) committed()
@@ -293,6 +346,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       const sign = vertical && handle.x === undefined ? Math.sign(handle.scale) : 1
       move(index, values()[index] + direction * sign * (bench.controls[index].step ?? 1))
       update()
+      work()
       committed()
     })
   }
@@ -356,7 +410,7 @@ const programRun = (slots: number[]) => {
   return trace
 }
 
-function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle: number, quest: boolean) {
+function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle: number, quest: boolean, branch = -1) {
   const ctx = canvas.getContext('2d')!
   const unit = canvas.width / 360
   const rect = (color: string, x: number, y: number, w: number, h: number) => rectangle(ctx, color, x, y, w, h)
@@ -428,14 +482,38 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
   }
   const [a, b, c, d] = v
   switch (name) {
-    case 'observation':
-      for (const [x, marked] of [[100, 1], [234, c]] as const) {
-        rect('#806246', x, 23, 10, 68)
+    case 'observation': {
+      // Two branches on the bank; a pressed branch opens a close-up of its trace.
+      const marked = [1, c]
+      for (const [i, x] of branchX.entries()) {
+        rect('#4e3c2c', x - 1, 16, 12, 78)
+        rect('#806246', x, 16, 10, 78)
+        rect('#9b7a57', x + 2, 20, 2, 70)
         shape('#806246', [[x + 5, 59], [x + 45, 41], [x + 43, 47], [x + 6, 64]])
-        if (marked) {
+        if (marked[i]) {
           rect(amber, x + 18, 44, 21, 5)
           rect(green, x + 22, 41, 15, 3)
         } else rect(grey, x + 18, 46, 21, 1)
+        if (i === branch) {
+          rect('#efd18c', x + 16, 39, 26, 1)
+          rect('#efd18c', x + 16, 51, 26, 1)
+          path('#c9a868', [[x + 42, 45], [214, 30]])
+        }
+      }
+      rect('#5f7a64', 0, 94, 214, 16)
+      for (let x = 4; x < 210; x += 9) rect('#86a07c', x, 95 + (x % 3), 4, 1)
+      // Close-up of the inspected branch.
+      rect(ink, 214, 12, 76, 84)
+      rect(branch >= 0 ? '#eee1bc' : light, 216, 14, 72, 80)
+      if (branch >= 0) {
+        shape('#806246', [[218, 80], [286, 40], [286, 56], [218, 92]])
+        shape('#9b7a57', [[218, 82], [286, 43], [286, 47], [218, 86]])
+        if (marked[branch]) {
+          shape('#99683d', [[232, 74], [272, 51], [276, 56], [236, 79]])
+          for (let i = 0; i < 6; i++) path(i % 2 ? '#d2be73' : '#77784a', [[236 + i * 6, 70 - i * 3], [242 + i * 6, 62 - i * 3]])
+        }
+      } else {
+        for (let y = 30; y < 82; y += 12) rect('#d6cbb0', 226, y, 52, 1)
       }
       // The notebook keeps observation and interpretation on separate lines.
       rect(ink, 300, 30, 46, 54)
@@ -444,6 +522,7 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       rect(b === 1 ? teal : amber, 307, 60, 24, 3)
       rect(grey, 307, 51, 32, 1)
       break
+    }
     case 'water': {
       const murky = '#8a7b55'
       rect(teal, 22, 72, 96, 16)
@@ -630,17 +709,33 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       break
     }
     case 'wheel': {
+      // Undershot wheel in the race, coupled to the line shaft by a jaw coupling.
       const turning = a > 0
       const linked = turning && !!b
-      if (a) for (let i = 0; i <= a; i++) rect(teal, 22, 24 + i * 7, 72 + i * 4, 2)
-      disc(ink, 120, 54, 37, angle, 10)
-      disc(amber, 120, 54, 28)
-      for (let i = 0; i < 6; i++) {
-        const r = i * Math.PI / 3 + angle
-        rect(ink, 117 + Math.cos(r) * 21, 51 + Math.sin(r) * 21, 6, 6)
+      rect('#5f7a64', 0, 92, 200, 18)
+      rect('#2f5d5b', 40, 90, 150, 6)
+      for (let i = 0; i < a; i++) {
+        const offset = Math.round((angle * 26 + i * 13) % 48)
+        rect(i % 2 ? '#9dccca' : '#c9e1d2', 46 + offset, 91 + (i % 3), 14, 1)
       }
-      rect(b ? ink : '#b2a28b', 117, 51, b ? 120 : 14, 7)
-      if (!b) rect(ink, 184, 51, 53, 7)
+      disc('#27332b', 120, 54, 40, angle, 16)
+      disc('#68482f', 120, 54, 36, angle, 16)
+      disc('#b08853', 120, 54, 31)
+      disc('#304848', 120, 54, 25)
+      for (let i = 0; i < 8; i++) {
+        const r = angle + i * Math.PI / 4
+        path('#523f2c', [[120, 54], [120 + Math.cos(r) * 30, 54 + Math.sin(r) * 30]], 3)
+        path('#d0a368', [[120, 53], [120 + Math.cos(r) * 29, 53 + Math.sin(r) * 29]])
+      }
+      disc('#553d31', 120, 54, 8)
+      disc('#c6aa73', 120, 54, 4)
+      rect('#272e2b', 156, 50, 10, 9)
+      path('#a59b80', [[174, 61], [190, 74]])
+      // Coupling: closed jaws pass the turning on; open jaws leave the shaft standing.
+      rect(b ? '#d6a868' : '#847762', b ? 166 : 162, 49, 6, 11)
+      rect(b ? '#d6a868' : '#847762', b ? 172 : 180, 49, 6, 11)
+      rect(b ? ink : '#b2a28b', 178, 51, 58, 7)
+      if (linked) rect('#efd18c', 186, 52 + Math.round(Math.sin(angle) * 2), 30, 2)
       const powered = linked && c === 1
       if (c === 1) {
         rect(ink, 236, 38, 30, 32)
@@ -669,7 +764,8 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       for (let x = 21; x < 340; x += 6) rect('#a59b80', x, 55, 3, 1)
       path('#525843', [[ox, 55], [ox, 30]], 2)
       shape('#525843', [[ox - 5, 37], [ox + 5, 37], [ox, 29]])
-      rect('#3f7768', 154, 13, 4, 84)
+      shape('#71a5a0', [[156, 12], [160, 26], [161, 55], [160, 84], [156, 98], [152, 84], [151, 55], [152, 26]])
+      rect('#dbece0', 155, 20, 1, 70)
       const reach = Math.max(sx, ix) + 14
       for (const [ly] of [[30], [55]]) {
         path('#966a35', [[ox, 30], [156, ly]])

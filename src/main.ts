@@ -2,8 +2,7 @@ import './style.css'
 import { atlas } from './atlas'
 import { campOf, entries, href, indexOfKey, leafMarkup, navigation, pagerMarkup } from './book'
 import { connectCamp } from './camp-board'
-import { connectPlate, type Sprites } from './plate'
-import type { SceneAnimation } from './scene'
+import { artBase, connectPlate, loadPlate, preloadPlates, sheetOf, type PlateHandle, type Sprites } from './plate'
 import { decodeProgress, markSolved, storageKey } from './state'
 import { connectTurner } from './turning'
 import type { Flip, FlipDirection } from './flip'
@@ -28,7 +27,7 @@ const progress = decodeProgress(stored)
 let activeIndex = -1
 let booting = false
 let flip: Flip | undefined
-let plate: SceneAnimation | undefined
+let plate: PlateHandle | undefined
 let cleanups: (() => void)[] = []
 let pendingTarget = -1
 let pendingMode: HistoryMode = 'push'
@@ -83,10 +82,7 @@ function connectWalkthrough(root: HTMLElement, index: number) {
   const previousStep = panel.querySelector<HTMLButtonElement>('.guide-back')!
   const playSteps = panel.querySelector<HTMLButtonElement>('.guide-play')!
   const nextStep = panel.querySelector<HTMLButtonElement>('.guide-next')!
-  const face = panel.querySelector<HTMLCanvasElement>('.guide-face')!.getContext('2d')!
   const steps = [...root.querySelectorAll<HTMLLIElement>('.manual-steps li')]
-  const name = page.guide ?? 'aion'
-  const { talk, celebrate } = atlas.sheets[name].animations
   let current = 0
   let timer = 0
   const pause = () => {
@@ -96,16 +92,12 @@ function connectWalkthrough(root: HTMLElement, index: number) {
   }
   const show = () => {
     const last = current === steps.length - 1
-    const frame = last && celebrate ? celebrate.frames[celebrate.frames.length - 1] : talk.frames[current % talk.frames.length]
-    face.clearRect(0, 0, 128, 128)
-    face.imageSmoothingEnabled = false
-    face.drawImage(sprites[name], frame * atlas.cell, 0, atlas.cell, atlas.cell, 0, 0, 128, 128)
     line.textContent = (current + 1) + ' / ' + steps.length + ' · ' + page.card.steps[current]
     previousStep.disabled = current === 0
     nextStep.disabled = last
     if (last) pause()
     steps.forEach((item, step) => item.toggleAttribute('data-guide-current', panel.open && step === current))
-    if (panel.open) plate?.react('retry')
+    if (panel.open) plate?.demonstrate(current)
   }
   panel.addEventListener('toggle', () => {
     if (!panel.open) pause()
@@ -138,17 +130,18 @@ function connectQuest(root: HTMLElement, index: number) {
   }
   // quest progress: end
   const onChecked = (ok: boolean) => plate?.react(ok ? 'success' : 'retry')
+  const onWork = () => plate?.work()
   const camp = campOf(page)
   if (camp) {
-    connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, sprites[page.guide ?? 'aion'], {
-      saved: progress.camp?.[camp], stock: progress.camp?.stock, solved, onSolved, onChecked, persist: draft => {
+    connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, { image: sprites[page.guide ?? 'aion'], sheet: sheetOf(page) }, {
+      saved: progress.camp?.[camp], stock: progress.camp?.stock, solved, onSolved, onChecked, onWork, persist: draft => {
         progress.camp = progress.camp ?? {}
         progress.camp[camp] = draft
         save()
       },
     })
   } else {
-    connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved, onChecked, saveStock: stock => {
+    connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved, onChecked, onWork, saveStock: stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
@@ -175,6 +168,8 @@ function render(index: number, setFocus: boolean) {
   refreshToc()
   const spread = book.querySelector<HTMLElement>('.spread')!
   plate = connectPlate(page, spread.querySelector<HTMLCanvasElement>('.plate-canvas')!, sprites)
+  // The page curl shows the neighbours' banners; have their illustrations decoded by then.
+  preloadPlates([index - 1, index + 1].filter(near => near >= 0 && near < entries.length).map(near => entries[near].page))
   connectQuest(spread, index)
   connectWalkthrough(spread, index)
   if (double) spread.querySelectorAll<HTMLElement>('.leaf').forEach(connectScrollHint)
@@ -269,10 +264,15 @@ async function start() {
     setLoad(0, total)
     await Promise.all(names.map(async name => {
       const sprite = sprites[name]
-      sprite.src = import.meta.env.BASE_URL + 'art/' + name + '.png?v=' + __BOOK_VERSION__
+      sprite.src = artBase + atlas[name].file + '?v=' + __BOOK_VERSION__
       await sprite.decode()
       setLoad(++done, total)
     }))
+    // The first page's illustration is part of the first screen; a failed one falls back to the drawn scene.
+    if (!atlasMode && entries.length) {
+      const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
+      await loadPlate(entries[Math.max(0, indexOfKey(address))].page)
+    }
     if (atlasMode) {
       const { mountAtlasPreview } = await import('./atlas-preview')
       mountAtlasPreview(app, sprites)

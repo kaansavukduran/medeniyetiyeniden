@@ -4,6 +4,10 @@ import { trackDrag } from './drag'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 import { format } from './labs'
 import { celebrate } from './workbench'
+import { stampFrame } from './plate'
+import type { SpriteSheet } from './atlas'
+
+export interface CampGuide { image: HTMLImageElement; sheet: SpriteSheet }
 
 export interface CampOptions {
   saved: CampDraft | undefined
@@ -15,6 +19,8 @@ export interface CampOptions {
   onSolved: () => void
   /** Called when a plan is tested: true when the quest is met, false when the rain test finds a problem. */
   onChecked?: (ok: boolean) => void
+  /** Called when the reader moves a piece, so the guide in the scene banner can react. */
+  onWork?: () => void
 }
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
@@ -71,7 +77,7 @@ function paintPiece(canvas: HTMLCanvasElement, role: CampRole) {
   }
 }
 
-function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElement, wet: boolean, wave = 0, pose = 0) {
+function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: CampGuide, wet: boolean, wave = 0, pose = 0) {
   const ctx = canvas.getContext('2d')!
   const rect = (color: string, x: number, y: number, w: number, h: number) => rectangle(ctx, color, x, y, w, h)
   const shape = (color: string, path: [number, number][]) => polygon(ctx, color, path)
@@ -80,11 +86,17 @@ function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElem
     ctx.translate(sceneWidth, 0)
     ctx.scale(-1, 1)
   }
-  rect(wet ? '#566f55' : '#7d9864', 0, 0, 360, 220)
+  rect(wet ? '#465f4d' : '#798d60', 0, 0, 360, 220)
   shape(wet ? '#879272' : '#b1b889', [[111, 0], [360, 0], [360, 220], [230, 220],
     [237, 159], [203, 125], [180, 109], [161, 62], [96, 25]])
   shape(wet ? '#6e7d5d' : '#95a771', [[126, 15], [214, 6], [300, 12], [360, 2], [360, 32], [285, 50], [210, 28], [153, 45]])
   shape(wet ? '#69775c' : '#93a277', [[238, 193], [275, 181], [360, 194], [360, 220], [240, 220]])
+  for (const [x, y, size] of [[115, 13, 18], [152, 43, 19], [203, 15, 20], [245, 81, 25], [287, 21, 23], [323, 56, 34],
+    [287, 120, 24], [344, 136, 19], [302, 204, 16], [228, 209, 22], [107, 170, 14], [72, 210, 17]]) {
+    shape('#283e3659', [[x - size, y], [x, y - 4], [x + size, y + 1], [x + size * .7, y + 9], [x - size * .5, y + 8]])
+    shape(wet ? '#7d897b' : '#aeaa88', [[x - size, y], [x - size * .66, y - 7], [x + size * .3, y - 8], [x + size, y - 2], [x + size * .7, y + 5], [x - size * .5, y + 4]])
+    shape(wet ? '#6a7667' : '#818965', [[x - size, y], [x, y + 2], [x + size, y - 2], [x + size * .7, y + 5], [x - size * .5, y + 4]])
+  }
   shape('#a79a69', [[130, 41], [170, 39], [214, 57], [240, 122], [271, 144], [318, 153], [360, 144],
     [360, 155], [320, 165], [267, 155], [231, 131], [206, 65], [168, 48], [126, 51]])
   if (id === 'transfer') {
@@ -96,22 +108,30 @@ function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElem
     [220, 169], [215, 220], [146, 220], [157, 173], [139, 148], [84, 122], [55, 93], [39, 81], [0, 78]])
   shape(wet ? '#619fa0' : '#587d7d', [[0, 48], [38, 50], [77, 66], [92, 92], [134, 125], [174, 142],
     [195, 168], [193, 220], [168, 220], [174, 172], [157, 151], [113, 130], [75, 101], [63, 79], [34, 65], [0, 64]])
-  // The wider painted flood covers the same cells the activity evaluates.
+  // The wider painted flood covers the same cells the activity evaluates; the shoreline
+  // strokes stay aligned with those flood zones as the surface moves.
   for (const [x, y] of [[36, 56], [62, 68], [82, 86], [105, 114], [148, 137], [171, 155], [181, 178], [181, 195], [178, 210]]) {
-    rect(wet ? '#bfd4bc' : '#8fb1a2', x + wave % 5, y, 10, 1)
-    rect(wet ? '#8bb9b1' : '#72958b', x + 6, y + 3, 14, .5)
+    for (let i = 0; i < 5; i++) {
+      const dx = wave % 5 - i * 3
+      rect(i % 3 ? '#9cbbae' : '#cbddc1', x + dx, y + i * 2, 3 + i * 2, i % 2 ? .5 : 1)
+    }
   }
   for (const [x, y, size] of [[15, 19, 21], [35, 23, 16], [12, 112, 22], [35, 125, 18], [20, 205, 26], [94, 214, 21],
     [112, 197, 14], [124, 20, 19], [234, 29, 22], [271, 22, 20], [321, 28, 18], [347, 101, 25], [324, 201, 23]]) {
+    shape('#283e3666', [[x - size * .4, y], [x + 1, y - 4], [x + size * .65, y + 2], [x + size * .5, y + 4], [x - 4, y + 3]])
     rect('#594c39', x - 1.5, y - 7, 3, 8)
-    shape('#325649', [[x, y - size], [x + size * .52, y - 1], [x + 2, y - 4], [x - size * .47, y]])
-    shape('#557757', [[x - .5, y - size + 2], [x - 1, y - 5], [x - size * .35, y - 3]])
+    for (const [tier, tone, bright] of [[0, '#27483c', '#496d53'], [.28, '#315743', '#59805d'], [.54, '#43684d', '#779166']] as const) {
+      const dy = y - size * tier
+      const width = size * (1 - tier) * .5
+      shape(tone, [[x, y - size], [x + width, dy], [x + 1, dy - 2], [x - width, dy + 1]])
+      shape(bright, [[x, y - size + 2], [x - 1, dy - 2], [x - width * .64, dy - .5]])
+    }
   }
-  for (let i = 0; i < 104; i++) {
+  for (let i = 0; i < 300; i++) {
     const x = (i * 79 + 31) % 358
     const y = (i * 61 + 17) % 218
     if ((y > 42 && y < 81 && x < 99) || (x > 135 && x < 216 && y > 130)) continue
-    rect(i % 3 ? '#364d332b' : '#e6cf8c48', x, y, 1 + i % 5, .5)
+    rect(i % 3 ? '#364d3339' : '#e6cf8c59', x, y, 1 + i % 5, .5)
   }
   if (wet) {
     for (let i = 0; i < 55; i++) {
@@ -123,11 +143,11 @@ function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElem
   ctx.restore()
   const x = id === 'practice' ? 194 : 460
   rect('#253c3240', x / 2 - 1, 203, 42, 2.5)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(guide, pose * 128, 0, 128, 128, x - 34, 294, 128, 128)
+  // The 192 px guide at half size: a small figure on the map, smoothed rather than missing rows.
+  stampFrame(ctx, guide.image, guide.sheet, pose, x + 30, 406, guide.sheet.cell / 2)
 }
 
-export function connectCamp(root: HTMLElement, id: CampMapId, guide: HTMLImageElement, options: CampOptions) {
+export function connectCamp(root: HTMLElement, id: CampMapId, guide: CampGuide, options: CampOptions) {
   const { saved, stock, persist } = options
   const map = campMaps[id]
   const quest = campQuests[id]
@@ -241,6 +261,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: HTMLImageEl
     delete draft.reviewed
     delete draft.handoffStock
     persist(draft)
+    options.onWork?.()
     evaluate()
   }
 

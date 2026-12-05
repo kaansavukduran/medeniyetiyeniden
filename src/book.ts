@@ -4,7 +4,8 @@
  * attached in main.ts; static copies are prepared in turning.ts.
  */
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
-import { sceneHeight, sceneNames, sceneWidth } from './scene'
+import { sceneNames } from './scene'
+import { artBase, plateHeight, plateWidth, sheetOf } from './plate'
 import { campMarkup } from './camp-board'
 import { labMarkup } from './workbench'
 import { curriculum, nextRoutes } from './curriculum'
@@ -101,12 +102,13 @@ function manualMarkup(index: number, withStop = false) {
 function playMarkup(index: number) {
   const { page } = entries[index]
   const camp = campOf(page)
-  return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + sceneWidth + '" height="' + sceneHeight +
+  return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
     '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
     '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>' +
     '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>' +
-    '<details class="walkthrough"><summary>Adım adım gösterim</summary><div class="guide-steps"><canvas class="guide-face" width="128" height="128" aria-hidden="true"></canvas><div>' +
-    '<p class="guide-line" role="status"></p><div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button>' +
+    '<details class="walkthrough"><summary>Adımları göster</summary><div class="guide-steps"><img class="guide-face" src="' + artBase + sheetOf(page).portrait +
+    '" width="256" height="256" alt="" loading="lazy" decoding="async"><div>' +
+    '<p class="guide-speaker">' + (page.guide === 'omer' ? 'Baykuş Ömer' : 'Aion') + '</p><p class="guide-line" role="status"></p><div class="form-actions"><button class="secondary guide-back" type="button">Önceki adım</button>' +
     '<button class="secondary guide-play" type="button">Oynat</button><button class="secondary guide-next" type="button">Sonraki adım</button></div></div></div></details>'
 }
 

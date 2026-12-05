@@ -3,10 +3,10 @@ import { atlas, type GuideName, type SpriteAnimation } from './atlas'
 
 const guideLabels: Record<GuideName, string> = { aion: 'Aion', omer: 'Baykuş Ömer' }
 const animationLabels: Record<string, string> = {
-  idle: 'Bekleme', talk: 'Konuşma', walk: 'Yürüme', celebrate: 'Kutlama', work: 'Çalışma',
+  idle: 'Bekleme', point: 'Gösterme', tool: 'Alet tutma', note: 'Not alma', celebrate: 'Kutlama',
 }
-const sheetScale = 2
-const animationScale = 3
+const sheetScale = 1
+const animationScale = 2
 const headroom = 16
 
 interface Player {
@@ -37,27 +37,34 @@ export function mountAtlasPreview(root: HTMLElement, sprites: Record<GuideName, 
   const onion = root.querySelector<HTMLInputElement>('.atlas-onion')!
   const players: Player[] = []
 
-  for (const name of Object.keys(atlas.sheets) as GuideName[]) {
-    const sheet = atlas.sheets[name]
+  for (const name of Object.keys(atlas) as GuideName[]) {
+    const sheet = atlas[name]
     const image = sprites[name]
     const section = document.createElement('section')
     section.className = 'atlas-sheet'
     const title = document.createElement('h2')
-    title.textContent = `${guideLabels[name]}: ${sheet.frames} kare, ${sheet.colors} renk, ` +
-      `${sheet.block} piksellik blok, sahnede ${sheet.scale} kat`
+    title.textContent = `${guideLabels[name]}: ${sheet.frames} kare, ${sheet.cell} piksellik hücre, ${sheet.colors} renk, ` +
+      `ayak çizgisi ${sheet.foot}, ${sheet.cleaned ? 'temizlenmiş pafta' : 'özgün çizim'}`
     section.append(title)
+    const portrait = document.createElement('img')
+    portrait.className = 'atlas-portrait'
+    portrait.src = import.meta.env.BASE_URL + 'art/' + sheet.portrait
+    portrait.width = 128
+    portrait.height = 128
+    portrait.alt = guideLabels[name] + ' portresi, adım panelinde'
+    section.append(portrait)
 
     const scroller = document.createElement('div')
     scroller.className = 'atlas-scroll'
     const canvas = document.createElement('canvas')
-    const cell = atlas.cell * sheetScale
+    const cell = sheet.cell * sheetScale
     canvas.width = sheet.frames * cell
     canvas.height = cell + 20
     const ctx = canvas.getContext('2d')!
     ctx.imageSmoothingEnabled = false
     ctx.fillStyle = '#c8dcc8'
     ctx.fillRect(0, 0, canvas.width, cell)
-    ctx.drawImage(image, 0, 0, sheet.frames * atlas.cell, atlas.cell, 0, 0, canvas.width, cell)
+    ctx.drawImage(image, 0, 0, sheet.frames * sheet.cell, sheet.cell, 0, 0, canvas.width, cell)
     for (let frame = 0; frame < sheet.frames; frame++) {
       const x = frame * cell
       ctx.fillStyle = '#5a5a5a'
@@ -75,12 +82,11 @@ export function mountAtlasPreview(root: HTMLElement, sprites: Record<GuideName, 
 
     const list = document.createElement('div')
     list.className = 'atlas-animations'
-    for (const [key, animation] of Object.entries(sheet.animations)) {
-      if (!animation) continue
+    for (const [key, animation] of Object.entries(sheet.animations) as [string, SpriteAnimation][]) {
       const figure = document.createElement('figure')
       const view = document.createElement('canvas')
-      view.width = atlas.cell * animationScale
-      view.height = (atlas.cell + headroom) * animationScale
+      view.width = sheet.cell * animationScale
+      view.height = (sheet.cell + headroom) * animationScale
       const caption = document.createElement('figcaption')
       const label = document.createElement('span')
       caption.textContent = `${animationLabels[key] ?? key} · ${animation.fps} kare/sn · ` +
@@ -96,7 +102,7 @@ export function mountAtlasPreview(root: HTMLElement, sprites: Record<GuideName, 
 
   const draw = (player: Player) => {
     const { canvas, name, animation } = player
-    const sheet = atlas.sheets[name]
+    const sheet = atlas[name]
     const ctx = canvas.getContext('2d')!
     const s = animationScale
     ctx.imageSmoothingEnabled = false
@@ -106,8 +112,8 @@ export function mountAtlasPreview(root: HTMLElement, sprites: Record<GuideName, 
     const paint = (index: number) => {
       const frame = animation.frames[index]
       const [dx, dy] = animation.offsets?.[index] ?? [0, 0]
-      ctx.drawImage(sprites[name], frame * atlas.cell, 0, atlas.cell, atlas.cell,
-        dx * s, (headroom + dy) * s, atlas.cell * s, atlas.cell * s)
+      ctx.drawImage(sprites[name], frame * sheet.cell, 0, sheet.cell, sheet.cell,
+        dx * s, (headroom + dy) * s, sheet.cell * s, sheet.cell * s)
     }
     const current = player.index % animation.frames.length
     if (onion.checked) {

@@ -48,6 +48,16 @@ try {
   const { context, page } = await open(browser, '#/ilk-72-saat/gozlem')
   const fit = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])
   check('1440x900 has no document scroll', fit[0] <= fit[1], fit.join(' / '))
+  const plate = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/art/atlas/river.webp')) &&
+    document.querySelector('.plate-canvas').width > 300)
+  check('the scene banner shows the illustrated river plate', plate)
+  await page.click('.branch-target >> nth=1')
+  const record = await page.evaluate(() => {
+    const dl = document.querySelector('.field-record')
+    return !!dl && !dl.hidden && dl.textContent.includes('İkinci dalda') && document.querySelector('#dial-2').checked
+  })
+  check('the second branch opens its close-up and field record and counts as the second trace', record)
+  await page.click('.bench-reset')
   await shot(page, 'desktop-1440-first')
 
   const zone = await page.locator('.flip-zone-next').boundingBox()
@@ -111,9 +121,17 @@ try {
   await shot(phone.page, 'mobile-390-full', true)
   await phone.context.close()
 
+  // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
+  const night = await open(browser, '#/ilk-72-saat/ilk-gece')
+  await night.page.click('.camp-handoff > summary')
+  const note = await night.page.locator('.camp-handoff').innerText()
+  check('the night handoff note lists the exit of the carried-over plan', note.includes('Çıkış · Güney sahanlığı'))
+  await night.context.close()
+
   // The atlas preview is a separate lazy chunk.
   const preview = await open(browser, '', { query: '?atlas=1', ready: '.atlas-preview canvas' })
-  check('?atlas=1 mounts the atlas preview', await preview.page.locator('.atlas-preview').count() === 1)
+  const sheets = await preview.page.locator('.atlas-sheet').count()
+  check('?atlas=1 shows both shipped 192 px guide sheets', sheets === 2 && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('192'))
   await shot(preview.page, 'atlas')
   await preview.context.close()
 } finally {

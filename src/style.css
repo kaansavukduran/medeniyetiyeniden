@@ -1,4 +1,13 @@
 /* Field manual book. Targets Chrome 83: no inset shorthand, no flex gap, no :has(), vh before dvh. */
+/* Display headings: Source Serif (SIL OFL 1.1, public/fonts/source-serif-OFL.txt), swapped in when loaded. */
+@font-face {
+  font-family: 'Source Serif';
+  src: url('/fonts/source-serif.woff') format('woff');
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --paper: #f6f1e5;
@@ -12,7 +21,7 @@
   --line: #dcd2ba;
   --shade: 75, 57, 40;
   --top: 48px;
-  --display: Georgia, "Times New Roman", serif;
+  --display: 'Source Serif', Georgia, "Times New Roman", serif;
   --body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font: 16px/1.55 var(--body);
   color: var(--ink);
@@ -148,7 +157,7 @@ main { padding: 14px clamp(18px, 2.4vw, 34px) 18px; }
   .leaf-notes::before { right: 0; background: linear-gradient(90deg, rgba(var(--shade), 0), rgba(var(--shade), .07) 55%, rgba(var(--shade), .24)); }
   .leaf-play::before { left: 0; background: linear-gradient(270deg, rgba(var(--shade), 0), rgba(var(--shade), .09) 50%, rgba(var(--shade), .3)); }
   .leaf-play .plate { margin: 0 calc(-1 * (var(--flip-edge, 80px) + 8px)) 0 -34px; }
-  .plate-view { max-height: 300px; max-height: clamp(176px, calc(100vh - 630px), 270px); }
+  .plate-view { max-height: 230px; max-height: clamp(176px, calc(100vh - 680px), 230px); }
 }
 
 /* Corner pager: real links over the corners the reader can also drag or tap. */
@@ -198,7 +207,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 .card-body { padding: 0 0 9px; }
 .card-body dt, .chapter-route dt { font-weight: 750; }
 .card-body dd, .chapter-route dd { margin: 0 0 8px; }
-.chapter-route dl { margin: 4px 0 12px; font-size: .92rem; }
+.chapter-route dl { margin: 4px 0 12px; font-size: .88rem; }
 .source-list { padding-left: 18px; font-size: .84rem; color: var(--muted); }
 p.source-list { padding-left: 0; }
 .source-list a { display: inline-block; padding: 4px 0; }
@@ -246,11 +255,21 @@ legend { padding: 0; color: #263e33; font: 700 1.18rem/1.25 var(--display); marg
 .bench-toggle select { min-height: 40px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: inherit; }
 .bench-part { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); border: 1px dashed #735938; border-radius: 5px; background: #fffae72c; }
 .bench-part:focus-visible { outline-offset: 1px; }
+/* Parts of the model the reader presses: the two branches, the shaft coupling. */
+.model-spot { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; transform: translate(-50%, -50%); border: 2px solid #e0c37e; border-radius: 50%; background: #273e30e0; color: #fff0cb; font: 700 1rem/1 var(--display); box-shadow: 0 2px 0 #1b2a2166; }
+.model-spot:hover { background: #31503e; }
+.model-spot[aria-pressed="true"] { background: #e9cf8b; color: #213429; border-color: #273e30; }
+.coupling { width: auto; min-width: 64px; height: 36px; padding: 0 12px; border-radius: 18px; font: 700 .85rem/1 var(--body); }
+.field-record { margin: 8px 0 0; padding: 4px 0; line-height: 1.4; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: .88rem; }
+.field-record div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); grid-gap: 10px; padding: 1px 0; }
+.field-record dt { font-weight: 740; color: var(--green); }
+.field-record dd { margin: 0; }
 .drag-handle { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .drag-handle:active { cursor: grabbing; }
 .walkthrough { margin-top: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .guide-steps { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-gap: 10px; padding: 4px 0 10px; }
-.guide-face { width: 64px; height: 64px; image-rendering: pixelated; background: #ede4cd; border-radius: 4px; }
+.guide-face { width: 64px; height: 64px; background: #ede4cd; border-radius: 4px; }
+.guide-speaker { margin: 0; color: var(--green); font-weight: 750; font-size: .9rem; }
 .guide-line { margin: 0; }
 
 /* Camp boards */

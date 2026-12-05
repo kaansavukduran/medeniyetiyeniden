@@ -36,6 +36,8 @@ export interface Bench {
   saveStock?: (values: number[]) => number
   /** Small helper state, e.g. a memory cell. Its value is appended to the values passed to `reading`, `met`, `hint` and `live`. Starts at 0. */
   memory?: (values: number[], stored: number) => number
+  /** Controls the reader sets by pressing parts of the model itself (branches, a shaft coupling). Their form control is not shown. */
+  inModel?: number[]
   quest: Quest
 }
 
@@ -97,6 +99,7 @@ export const benches = {
       steps('Yorum satırı', ['Burada kesin taşkın oldu', 'Su bu yüksekliğe ulaşmış olabilir', 'Dalda çamur ve kuru ot var'], 1),
       toggle('İkinci daldaki izi incele'),
     ],
+    inModel: [2],
     reading: ([seen, meaning, other]) => [
       'Gözlem satırında bir açıklama var. Okuyan kişi dalda neyi göreceğini bilemiyor.',
       'Gözlem satırı yalnız görüleni yazıyor. Bir başkası aynı dalı bulup kontrol edebilir.',
@@ -107,7 +110,7 @@ export const benches = {
       'Yorum satırında gözlem tekrar ediliyor. Açıklama eksik.',
     ][meaning] + ' ' + (other ? 'İkinci dalda aynı hizada birikinti var. Bu iz yorumu destekliyor.' : 'İkinci dal henüz incelenmedi.'),
     quest: {
-      task: 'Gözlemi ve yorumu deftere ayrı yaz. Yorumu sınamak için ikinci bir iz ara.',
+      task: 'Gözlemi ve yorumu deftere ayrı yaz. Yorumu sınamak için ikinci dalı da incele.',
       start: [0, 0, 0],
       solution: [1, 1, 1],
       met: values => same(values, [1, 1, 1]),
@@ -115,7 +118,7 @@ export const benches = {
       hint: ([seen, meaning, other]) => seen !== 1 ? 'Gözlem satırına yalnız gözle görülebilen şeyi yaz.'
         : meaning === 0 ? 'Tek bir iz kesinlik vermez. Yorumu olasılık olarak yaz.'
         : meaning === 2 ? 'Yorum satırı bir açıklama ister. Gözlemi tekrar etme.'
-        : !other ? 'Yorumu sınamak için başka bir dalı da incele.' : undefined,
+        : !other ? 'Yorumu sınamak için modeldeki ikinci dala dokun ve izini incele.' : undefined,
     },
   },
   water: {
@@ -355,6 +358,7 @@ export const benches = {
   wheel: {
     title: 'Su çarkından yüke',
     controls: [dial('Akış', 'L/s', 0, 8, 3), toggle('Mil bağlı', 1), steps('Aktarım', ['Doğrudan mil', 'Jeneratör ve kablo']), steps('Yük', ['Değirmen taşı', 'Lamba'])],
+    inModel: [1],
     reading: ([flow, connected, route, load]) => !flow ? 'Akış durduğunda çark ve mil duruyor.' :
       amount(flow, 'L/s') + ' akışta çark dönüyor. ' + (!connected ? 'Bağlantı açık, hareket mile ulaşmıyor.'
         : route === 0 ? (load === 0 ? 'Mil değirmen taşını doğrudan döndürüyor.' : 'Mil dönüyor ama lamba dönmeyle değil elektrikle çalışır. Lamba yanmıyor.')
@@ -368,7 +372,7 @@ export const benches = {
       met: ([flow, connected, route, load]) => flow > 0 && !!connected && route === 1 && load === 1,
       praise: 'Lamba elektrik istediği için jeneratör gerekti. Dönme isteyen bir işte doğrudan mil aynı işi daha az dönüşümle görür.',
       hint: ([flow, connected, route]) => !flow ? 'Çark dönmüyor. Önce akışı aç.'
-        : !connected ? 'Hareket mile ulaşmıyor. Mili bağla.'
+        : !connected ? 'Hareket mile ulaşmıyor. Çark ile mil arasındaki kavramaya dokunup mili bağla.'
         : route === 0 ? 'Mil dönüyor ama lamba elektrikle çalışır. Aktarım yolunu değiştir.' : undefined,
     },
   },
