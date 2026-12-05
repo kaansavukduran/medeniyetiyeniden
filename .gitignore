@@ -7,3 +7,4 @@ src-tauri/gen/android/app/build/
 src-tauri/gen/android/local.properties
 *.jks
 *.keystore
+__pycache__/
