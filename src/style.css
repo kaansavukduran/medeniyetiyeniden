@@ -57,7 +57,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .shell { width: min(1330px, 100%); margin-inline: auto; padding: 0 clamp(10px, 3vw, 46px) 44px; }
 .book-tools { position: relative; min-height: 55px; padding: 16px 4px 12px; }
 .book-brand { margin: 3px 0 0; padding-inline-end: 103px; color: #274538; font: 650 clamp(1.04rem, 1rem + 1.25vw, 1.75rem)/1.08 var(--display); }
-.toc summary { position: absolute; inset: 15px 4px auto auto; min-height: 38px; padding: 6px 0 6px 8px; color: var(--green); font-size: .88rem; font-weight: 750; cursor: pointer; }
+.toc summary { position: absolute; top: 15px; right: 4px; min-height: 38px; padding: 6px 0 6px 8px; color: var(--green); font-size: .88rem; font-weight: 750; cursor: pointer; }
 .chapters, .page-list { list-style: none; padding: 0; margin: 0; }
 .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: start; gap: 2px 12px; margin: 10px 0 4px; padding: 10px; background: #f2e9d5; border: 1px solid #cbbd9e; }
 .chapter-link, .planned { display: grid; grid-template-columns: 25px minmax(0, 1fr) 10px; gap: 4px; align-items: start; padding: 9px 7px; font-size: .87rem; }
@@ -84,7 +84,7 @@ main { min-width: 0; border-radius: 9px; background: var(--paper); box-shadow: 0
   .leaf-intro, .leaf-notes { background: linear-gradient(90deg, #fffaf0 75%, #eee2c8); }
   .leaf-notes { grid-area: notes; padding-top: 0; }
   .leaf-play { grid-area: plate; padding-top: clamp(16px, 3vw, 38px); border-radius: 0 9px 0 0; background: linear-gradient(90deg, #ece1c8, var(--paper) 6%); }
-  .spread::before { content: ''; position: absolute; inset: 0 auto 0 43.5%; width: 1px; background: #cdbd9b; pointer-events: none; }
+  .spread::before { content: ''; position: absolute; top: 0; bottom: 0; left: 43.5%; width: 1px; background: #cdbd9b; pointer-events: none; }
 }
 main:focus, h1:focus { outline: none; }
 .context { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: .83rem; color: var(--muted); }
@@ -146,10 +146,10 @@ p.source-list { padding-inline-start: 0; }
   .camp-jump { display: none; }
 }
 
-.page-turn { position: absolute; inset: 0; z-index: 2; overflow: hidden; overflow: clip; perspective: 1600px; pointer-events: none; }
-.turn-sheet { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; }
-.turn-face { position: absolute; inset: 0; overflow: hidden; background: var(--paper); backface-visibility: hidden; }
-.turn-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #4b39282b, transparent 17%, transparent 86%, #4b39281a); }
+.page-turn { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; overflow: hidden; overflow: clip; perspective: 1600px; pointer-events: none; }
+.turn-sheet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform-origin: left center; transform-style: preserve-3d; }
+.turn-face { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; background: var(--paper); backface-visibility: hidden; }
+.turn-face::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, #4b39282b, transparent 17%, transparent 86%, #4b39281a); }
 .turn-face > .leaf { min-height: 100%; }
 .turn-face.back { transform: rotateY(180deg); }
 .turn-face .spread { height: 100%; }
@@ -206,13 +206,13 @@ p.source-list { padding-inline-start: 0; }
 .bench-toggle select { min-height: 44px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: inherit; font: inherit; }
 .plate { isolation: isolate; overflow: hidden; position: relative; background: #264536; border-radius: 7px; }
 .plate::before { content: ''; display: block; padding-top: 61.111%; }
-.plate-landscape, .plate-model { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plate-landscape, .plate-model { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 .plate-landscape { object-fit: cover; image-rendering: pixelated; }
-.plate-inset .plate-model { inset: auto 5% 6%; width: 90%; height: auto; border: 2px solid #b29a6d; box-shadow: 0 6px 17px #171e16aa; }
+.plate-inset .plate-model { top: auto; right: 5%; bottom: 6%; left: 5%; width: 90%; height: auto; border: 2px solid #b29a6d; box-shadow: 0 6px 17px #171e16aa; }
 .plate-guide { position: absolute; left: 4%; bottom: 30%; width: 33%; height: auto; image-rendering: pixelated; }
 .plate-place { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px); padding: 4px 9px; background: #1c3027; color: #fff0cb; font-size: .72rem; font-weight: 700; border-radius: 3px; pointer-events: none; }
 .plate-hint { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
-.plate-grid { position: absolute; inset: 0; pointer-events: none; background-size: calc(100% / 45) calc(100% / 27.5); background-image: linear-gradient(#ffffff33 1px, transparent 1px), linear-gradient(90deg, #ffffff33 1px, transparent 1px); }
+.plate-grid { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background-size: calc(100% / 45) calc(100% / 27.5); background-image: linear-gradient(#ffffff33 1px, transparent 1px), linear-gradient(90deg, #ffffff33 1px, transparent 1px); }
 .bench-part, .branch-target { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; transform: translate(-50%, -50%); border: 1px dashed #674a2c; border-radius: 50%; background: #fff3ce9c; color: #25362b; }
 .bench-part:focus-visible { outline-offset: 1px; }
 .plate-full .bench-part { height: 57px; border-radius: 5px; border-color: #f6de92; background: #fff2ba22; }
@@ -235,7 +235,7 @@ p.source-list { padding-inline-start: 0; }
 .drag-handle:active { cursor: grabbing; }
 .pager-link.drag-handle { touch-action: pan-y; }
 .drag-turn .turn-sheet { animation: none !important; }
-.turn-under { position: absolute; inset: 0; background: var(--paper); }
+.turn-under { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--paper); }
 .spread-turn .turn-under { left: 43.5%; }
 .spread-turn.backward .turn-under { left: 0; right: 56.5%; }
 .turn-preview { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; background: linear-gradient(95deg, #e6dac0, var(--paper) 15%); }

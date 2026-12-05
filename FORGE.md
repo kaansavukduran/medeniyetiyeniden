@@ -46,3 +46,5 @@ Yeni paftaların kaynak çizimleri Aion Endless Run’daki karakter kimliğini r
 Doğrulamaya `gozlem`, `atolye-su-gucu/devir` ve `bilim-optik/odak` ile başla. Telefon görünümünde dal seçimini ve yakın planı, fareyle mercek ekranını, hareket azaltıldığında sabit rehber pozunu kontrol et. Ardından bölüm adreslerini, kamp kaydını ve ekran yönlerine göre sayfa çevirmeyi dene.
 
 v1.6.1 Aion paftasına dört çizilmiş poz ekler. 10–13. kareler sırasıyla önden görünüş, sağ profil, eğilerek işaret etme ve açık deftere yazmadır. Eğilme ve yazma dere sahnesinde kullanılır. Sahne kılavuzu ilk adımda ilgili dalı yakın plana alır. Yeni gözlem veya var olan gözlem kaydı, seçilen dala göre gösterilir.
+
+v1.6.2 sahne katmanları ve sayfa geçişlerinde Android 11 WebView 83’ün desteklediği konumlandırma özelliklerini kullanır. APK doğrulamasında ilk dalın gözlem kaydı da açılır.
