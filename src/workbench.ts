@@ -1,7 +1,7 @@
 import { benches, format, type Bench, type LabName } from './labs'
 import { drawAlignment, modelHeight, modelWidth, polygon, rectangle } from './scene'
 import { trackDrag } from './drag'
-import { landscape, pixelGrid, plateLocation, stampGuide } from './atlas'
+import { guideSize, landscape, pixelGrid, plateLocation, stampGuide } from './atlas'
 import type { Page } from './content'
 import { paintPlate, plateWidth, plateHeight, widePlate } from './plate'
 
@@ -91,7 +91,11 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
   function demonstrate(step: number) {
     cancelAnimationFrame(gestureRequest)
     const handling = name === 'wheel' || name === 'focus'
-    const sequence = handling ? [7, 8, 9, 8] : step % 2 === 0 ? [1, 2, 3, 3] : [4, 5, 6, 6]
+    const hasDrawnPoses = guide.naturalWidth >= 14 * guideSize(guide)
+    let sequence = step % 2 === 0 ? [1, 2, 3, 3] : [4, 5, 6, 6]
+    if (handling) sequence = [7, 8, 9, 8]
+    else if (hasDrawnPoses && name === 'observation') sequence = step % 2 ? [11, 2, 5, 13] : [0, 1, 3, 12]
+    else if (hasDrawnPoses) sequence = step % 2 ? [0, 4, 5, 13] : [10, 0, 2, 3]
     if (reduced.matches) {
       gesture = sequence[sequence.length - 1]
       paint(values())
@@ -234,7 +238,13 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
     })
   }
   update()
-  return demonstrate
+  return (step: number) => {
+    if (name === 'observation') {
+      branch = step < 2 ? 0 : 1
+      update()
+    }
+    demonstrate(step)
+  }
 }
 
 function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memory: number) {

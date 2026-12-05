@@ -14,7 +14,7 @@ Bölümler numara sırasıyla `src/chapters` altında yer alır. Bölüm ve sayf
 Bölüm önkoşulları, beklenen sonuç ve bakım bilgisi `src/curriculum.ts` dosyasındadır. Kaynak eşlemesi ve sonraki Forge işi için [FORGE.md](FORGE.md).
 Dere gözlemi, su çarkı ve mercek sahneleri 720×440 pikselde çizilir. Diğer 720×220 modeller resimli levhanın içine yerleşir. Kamp krokisi ayrı bir 720×440 tuval kullanır. Piksel hizasını kontrol etmek için geliştirme sunucusunu `?izgara=1` ile açın.
 
-`public/art/atlas` 8 mekân görselini, Aion ve Baykuş Ömer’in 192×192 hücreli onar karelik paftalarını ve 256×256 rehber portrelerini içerir. Sahne paftalarında ayak tabanı 179. piksel sınırına hizalanır. Konuşma, not tutma ve alet tutuşu aynı gövde ve ayak referansını kullanır. Karakterler kitaba özel çizildi. Özgün kimlik için [Aion Endless Run atlas kaydı](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) kullanıldı.
+`public/art/atlas` 8 mekân görselini, Aion’un 14 ve Baykuş Ömer’in 10 karelik 192×192 hücreli paftalarını ve 256×256 rehber portrelerini içerir. Sahne paftalarında ayak tabanı 179. piksel sınırına hizalanır. Aion’un önden ve yandan görünüşü, eğilerek işaret etmesi ve deftere yazması ayrı çizilmiştir. Özgün kimlik için [Aion Endless Run atlas kaydı](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) kullanıldı.
 
 ## Yayın
 

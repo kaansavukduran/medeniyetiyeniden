@@ -44,3 +44,5 @@ Dizgi telefonda başlıktan canlı levhaya, geniş ekranda okuma yaprağından u
 Yeni paftaların kaynak çizimleri Aion Endless Run’daki karakter kimliğini referans alır. 192×192 sahne karelerinin 0. karesi bekleme, 1–3 gösterme, 4–6 not alma, 7–9 alet tutma içindir. 256×256 portreler rehber panelinde yer alır. Ayak sınırı 179. pikselde kalır. Arka planlar kullanım anında ilgili sayfayla birlikte yüklenir. Source Serif yazı tipi ve OFL lisansı `public/fonts` altındadır.
 
 Doğrulamaya `gozlem`, `atolye-su-gucu/devir` ve `bilim-optik/odak` ile başla. Telefon görünümünde dal seçimini ve yakın planı, fareyle mercek ekranını, hareket azaltıldığında sabit rehber pozunu kontrol et. Ardından bölüm adreslerini, kamp kaydını ve ekran yönlerine göre sayfa çevirmeyi dene.
+
+v1.6.1 Aion paftasına dört çizilmiş poz ekler. 10–13. kareler sırasıyla önden görünüş, sağ profil, eğilerek işaret etme ve açık deftere yazmadır. Eğilme ve yazma dere sahnesinde kullanılır. Sahne kılavuzu ilk adımda ilgili dalı yakın plana alır. Yeni gözlem veya var olan gözlem kaydı, seçilen dala göre gösterilir.

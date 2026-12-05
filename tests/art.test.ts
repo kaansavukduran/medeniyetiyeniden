@@ -19,7 +19,7 @@ test('book artwork and guide atlas cells meet the 128-pixel minimum', () => {
   assert.deepEqual(pngSize('aion.png'), [9 * 128, 128])
   assert.deepEqual(pngSize('omer.png'), [3 * 128, 128])
   for (const guide of ['aion', 'omer']) {
-    assert.deepEqual(pngSize('atlas/' + guide + '.png'), [10 * 192, 192])
+    assert.deepEqual(pngSize('atlas/' + guide + '.png'), [(guide === 'aion' ? 14 : 10) * 192, 192])
     assert.deepEqual(pngSize('atlas/' + guide + '-portrait.png'), [256, 256])
   }
 })
