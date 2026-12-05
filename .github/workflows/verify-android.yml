@@ -118,7 +118,6 @@ jobs:
 
           tap('İçindekiler')
           tap('Yağmur gelmeden planı değiştir')
-          tap('Düzeneğe geç')
           tap('Gece nöbetine bırakılan not')
           visible('Çıkış · Kuzey patikası')
           PY

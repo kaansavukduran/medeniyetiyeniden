@@ -13,6 +13,8 @@ export interface CampOptions {
   solved: boolean
   /** Called once when the player completes the quest. */
   onSolved: () => void
+  /** Called when a plan is tested: true when the quest is met, false when the rain test finds a problem. */
+  onChecked?: (ok: boolean) => void
 }
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
@@ -222,6 +224,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: HTMLImageEl
       solved = true
       options.onSolved()
     }
+    options.onChecked?.(true)
   }
 
   function evaluate() {
@@ -300,6 +303,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, guide: HTMLImageEl
     draft.rain = !draft.rain
     persist(draft)
     evaluate()
+    if (draft.rain && questMode && checkCamp(id, draft)) options.onChecked?.(false)
     paintMap(canvas, id, guide, draft.rain)
     if (!draft.rain || motion.matches) return
     const start = performance.now()

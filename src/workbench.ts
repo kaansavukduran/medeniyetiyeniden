@@ -9,6 +9,8 @@ export interface LabOptions {
   solved: boolean
   /** Called once when the player completes the quest for the first time on this page view. */
   onSolved: () => void
+  /** Called after every press of Dene while the quest is open: true when the quest is met. */
+  onChecked?: (ok: boolean) => void
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]!))
@@ -163,13 +165,17 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       solved = true
       options.onSolved()
     }
+    options.onChecked?.(true)
   }
 
   function attempt() {
     if (!questMode) return
     changes = 0
     if (quest.met(full())) succeed()
-    else say(hintText(), 'hint')
+    else {
+      say(hintText(), 'hint')
+      options.onChecked?.(false)
+    }
   }
 
   function committed() {

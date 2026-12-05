@@ -16,7 +16,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
   margin-bottom: 16px;
 }
 
@@ -64,12 +63,16 @@
 .atlas-animations {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
   margin-top: 16px;
 }
 
 .atlas-animations figure {
-  margin: 0;
+  margin: 0 16px 16px 0;
+}
+
+/* Flexbox gap needs Chrome 84; the Android build runs on WebView 83. */
+.atlas-preview-bar > * {
+  margin: 0 16px 8px 0;
 }
 
 .atlas-animations figcaption {
