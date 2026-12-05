@@ -1,28 +1,44 @@
-import { benches, format, type Bench, type LabName } from './labs'
-import { drawModel, modelHeight, modelWidth, polygon, rectangle } from './scene'
+import './quest.css'
+import { benches, format, questValues, type Bench, type LabName } from './labs'
+import { modelHeight, modelWidth, polygon, rectangle } from './scene'
 import { trackDrag } from './drag'
+
+export interface LabOptions {
+  saveStock: (stock: number) => void
+  /** The page's quest was completed earlier. The bench opens in free play with the worked example. */
+  solved: boolean
+  /** Called once when the player completes the quest for the first time on this page view. */
+  onSolved: () => void
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]!))
 
 export function labMarkup(name: LabName) {
   const bench: Bench = benches[name]
-  return '<fieldset class="bench"><legend>' + bench.title + '</legend>' +
+  return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
+    '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
+    '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
     '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
-    '</div><p class="bench-reading" role="status">' + bench.reading(bench.controls.map(control => control.value)) + '</p>' +
+    '</div><p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
       if (control.options) {
-        return '<label class="bench-toggle" for="' + id + '"><span>' + control.label + '</span><select id="' + id + '">' +
+        return '<label class="bench-toggle" for="' + id + '" data-control="' + index + '"><span>' + control.label + '</span><select id="' + id + '">' +
           control.options.map((label, step) => '<option value="' + step + '"' + (step === control.value ? ' selected' : '') + '>' + label + '</option>').join('') +
           '</select></label>'
       }
       if (control.max === 1 && control.min === 0) {
-        return '<label class="bench-toggle"><input type="checkbox" id="' + id + '"' + (control.value ? ' checked' : '') +
+        return '<label class="bench-toggle" data-control="' + index + '"><input type="checkbox" id="' + id + '"' + (control.value ? ' checked' : '') +
           '><span>' + control.label + '</span></label>'
       }
-      return '<label class="model-control" for="' + id + '"><span>' + control.label + '</span><input type="range" id="' + id +
+      return '<label class="model-control" for="' + id + '" data-control="' + index + '"><span>' + control.label + '</span><input type="range" id="' + id +
         '" min="' + control.min + '" max="' + control.max + '" step="' + (control.step ?? 1) + '" value="' + control.value +
         '"><output for="' + id + '"></output></label>'
-    }).join('') + '</div><div class="form-actions"><button class="secondary bench-reset" type="button">Örneğe dön</button>' +
+    }).join('') + '</div><div class="form-actions">' +
+    '<button class="primary quest-check" type="button">Dene</button>' +
+    '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
+    '<button class="secondary bench-reset" type="button">Örneğe dön</button>' +
     (name === 'wheel' ? '<button class="secondary bench-motion" type="button" aria-pressed="false">Çarkı çalıştır</button>' : '') +
     (bench.saveStock ? '<button class="secondary bench-save" type="button">Su defterine yaz</button><span class="bench-saved" role="status"></span>' : '') +
     '</div></fieldset>'
@@ -31,35 +47,64 @@ export function labMarkup(name: LabName) {
 const draggable: Partial<Record<LabName, {
   label: string
   position: (values: number[]) => [number, number]
-  axis: 'x' | 'y' | 'both'
+  x?: number
+  y?: number
   scale: number
-  detents: number[]
 }>> = {
-  focus: { label: 'Ekranı taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [156 + x * 3.1, 54], axis: 'x', scale: 3.1, detents: [30] },
-  alignment: { label: 'Yatağı yükselt veya alçalt. Ok tuşlarıyla da hareket eder.', position: ([y]) => [269, 83 - (y - 6) * 3], axis: 'y', scale: -3, detents: [18] },
-  layers: { label: 'Üst deseni kaydır. Ok tuşlarıyla da hareket eder.', position: ([x,y]) => [180 + x * 4, 55 + y * 4], axis: 'both', scale: 4, detents: [0, 0] },
-  ruler: { label: 'Kopya cetveli taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [168 + x * 2, 68], axis: 'x', scale: 2, detents: [0] },
+  focus: { label: 'Ekranı taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [156 + x * 3.1, 54], x: 0, scale: 3.1 },
+  alignment: { label: 'İkinci yatağı yükselt veya alçalt. Ok tuşlarıyla da hareket eder.', position: ([, y]) => [269, 83 - (y - 6) * 3], y: 1, scale: -3 },
+  layers: { label: 'Üst deseni kaydır. Ok tuşlarıyla da hareket eder.', position: ([x, y]) => [180 + x * 4, 55 + y * 4], x: 0, y: 1, scale: 4 },
+  ruler: { label: 'Kopya cetveli taşı. Ok tuşlarıyla da hareket eder.', position: ([x]) => [168 + x * 2, 68], x: 0, scale: 2 },
 }
 
-export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: number) => void) {
+export function connectLab(root: HTMLElement, name: LabName, options: LabOptions) {
   const bench: Bench = benches[name]
+  const { quest } = bench
   const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
-  const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
+  const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.bench-controls input, .bench-controls select')]
+  const wrappers = [...root.querySelectorAll<HTMLElement>('[data-control]')]
   const result = root.querySelector<HTMLElement>('.bench-reading')!
+  const status = root.querySelector<HTMLElement>('.quest-status')!
+  const badge = root.querySelector<HTMLElement>('.quest-badge')!
+  const freeNote = root.querySelector<HTMLElement>('.quest-free')!
+  const check = root.querySelector<HTMLButtonElement>('.quest-check')!
+  const retry = root.querySelector<HTMLButtonElement>('.quest-retry')!
   const part = root.querySelector<HTMLButtonElement>('.bench-part')
   const handle = draggable[name]
   const saved = root.querySelector<HTMLElement>('.bench-saved')
   const save = root.querySelector<HTMLButtonElement>('.bench-save')
   const isCheckbox = (input: HTMLInputElement | HTMLSelectElement): input is HTMLInputElement => input.type === 'checkbox'
   const values = () => inputs.map(input => isCheckbox(input) ? Number(input.checked) : Number(input.value))
+  const defaults = bench.controls.map(control => control.value)
+  const start = quest.start ?? defaults
+  const locked = new Set(quest.lock ?? [])
+  const hidden = new Set(quest.hide ?? [])
+  let solved = options.solved
+  let questMode = !solved
   let memory = 0
   let angle = 0
+  let changes = 0
+  let solvedAt = 0
+  let stopCelebration: (() => void) | undefined
+  const full = () => questValues(bench, values(), memory)
+
+  function setValues(next: number[]) {
+    next.forEach((value, index) => {
+      const input = inputs[index]
+      if (isCheckbox(input)) input.checked = !!value
+      else input.value = String(value)
+    })
+  }
+
+  function paint() {
+    paintBench(canvas, name, full(), angle, questMode)
+  }
 
   function update() {
     const v = values()
-    const reading = bench.reading(v)
-    if (name === 'memory' && v[2]) memory = v[0] ^ v[1]
-    result.textContent = name === 'memory' ? reading + ' Bellek · ' + memory + '.' : reading
+    if (bench.memory) memory = bench.memory(v, memory)
+    const all = questValues(bench, v, memory)
+    result.textContent = questMode && quest.live ? quest.live(all) : bench.reading(all)
     inputs.forEach((input, index) => {
       const output = input.parentElement!.querySelector('output')
       if (output) {
@@ -74,24 +119,99 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
       part.style.left = x / 3.6 + '%'
       part.style.top = y / 1.1 + '%'
     }
-    paintBench(canvas, name, v, memory, angle)
+    paint()
   }
 
-  inputs.forEach(input => input.addEventListener('input', update))
-  root.querySelector('.bench-reset')?.addEventListener('click', () => {
-    for (const [index, control] of bench.controls.entries()) {
-      const input = inputs[index]
-      if (isCheckbox(input)) input.checked = !!control.value
-      else input.value = String(control.value)
+  function applyMode() {
+    root.classList.toggle('quest-open', questMode)
+    root.classList.toggle('quest-done', !questMode)
+    badge.textContent = questMode ? 'Görev' : 'Görev tamam'
+    freeNote.hidden = questMode
+    check.hidden = !questMode
+    retry.hidden = questMode
+    inputs.forEach((input, index) => {
+      input.disabled = questMode && locked.has(index)
+      wrappers[index].hidden = questMode && hidden.has(index)
+      wrappers[index].classList.toggle('quest-given', questMode && locked.has(index))
+    })
+    if (part && handle) {
+      const index = handle.x ?? handle.y!
+      part.hidden = questMode && locked.has(index)
     }
+  }
+
+  function say(text: string, tone: 'hint' | 'praise' | '') {
+    status.textContent = text
+    status.dataset.tone = tone
+  }
+
+  function hintText() {
+    return quest.hint?.(full()) ?? 'Henüz olmadı. Modelde neyin değiştiğine bak ve yeniden dene.'
+  }
+
+  function succeed() {
+    const hadFocus = document.activeElement === check
+    questMode = false
+    solvedAt = performance.now()
+    applyMode()
+    update()
+    say(quest.praise, 'praise')
+    stopCelebration?.()
+    stopCelebration = celebrate(canvas, paint)
+    if (hadFocus) retry.focus({ preventScroll: true })
+    if (!solved) {
+      solved = true
+      options.onSolved()
+    }
+  }
+
+  function attempt() {
+    if (!questMode) return
+    changes = 0
+    if (quest.met(full())) succeed()
+    else say(hintText(), 'hint')
+  }
+
+  function committed() {
+    if (!questMode) return
+    changes++
+    if (status.dataset.tone === 'hint') say('', '')
+    if (changes >= 3 && !quest.met(full())) {
+      changes = 0
+      say('İpucu · ' + hintText(), 'hint')
+    }
+  }
+
+  inputs.forEach(input => {
+    input.addEventListener('input', update)
+    input.addEventListener('change', committed)
+  })
+  check.addEventListener('click', attempt)
+  retry.addEventListener('click', () => {
+    // A second press of the key that solved the quest must not reopen it at once.
+    if (performance.now() - solvedAt < 700) return
+    stopCelebration?.()
+    questMode = true
+    memory = 0
+    changes = 0
+    setValues(start)
+    applyMode()
+    update()
+    say('', '')
+    check.focus({ preventScroll: true })
+  })
+  root.querySelector('.bench-reset')?.addEventListener('click', () => {
+    setValues(defaults.map((value, index) => questMode && locked.has(index) ? start[index] : value))
     memory = 0
     angle = 0
+    changes = 0
+    if (questMode) say('', '')
     update()
   })
   save?.addEventListener('click', () => {
     const stock = bench.saveStock?.(values())
     if (stock === undefined || stock < 0) return
-    saveStock(stock)
+    options.saveStock(stock)
     if (saved) saved.textContent = format(stock) + ' L güncel krokinin su kaydına yazıldı.'
   })
   const motion = root.querySelector<HTMLButtonElement>('.bench-motion')
@@ -110,7 +230,7 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
       const v = values()
       if (v[0] && now - tickAt >= 45) {
         angle += v[0] * .024
-        paintBench(canvas, name, v, memory, angle)
+        paint()
         tickAt = now
       }
       frame = requestAnimationFrame(spin)
@@ -130,49 +250,109 @@ export function connectLab(root: HTMLElement, name: LabName, saveStock: (stock: 
   }
 
   if (part && handle) {
-    function move(index: number, value: number) {
-      const { min, max } = bench.controls[index]
-      inputs[index].value = String(Math.max(min, Math.min(max, Math.round(value))))
+    const move = (index: number, value: number) => {
+      if (questMode && locked.has(index)) return
+      const { min, max, step = 1 } = bench.controls[index]
+      const snapped = min + Math.round((value - min) / step) * step
+      inputs[index].value = String(Math.max(min, Math.min(max, snapped)))
     }
     trackDrag(part, down => {
-      const start = values()
+      const before = values()
       const scale = canvas.getBoundingClientRect().width / 360 * handle.scale
       return (event, ended, cancelled) => {
-        if (cancelled) inputs.forEach((_, index) => move(index, start[index]))
+        if (cancelled) before.forEach((value, index) => move(index, value))
         else {
-          if (handle.axis !== 'y') move(0, start[0] + (event.clientX - down.clientX) / scale)
-          if (handle.axis !== 'x') {
-            const index = handle.axis === 'both' ? 1 : 0
-            move(index, start[index] + (event.clientY - down.clientY) / scale)
-          }
-          if (ended) handle.detents.forEach((target, index) => {
-            if (Math.abs(values()[index] - target) <= 1) move(index, target)
-          })
+          if (handle.x !== undefined) move(handle.x, before[handle.x] + (event.clientX - down.clientX) / scale)
+          if (handle.y !== undefined) move(handle.y, before[handle.y] + (event.clientY - down.clientY) / (handle.x === undefined ? scale : Math.abs(scale)))
         }
         update()
-        if (ended) part.focus({ preventScroll: true })
+        if (ended) {
+          part.focus({ preventScroll: true })
+          if (!cancelled) committed()
+        }
       }
     })
     part.addEventListener('keydown', event => {
       const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
       const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown'
-      if ((!horizontal && !vertical) || (horizontal && handle.axis === 'y') || (vertical && handle.axis === 'x')) return
+      const index = horizontal ? handle.x : vertical ? handle.y : undefined
+      if (event.key === 'Enter' && questMode) {
+        event.preventDefault()
+        attempt()
+        return
+      }
+      if (index === undefined) return
       event.preventDefault()
-      const index = vertical && handle.axis === 'both' ? 1 : 0
       const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
-      move(index, values()[index] + direction * Math.sign(handle.scale))
+      const sign = vertical && handle.x === undefined ? Math.sign(handle.scale) : 1
+      move(index, values()[index] + direction * sign * (bench.controls[index].step ?? 1))
       update()
+      committed()
     })
   }
+  setValues(questMode ? start : defaults)
+  applyMode()
   update()
+  if (solved) say('Bu görevi tamamladın.', '')
 }
 
-function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memory: number, angle: number) {
-  if (name === 'alignment' || name === 'focus') {
-    drawModel(canvas, name, v)
-    return
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+/** Pixel confetti over a model canvas for under 1.2 s. Draws nothing when the reader prefers reduced motion. Returns a stop function. */
+export function celebrate(canvas: HTMLCanvasElement, repaint: () => void) {
+  if (reducedMotion.matches || typeof requestAnimationFrame !== 'function') return () => {}
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return () => {}
+  const unit = canvas.width / 360
+  const height = canvas.height / unit
+  const colors = ['#efd18c', '#468481', '#b4784d', '#65805b', '#d4dec8', '#9e6145']
+  const pieces = Array.from({ length: 42 }, (_, index) => ({
+    x: 180 + Math.cos(index * 2.4) * 20,
+    y: height * .45,
+    vx: Math.cos(index * 2.4) * (50 + (index * 37) % 70),
+    vy: -60 - (index * 53) % 90,
+    color: colors[index % colors.length],
+    size: index % 3 ? 3 : 4,
+  }))
+  const duration = 1000
+  const begin = performance.now()
+  let frame = 0
+  const draw = (now: number) => {
+    const elapsed = now - begin
+    repaint()
+    if (!canvas.isConnected || elapsed >= duration || reducedMotion.matches) { frame = 0; return }
+    const t = elapsed / 1000
+    for (const piece of pieces) {
+      const x = Math.round(piece.x + piece.vx * t)
+      const y = Math.round(piece.y + piece.vy * t + 160 * t * t)
+      // Whole pixel blocks only, so the confetti matches the pixel art.
+      if ((Math.floor(elapsed / 90) + x) % 5 !== 0) rectangle(ctx, piece.color, x, y, piece.size, piece.size)
+    }
+    frame = requestAnimationFrame(draw)
   }
+  frame = requestAnimationFrame(draw)
+  return () => {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    repaint()
+  }
+}
+
+const imageAt = (object: number) => 15 * object / (object - 15)
+const programRun = (slots: number[]) => {
+  let register = 0
+  const trace = [0]
+  for (const slot of slots) {
+    if (slot === 3) { trace.push(register); break }
+    register += slot + 2
+    trace.push(register)
+  }
+  return trace
+}
+
+function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle: number, quest: boolean) {
   const ctx = canvas.getContext('2d')!
+  const unit = canvas.width / 360
   const rect = (color: string, x: number, y: number, w: number, h: number) => rectangle(ctx, color, x, y, w, h)
   const shape = (color: string, points: [number, number][]) => polygon(ctx, color, points)
   const ink = '#34493b'
@@ -181,6 +361,8 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
   const amber = '#b4784d'
   const teal = '#468481'
   const pale = '#a4c3ad'
+  const rust = '#9e6145'
+  const grey = '#aaa18b'
   const disc = (color: string, x: number, y: number, radius: number, angle = 0, teeth = 0) => {
     const sides = teeth ? teeth * 4 : 32
     shape(color, Array.from({ length: sides }, (_, index) => {
@@ -192,159 +374,168 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
   rect('#eee6d3', 0, 0, 360, 110)
   for (let x = 12; x < 360; x += 12) rect('#dfd7c4', x, 0, .5, 110)
   for (let y = 12; y < 110; y += 12) rect('#dfd7c4', 0, y, 360, .5)
-  const path = (color: string, points: [number, number][]) => {
+  const path = (color: string, points: [number, number][], size = 1) => {
     for (let i = 1; i < points.length; i++) {
       const [x, y] = points[i - 1]
       const [nextX, nextY] = points[i]
       const count = Math.max(Math.abs(nextX - x), Math.abs(nextY - y), 1)
-      for (let n = 0; n <= count; n++) rect(color, x + (nextX - x) * n / count, y + (nextY - y) * n / count, 1, 1)
+      for (let n = 0; n <= count; n++) rect(color, x + (nextX - x) * n / count - (size - 1) / 2, y + (nextY - y) * n / count - (size - 1) / 2, size, size)
     }
+  }
+  const text = (value: string, x: number, y: number, color = ink, size = 8) => {
+    ctx.fillStyle = color
+    ctx.font = '700 ' + Math.round(size * unit) + 'px ui-monospace, monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(value, Math.round(x * unit), Math.round(y * unit))
   }
   const tag = (x: number, y: number, color: string) => {
     rect(light, x, y, 18, 13)
     rect(color, x + 2, y + 3, 13, 1)
     rect(color, x + 2, y + 6, 8, 1)
   }
-  const crate = (x: number, y: number, color: string) => {
+  const crate = (x: number, y: number, color: string, open = false) => {
     rect(ink, x, y, 57, 30)
     rect(color, x + 2, y + 2, 53, 26)
     rect(ink, x + 5, y + 21, 47, 2)
+    if (open) {
+      rect('#3e3a2b', x + 2, y + 2, 53, 6)
+      shape(ink, [[x - 4, y - 6], [x + 50, y - 16], [x + 52, y - 12], [x - 2, y - 2]])
+    }
   }
-  const [a, b, c] = v
+  const jar = (x: number, y: number, fill: string, level: number, lid: boolean) => {
+    rect(ink, x - 18, y, 36, 50)
+    rect(light, x - 15, y + 3, 30, 44)
+    if (level) rect(fill, x - 15, y + 47 - 44 * level, 30, 44 * level)
+    if (lid) rect('#60785f', x - 20, y - 5, 40, 6)
+  }
+  const bars = (values: number[]) => {
+    const gap = 67
+    for (const [i, value] of values.entries()) {
+      const x = 180 + (i - (values.length - 1) / 2) * gap
+      const height = Math.min(1, Math.max(0, value)) * 51
+      rect(ink, x - 18, 24, 36, 64)
+      rect(light, x - 15, 27, 30, 58)
+      rect(i % 2 ? amber : teal, x - 15, 85 - height, 30, height)
+      for (let y = 36; y <= 76; y += 10) rect(ink, x + 11, y, 4, 1)
+    }
+  }
+  const [a, b, c, d] = v
   switch (name) {
-    case 'straightedge': {
-      rect(amber, 82, 23, 196, 16)
-      path(ink, [[86, 54], [134, 54 - a], [180, 54 - a * 2], [226, 54 - a], [274, 54]])
-      if (b) path(teal, [[86, 54], [134, 54 + a], [180, 54 + a * 2], [226, 54 + a], [274, 54]])
-      rect(ink, 86, 46, 2, 16)
-      rect(ink, 272, 46, 2, 16)
+    case 'observation':
+      for (const [x, marked] of [[100, 1], [234, c]] as const) {
+        rect('#806246', x, 23, 10, 68)
+        shape('#806246', [[x + 5, 59], [x + 45, 41], [x + 43, 47], [x + 6, 64]])
+        if (marked) {
+          rect(amber, x + 18, 44, 21, 5)
+          rect(green, x + 22, 41, 15, 3)
+        } else rect(grey, x + 18, 46, 21, 1)
+      }
+      // The notebook keeps observation and interpretation on separate lines.
+      rect(ink, 300, 30, 46, 54)
+      rect(light, 303, 33, 40, 48)
+      rect(a === 1 ? teal : amber, 307, 42, 30, 3)
+      rect(b === 1 ? teal : amber, 307, 60, 24, 3)
+      rect(grey, 307, 51, 32, 1)
+      break
+    case 'water': {
+      const murky = '#8a7b55'
+      rect(teal, 22, 72, 96, 16)
+      rect(pale, 30, 76, 30, 2)
+      if (a) {
+        rect('#c9a24a', 52, 74, 22, 2)
+        rect('#8d6fae', 74, 77, 18, 2)
+        rect('#5f9a6c', 92, 75, 12, 2)
+      }
+      jar(180, 30, c === 0 ? murky : teal, .6, !!b)
+      jar(270, 30, a ? murky : '#7fa9a0', c === 1 ? .5 : 0, false)
+      if (c === 0) path(murky, [[112, 70], [140, 46], [162, 40]], 2)
+      if (c === 1) path(a ? murky : teal, [[112, 70], [200, 92], [256, 80]], 2)
+      if (c === 2) {
+        path(grey, [[300, 70], [326, 58]])
+        disc(teal, 332, 52, 7)
+        disc(pale, 332, 52, 4)
+      }
       break
     }
-    case 'ruler': {
-      rect(teal, 97, 25, 157, 20)
-      rect(amber, 97 + a * 2, 59, 157, 20)
-      for (let i = 0; i <= 5; i++) {
-        rect(ink, 107 + i * 20, 34, 2, 11)
-        rect(ink, 107 + a * 2 + i * b * 2, 68, 2, 11)
+    case 'fire': {
+      rect('#807260', 40, 82, 280, 4)
+      if (a) for (let i = 0; i < 4; i++) rect(teal, 24 + i * 18, 26 + i * 9, 58, 2)
+      if (c) {
+        rect(ink, 118, 38, 8, 44)
+        rect(green, 120, 40, 4, 40)
       }
-      rect('#ab9e80', 107, 46, 1, 12)
-      rect('#ab9e80', 207, 46, 1, 12)
+      if (b) {
+        rect(green, 210, 72, 92, 10)
+        rect(pale, 220, 74, 70, 2)
+      } else rect('#a59b80', 210, 78, 92, 4)
+      rect(amber, 150, 72, 50, 8)
+      if (d) {
+        shape('#df9850', [[156, 72], [168, 40], [175, 56], [183, 34], [194, 72]])
+        shape('#efd18c', [[164, 72], [172, 52], [178, 62], [186, 72]])
+        if (a) for (const [x, y] of [[214, 40], [236, 30], [258, 46], [280, 36]]) rect('#df9850', x, y, 3, 3)
+      }
       break
     }
-    case 'batches':
-      rect(ink, 76, 86, 210, 4)
-      if (b) rect(ink, 193, 54, 93, 4)
-      crate(93, 56, amber)
-      crate(212, b ? 24 : 56, green)
-      if (a) { tag(113, 60, amber); tag(233, b ? 28 : 60, green) }
-      break
-    case 'maintenance':
-      rect(ink, 92, 70, 175, 4)
-      disc(ink, 153, 54, 23, a * .2, 10)
-      disc(amber, 153, 54, 13)
-      rect(ink, 153, 52, 100, 5 - b * 2)
-      rect(teal, 223, 53 - b * 4, 13, 17 + b * 4)
-      rect('#b16e5c', 130, a ? 17 : 36, 46, 7)
-      break
-    case 'jig':
-      for (const [y, mark] of [[24, 12], [62, (a ? 28 : 12) + b]]) {
-        rect(amber, 115, y, 132, 24)
-        rect(ink, 115, y - 2, 4, 28)
-        disc(ink, 115 + mark * 3.3, y + 12, 4)
-      }
-      rect(teal, a ? 241 : 118 + b * 3.3, 62, 5, 24)
-      break
-    case 'fixture':
-      rect(ink, 90, 80, 180, 7)
-      rect(amber, 122, 57, 96, a === 2 ? 20 : 24)
-      rect(green, 113, 47, 12, 35)
-      rect(green, 211, 73, 13, 8)
-      if (a === 1) {
-        rect(teal, 189, 29, 50, 8)
-        shape(ink, [[218,36],[233,36],[218,58]])
-      }
-      if (a === 2) {
-        rect(teal, 225, 49, 5, 35)
-        rect(teal, 213, 49, 14, 4)
-        rect(teal, 213, 80, 14, 4)
-      }
-      break
-    case 'shutoff':
-      rect(ink, 100, 50, 64, 10)
-      rect(teal, 100, 53, 64, 4)
-      rect(ink, 159, 25, 10, 62)
-      for (const [y, open] of [[25, a], [77, b]]) {
-        rect(ink, 163, y, 101, 10)
-        rect(teal, 163, y + 3, open ? 101 : 30, 4)
-        rect(open ? teal : amber, 191, open ? y + 1 : y - 4, open ? 14 : 5, open ? 8 : 18)
-      }
-      break
-    case 'message':
+    case 'ember':
       for (let i = 0; i < 3; i++) {
-        const x = 98 + i * 62
-        const received = i !== 1 || a === 1
-        rect(received ? teal : '#b7a88c', x, 34, 44, 41)
-        rect(light, x + 4, 38, 36, 33)
-        if (received) for (let line = 0; line <= i; line++) rect(ink, x + 11, 46 + line * 6, 19, 2)
-      }
-      break
-    case 'experiment':
-      for (const [x, wrapped, temp] of [[114, 0, 30], [202, a, 30 + a * 5 + b * 6]]) {
-        rect(wrapped ? amber : ink, x, 35, 44, 46)
-        rect(light, x + 5, 38, 34, 38)
-        rect(teal, x + 5, 75 - temp * .6, 34, temp * .6)
-        rect(ink, x + 26, 22, 3, 45)
-      }
-      break
-    case 'lensQuality':
-      disc(teal, 124, 55, 31)
-      disc(pale, 124, 55, 26)
-      if (a) path(ink, [[110, 70], [121, 53], [127, 51], [134, 39]])
-      rect(ink, 193, 28, 73, 52)
-      rect(light, 197, 32, 65, 44)
-      if (!b) disc('#c7b28a', 230, 54, 16)
-      disc(b ? green : pale, 230, 54, 10)
-      if (a) path(amber, [[219, 63], [241, 46]])
-      break
-    case 'archive':
-    case 'source': {
-      const archive = name === 'archive'
-      for (const [i, x] of [89, 206].entries()) {
-        rect(ink, x, 25, 66, 57)
-        rect(light, x + 4, 29, 58, 49)
-        if (!archive || i === 0 || a) {
-          const accented = archive ? i === 0 || b : i === a
-          const color = accented ? teal : amber
-          rect(color, x + 12, 40, 42, 5)
-          rect(color, x + 12, 49, 32, 2)
-          if (archive || b) rect(color, x + 12, 57, 25, 2)
+        const x = 70 + i * 110
+        if (i === a) rect(ink, x - 36, 20, 72, 74)
+        rect(i === a ? light : '#e4dac4', x - 33, 23, 66, 68)
+        text('ABC'[i], x, 33, ink, 11)
+        rect(amber, x - 24, 70, 48, 10)
+        if (i === 0) for (const dx of [-14, -4, 6, 12]) rect('#4a3a2a', x + dx, 66, 5, 4)
+        if (i === 1) {
+          shape('#df9850', [[x - 11, 70], [x - 2, 38], [x + 3, 54], [x + 10, 44], [x + 9, 70]])
+          shape('#efd18c', [[x - 5, 70], [x, 54], [x + 5, 70]])
+        }
+        if (i === 2) {
+          disc('#5a2f22', x, 66, 9)
+          disc('#a84f37', x, 66, 6)
+          disc('#e07a4a', x, 66, 3)
         }
       }
-      if (a && archive) rect(teal, 158, 53, 45, 2)
+      break
+    case 'stock':
+    case 'harvest':
+      bars([...v.map(n => n / 80), Math.max(0, a + (name === 'stock' ? b : -b) - c) / 80])
+      break
+    case 'flow':
+      bars([a / 20, b / 60, Math.min(1, a / b)])
+      break
+    case 'energy':
+      bars([a / 50, b / 10, a * b / 500])
+      break
+    case 'temperature':
+      bars([(a + 5) / 25, (b + 5) / 25])
+      break
+    case 'budget': {
+      const used = a * 5 + b * 5 + c * 4
+      bars([a * 5 / 25, b * 5 / 25, c * 4 / 25, Math.max(0, 25 - used) / 25])
+      if (used > 25) rect(rust, 264, 22, 32, 3)
       break
     }
-    case 'wafer':
-      if (a === 0) {
-        shape(amber, [[145, 57], [161, 29], [187, 22], [214, 42], [211, 70], [179, 86], [155, 76]])
-        shape('#d6a875', [[145, 57], [161, 29], [187, 22], [179, 52]])
-      } else {
-        disc(ink, 180, 55, 37)
-        disc(pale, 180, 55, 34)
-        if (a >= 2) for (let y = 33; y < 77; y += 14) {
-          for (let x = 156; x <= 196; x += 12) rect(teal, x, y, 9, 9)
-        }
-        if (a === 3) { rect(amber, 193, 65, 48, 3); rect(amber, 235, 39, 4, 27) }
+    case 'generator': {
+      const level = Math.min(1, (a * (b ? .7 : 1) * (c ? .85 : 1)) / 100)
+      disc(ink, 88, 56, 26, a * .01, 8)
+      disc(amber, 88, 56, 16)
+      rect(ink, 86, 54, 34, 5)
+      rect(teal, 116, 48, 8, 18)
+      if (b) rect(rust, 140, 74, 30, 14)
+      path(c ? rust : ink, [[112, 70], [160, 92], [222, 82]], 2)
+      rect(ink, 214, 24, 104, 62)
+      rect(light, 218, 28, 96, 54)
+      for (let i = 0; i <= 10; i++) {
+        const t = Math.PI + i * Math.PI / 10
+        rect(ink, 266 + Math.cos(t) * 40, 76 + Math.sin(t) * 40, 2, 2)
       }
+      const ghost = Math.PI + .4 * Math.PI
+      path(grey, [[266, 76], [266 + Math.cos(ghost) * 32, 76 + Math.sin(ghost) * 32]])
+      const t = Math.PI + level * Math.PI
+      path(rust, [[266, 76], [266 + Math.cos(t) * 34, 76 + Math.sin(t) * 34]], 2)
+      disc(ink, 266, 76, 3)
       break
-    case 'handover':
-      for (let i = 0; i < 4; i++) {
-        const x = 74 + i * 58
-        if (i < 3) rect(i < a ? teal : '#aaa18b', x + 36, 54, 24, 2)
-        rect(i === a ? green : ink, x, 36, 36, 38)
-        rect(light, x + 5, 40, 26, 29)
-        if (i <= a) for (let row = 0; row <= i; row++) rect(teal, x + 9, 44 + row * 5, 17, 2)
-      }
-      break
+    }
     case 'area': {
       const size = 10
       for (let x = 0; x < a; x++) {
@@ -352,37 +543,73 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
       }
       break
     }
-    case 'fit': {
-      rect(ink, 116, 39, 128, 44)
-      rect(light, 147, 40, 66, 40)
-      rect(ink, 146, 22, 2, 17)
-      rect(ink, 212, 22, 2, 17)
-      rect(amber, 180 - a * 1.5, 44, a * 3, 32)
-      rect('#dcaa68', 182 - a * 1.5, 47, a * 3 - 4, 3)
+    case 'fit':
+      for (const [i, width] of v.entries()) {
+        const cx = 110 + i * 140
+        rect(ink, cx - 52, 49, 104, 44)
+        rect(light, cx - 33, 50, 66, 40)
+        const wide = width > 22
+        const loose = width < 21
+        const x = loose ? cx - 33 : cx - width * 1.5
+        const y = wide ? 18 : 54
+        rect(amber, x, y, width * 3, 30)
+        rect('#dcaa68', x + 2, y + 3, width * 3 - 4, 3)
+        if (loose) rect(rust, x + width * 3 + 1, 60, 2, 18)
+      }
       break
-    }
-    case 'field': {
+    case 'field':
       for (let plot = 0; plot < 2; plot++) {
         const x = 74 + plot * 119
         rect('#806346', x, 39, 93, 33)
         rect(plot && a ? '#b9a47b' : '#a58057', x + 2, 40, 89, 29)
+        if (plot && b) for (let i = 0; i < 4; i++) rect(teal, x + 8 + i * 22, 30, 2, 6)
         for (let i = 0; i < 5; i++) {
           const dx = x + 13 + i * 16
-          const tone = plot && b ? teal : green
-          rect(tone, dx, 42, 2, 19)
-          rect(tone, dx - 3, 45, 8, 3)
+          const tone = plot && c ? amber : green
+          const tall = plot && c ? 13 : 19
+          rect(tone, dx, 61 - tall, 2, tall)
+          rect(tone, dx - 3, 64 - tall, 8, 3)
         }
       }
       break
-    }
     case 'germination':
       for (let i = 0; i < a; i++) {
         const x = 78 + i % 10 * 22
         const y = 27 + Math.floor(i / 10) * 26
-        rect(i < Math.min(a,b) ? green : amber, x, y, 10, 10)
+        rect(i < Math.min(a, b) ? green : amber, x, y, 10, 10)
         if (i < b) rect(pale, x + 4, y - 6, 2, 9)
       }
       break
+    case 'lever': {
+      const x1 = 180 - b * 12
+      const x2 = 180 + c * 12
+      const diff = a * b - d * c
+      const tilt = Math.max(-1, Math.min(1, diff / 12)) * 10
+      const at = (x: number) => 51 + tilt * (180 - x) / 96
+      path(ink, [[x1 - 13, at(x1 - 13)], [x2 + 13, at(x2 + 13)]], 5)
+      shape(green, [[180, 55], [197, 83], [163, 83]])
+      rect(amber, x1 - 9, at(x1) - 4 - a * 2, 18, a * 2)
+      rect(teal, x2 - 2, at(x2) - 10 - d * 2.5, 4, d * 2.5)
+      shape(teal, [[x2 - 6, at(x2) - 10], [x2 + 6, at(x2) - 10], [x2, at(x2) - 4]])
+      break
+    }
+    case 'alignment': {
+      const y1 = 83 - (a - 6) * 3
+      const y2 = 83 - (b - 6) * 3
+      const aligned = a === b
+      for (let x = 17; x < 340; x += 6) rect('#a59b80', x, y1, 3, 1)
+      rect('#887959', 76, y1, 14, 86 - y1)
+      rect('#887959', 262, y2, 14, 86 - y2)
+      rect('#525843', 47, 86, 261, 8)
+      rect('#6f6550', 198, 18, 6, 68)
+      path(aligned && !quest ? '#4c7852' : aligned ? ink : rust, [[74, y1], [276, y2]], 4)
+      const wy = y1 + (y2 - y1) * (180 - 74) / 202
+      disc(ink, 180, wy, 17)
+      disc(amber, 180, wy, 12)
+      disc(light, 180, wy, 3)
+      if (!aligned) for (const [x, y] of [[196, wy - 9], [195, wy + 4], [196, wy + 10]]) rect('#df9850', x, y, 3, 3)
+      break
+    }
     case 'gears': {
       const r1 = 18 + a * .62
       const r2 = 18 + b * .62
@@ -396,46 +623,328 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
       }
       break
     }
-    case 'lever': {
-      const x1 = 180 - b * 12
-      const x2 = 180 + c * 12
-      rect(ink, x1 - 13, 49, x2 - x1 + 26, 5)
-      shape(green, [[180, 55], [197, 83], [163, 83]])
-      rect(amber, x1 - 9, 46 - a * 1.5, 18, a * 1.5)
-      rect(teal, x2 - 9, 46 - Math.min(36, a * b / c * 1.5), 18, Math.min(36,a * b / c * 1.5))
-      break
-    }
     case 'wheel': {
-      if (a) for (let i = 0; i <= a; i++) rect(teal, 82, 24 + i * 7, 72 + i * 4, 2)
-      disc(ink, 171, 54, 37, angle, 10)
-      disc(amber, 171, 54, 28)
+      const turning = a > 0
+      const linked = turning && !!b
+      if (a) for (let i = 0; i <= a; i++) rect(teal, 22, 24 + i * 7, 72 + i * 4, 2)
+      disc(ink, 120, 54, 37, angle, 10)
+      disc(amber, 120, 54, 28)
       for (let i = 0; i < 6; i++) {
         const r = i * Math.PI / 3 + angle
-        rect(ink, 168 + Math.cos(r) * 21, 51 + Math.sin(r) * 21, 6, 6)
+        rect(ink, 117 + Math.cos(r) * 21, 51 + Math.sin(r) * 21, 6, 6)
       }
-      rect(b ? ink : '#b2a28b', 168, 51, b ? 119 : 14, 7)
-      if (!b) rect(ink, 224, 51, 63, 7)
-      rect('#efd18c', 238, 52 + Math.round(b * Math.sin(angle) * 2), 40, 2)
+      rect(b ? ink : '#b2a28b', 117, 51, b ? 120 : 14, 7)
+      if (!b) rect(ink, 184, 51, 53, 7)
+      const powered = linked && c === 1
+      if (c === 1) {
+        rect(ink, 236, 38, 30, 32)
+        rect(teal, 240, 42, 22, 24)
+        path(powered ? '#efd18c' : grey, [[266, 50], [284, 36], [304, 36]], 2)
+      } else rect(b ? ink : '#b2a28b', 236, 51, 60, 7)
+      if (d === 0) {
+        disc('#6f6a5c', 316, 54, 22, linked && c === 0 ? angle : 0, 9)
+        disc('#9a9480', 316, 54, 14)
+        rect(ink, 314, 52, 4, 4)
+      } else {
+        const lit = powered
+        if (lit) disc('#f5e2a8', 316, 40, 16)
+        disc(lit ? '#efd18c' : '#9a9480', 316, 40, 10)
+        rect(ink, 310, 50, 12, 12)
+        rect(ink, 300, 62, 32, 4)
+      }
+      break
+    }
+    case 'focus': {
+      const sharp = imageAt(b)
+      const sx = 156 + a * 3.1
+      const ix = 156 + sharp * 3.1
+      const ox = 156 - b * 1.55
+      const iy = 55 + 25 * sharp / b
+      for (let x = 21; x < 340; x += 6) rect('#a59b80', x, 55, 3, 1)
+      path('#525843', [[ox, 55], [ox, 30]], 2)
+      shape('#525843', [[ox - 5, 37], [ox + 5, 37], [ox, 29]])
+      rect('#3f7768', 154, 13, 4, 84)
+      const reach = Math.max(sx, ix) + 14
+      for (const [ly] of [[30], [55]]) {
+        path('#966a35', [[ox, 30], [156, ly]])
+        const end = (reach - 156) / (ix - 156)
+        path('#966a35', [[156, ly], [156 + (ix - 156) * end, ly + (iy - ly) * end]])
+      }
+      const hitA = 30 + (iy - 30) * (sx - 156) / (ix - 156)
+      const hitB = 55 + (iy - 55) * (sx - 156) / (ix - 156)
+      const sharpNow = Math.abs(sx - ix) < .01
+      rect(sharpNow && !quest ? '#4c7852' : '#6b4b62', sx - 2, 14, 4, 82)
+      const top = Math.min(hitA, hitB)
+      const span = Math.max(3, Math.abs(hitA - hitB))
+      rect(sharpNow ? '#efd18c' : '#d9b77a', sx - 4, top - (sharpNow ? 1.5 : 0), 8, sharpNow ? 3 : span)
       break
     }
     case 'layers':
       rect(ink, 95, 19, 170, 72)
       rect('#657365', 99, 23, 162, 64)
-      for (const x of [138,222]) {
-        for (const y of [36,74]) {
-          disc(amber, x, y, 9)
+      for (const x of [138, 222]) {
+        for (const y of [36, 74]) {
+          disc(amber, x + c * 4, y, 9)
           rect(pale, x + a * 4 - 4, y + b * 4 - 4, 8, 8)
         }
       }
       rect('#d4dec8', 173 + a * 4, 54 + b * 4, 14, 2)
       rect('#d4dec8', 179 + a * 4, 48 + b * 4, 2, 14)
       break
+    case 'straightedge': {
+      rect(amber, 82, 14, 196, 12)
+      path(ink, [[86, 55], [134, 55 - a * 1.5], [180, 55 - a * 3], [226, 55 - a * 1.5], [274, 55]])
+      if (b) path(teal, [[86, 55], [134, 55 + a * 1.5], [180, 55 + a * 3], [226, 55 + a * 3 / 2], [274, 55]])
+      rect(ink, 86, 47, 2, 16)
+      rect(ink, 272, 47, 2, 16)
+      for (let mm = -6; mm <= 6; mm++) rect(grey, 194, 55 + mm * 3, mm % 5 === 0 ? 10 : 6, 1)
+      if (c) {
+        rect(ink, 300, 70, 46, 24)
+        rect(light, 302, 72, 42, 20)
+        text(format(c) + ' mm', 323, 82, ink, 7)
+      }
+      break
+    }
+    case 'ruler':
+      rect(teal, 97, 25, 157, 20)
+      rect(amber, 97 + a * 2, 59, 157, 20)
+      for (let i = 0; i <= 5; i++) {
+        rect(ink, 107 + i * 20, 34, 2, 11)
+        rect(ink, 107 + a * 2 + i * b * 2, 68, 2, 11)
+      }
+      rect('#ab9e80', 107, 46, 1, 12)
+      rect('#ab9e80', 207, 46, 1, 12)
+      break
+    case 'batches':
+      rect(ink, 76, 86, 210, 4)
+      if (b) rect(ink, 193, 54, 93, 4)
+      crate(93, 56, amber, c === 1)
+      crate(212, b ? 24 : 56, green, c === 2)
+      if (a) { tag(113, 60, amber); tag(233, b ? 28 : 60, green) }
+      break
+    case 'maintenance':
+      rect(ink, 92, 70, 175, 4)
+      disc(ink, 153, 54, 23, a * .2, 10)
+      disc(amber, 153, 54, 13)
+      rect(ink, 153, 52, 100, 5 - b * 2)
+      rect(teal, 223, 53 - b * 4, 13, 17 + b * 4)
+      rect('#b16e5c', 130, a ? 17 : 36, 46, 7)
+      if (c) shape('#c9a24a', [[244, 34], [248, 42], [240, 42]])
+      break
+    case 'jig': {
+      const scale = 3.3
+      for (const [row, y] of [[0, 20], [1, 62]] as const) {
+        const flipped = row ? a : 0
+        const gap = row ? b : 0
+        const turned = row ? c : 0
+        rect(amber, 115, y, 132, 24)
+        const edgeA = turned ? 243 : 115
+        rect(ink, edgeA, y - 2, 4, 28)
+        text('A', turned ? 254 : 106, y + 12)
+        const fromLeft = flipped ? 28 - gap : 12 + gap
+        disc(ink, 115 + fromLeft * scale, y + 12, 4)
+        if (row) rect(teal, flipped ? 242 - gap * scale : 115 + gap * scale, y + 26, 5, 8)
+      }
+      break
+    }
+    case 'fixture': {
+      const diameter = a === 0 ? 22 : 22 - c
+      const height = diameter * 1.1
+      const wobble = !b && a > 0 ? 6 : 0
+      rect(ink, 90, 80, 180, 7)
+      rect(amber, 122 + wobble, 80 - height, 96, height)
+      rect(green, 113, b ? 80 - height - 2 : 40, 12, b ? height + 2 : 20)
+      rect(green, 211 + wobble, 73, 13, 7)
+      if (!b) rect(rust, 113, 62, 12, 3)
+      if (a === 1) {
+        rect(teal, 189, 29, 50, 8)
+        shape(ink, [[218, 36], [233, 36], [218, 80 - height]])
+        for (let i = 0; i < c; i++) rect(pale, 140 + i * 12, 80 - height - 3, 8, 2)
+      }
+      if (a === 2) {
+        rect(teal, 225 + wobble, 80 - height - 4, 5, height + 8)
+        rect(teal, 213 + wobble, 80 - height - 4, 14, 4)
+        rect(teal, 213 + wobble, 80, 14, 4)
+      }
+      break
+    }
+    case 'shutoff':
+      rect(ink, 40, 50, 124, 10)
+      if (a) rect(teal, 40, 53, 124, 4)
+      rect(a ? teal : amber, 92, a ? 51 : 46, a ? 14 : 5, a ? 8 : 18)
+      rect(ink, 159, 25, 10, 62)
+      for (const [y, open] of [[25, b], [77, c]]) {
+        rect(ink, 163, y, 101, 10)
+        const flowing = a && open
+        if (a) rect(teal, 163, y + 3, flowing ? 101 : 30, 4)
+        rect(open ? teal : amber, 191, open ? y + 1 : y - 4, open ? 14 : 5, open ? 8 : 18)
+      }
+      break
+    case 'message':
+      for (let i = 0; i < 3; i++) {
+        const x = 98 + i * 62
+        const arrived = i !== a || c === i + 1 || c === 4
+        const known = !quest || b
+        rect(!known ? '#b7a88c' : arrived ? teal : '#c9bba0', x, 34, 44, 41)
+        rect(light, x + 4, 38, 36, 33)
+        if (known && arrived) for (let line = 0; line <= i; line++) rect(ink, x + 11, 46 + line * 6, 19, 2)
+        if (known && !arrived) for (let dash = 0; dash < 4; dash++) rect(rust, x + 8 + dash * 8, 54, 4, 2)
+        if (known) text(String(i + 1), x + 22, 28)
+      }
+      if (c) path(amber, [[40, 90], [c === 4 ? 300 : 120 + (c - 1) * 62, 90]], 2)
+      break
+    case 'experiment':
+      for (const [x, wrapped, temp, short] of [[114, 0, 30, 0], [202, a, 30 + a * 5 + b * 6 + c * 4, c]]) {
+        rect(wrapped ? amber : ink, x, 35, 44, 46)
+        rect(light, x + 5, 38, 34, 38)
+        rect(teal, x + 5, 75 - temp * .6, 34, temp * .6)
+        rect(ink, x + 26, 22, 3, 45)
+        disc(ink, x + 22, 92, 6)
+        disc(light, x + 22, 92, 4)
+        rect(ink, x + 21, 88, 2, 4)
+        if (!short) rect(ink, x + 22, 91, 4, 2)
+      }
+      if (b) rect(rust, 196, 30, 6, 6)
+      break
+    case 'lensQuality':
+      disc(teal, 124, 55, 31)
+      disc(pale, 124, 55, 26)
+      if (a) path(ink, [[110, 70], [121, 53], [127, 51], [134, 39]])
+      rect(ink, 193, 28, 73, 52)
+      rect(light, 197, 32, 65, 44)
+      if (!b) disc('#c7b28a', 230, 54, 16)
+      disc(b ? green : pale, 230, 54, 10)
+      if (a && b) path(amber, [[219, 63], [241, 46]])
+      break
+    case 'archive':
+      for (let i = 0; i < 3; i++) {
+        const y = 18 + i * 28
+        rect(i + 1 === a ? ink : grey, 60, y, 50, 22)
+        rect(light, 62, y + 2, 46, 18)
+        text('ABC'[i], 72, y + 11)
+      }
+      rect(ink, 220, 25, 90, 60)
+      rect(light, 224, 29, 82, 52)
+      if (a) {
+        path(teal, [[112, 29 + (a - 1) * 28], [218, 55]], 2)
+        if (b) {
+          if (a === 2) for (let i = 0; i < 6; i++) rect(rust, 236 + i * 10, 40 + (i % 2) * 18, 6, 6)
+          else {
+            const color = a === 3 ? teal : amber
+            rect(color, 234, 40, 52, 5)
+            rect(color, 234, 50, 40, 2)
+            rect(color, 234, 58, 30, 2)
+            text(a === 3 ? '3' : '2', 296, 70, color)
+          }
+        } else rect(grey, 234, 50, 52, 2)
+      }
+      break
+    case 'source': {
+      const records = [['40', amber], ['26', teal], ['30', '#8d6fae'], ['21', teal]] as const
+      for (let i = 0; i < 4; i++) {
+        const y = 12 + i * 23
+        const present = i < 3 || c
+        rect(present ? (i === a ? ink : grey) : '#ddd3bd', 50, y, 60, 19)
+        rect(present ? light : '#e8e0cc', 52, y + 2, 56, 15)
+        if (present) {
+          text(records[i][0], 66, y + 10, records[i][1])
+          if (i === 2) for (let x = 78; x < 104; x += 6) rect(records[i][1], x, y + 9, 3, 1)
+          else rect(records[i][1], 78, y + 9, 24, 2)
+        }
+      }
+      rect(ink, 220, 28, 92, 54)
+      rect(light, 224, 32, 84, 46)
+      path(a === 3 && !c ? rust : teal, [[112, 22 + a * 23], [218, 55]], 2)
+      text(a === 3 && !c ? '?' : records[a][0], 252, 52, records[a][1], 12)
+      if (b) {
+        rect(ink, 274, 60, 28, 12)
+        rect(light, 276, 62, 24, 8)
+        rect(a === 0 ? rust : teal, 279, 65, 18, 2)
+      }
+      break
+    }
+    case 'wafer':
+      if (a === 0) {
+        shape(amber, [[145, 57], [161, 29], [187, 22], [214, 42], [211, 70], [179, 86], [155, 76]])
+        shape('#d6a875', [[145, 57], [161, 29], [187, 22], [179, 52]])
+      } else {
+        disc(ink, 180, 52, 37)
+        disc(pale, 180, 52, 34)
+        if (a >= 2) for (let y = 30; y < 74; y += 14) {
+          for (let x = 156; x <= 196; x += 12) rect(teal, x, y, 9, 9)
+        }
+        if (a === 3) {
+          rect(amber, 193, 62, 48, 3)
+          rect(amber, 235, 36, 4, 27)
+          if (c) { rect(rust, 146, 40, 4, 4); rect(rust, 208, 66, 4, 4) }
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = 108 + i * 48
+        rect(i === a ? green : ink, x - 5, 95, 10, 10)
+        if (b && i === b - 1) {
+          rect(amber, x - 8, 92, 16, 2)
+          rect(amber, x - 8, 106, 16, 2)
+        }
+      }
+      break
+    case 'handover': {
+      for (let i = 0; i < 3; i++) {
+        const x = 90 + i * 70
+        const step = v[i]
+        if (i < 2) rect(grey, x + 44, 54, 26, 2)
+        rect(ink, x, 32, 44, 44)
+        rect(light, x + 4, 36, 36, 36)
+        text(String(i + 1), x + 22, 24)
+        if (step === 0) for (let row = 0; row < 3; row++) rect(teal, x + 10, 44 + row * 7, 24, 2)
+        if (step === 1) { disc(teal, x + 22, 54, 11); disc(light, x + 22, 54, 3) }
+        if (step === 2) shape(teal, [[x + 14, 42], [x + 32, 54], [x + 14, 66]])
+      }
+      const person = (x: number, color: string) => {
+        disc(color, x, 40, 7)
+        rect(color, x - 8, 49, 16, 22)
+      }
+      person(320, teal)
+      if (d) person(44, grey)
+      break
+    }
     case 'bits':
     case 'logic':
     case 'memory':
     case 'program': {
-      const bits = name === 'logic' ? [a,b,a & b] : name === 'memory' ? [a,b,a ^ b,a & b,memory] :
-        name === 'program' ? [0,1,2,3].map(step => Number(step <= a)) : v
+      if (name === 'logic') {
+        const table = v.slice(2)
+        for (const [i, bit] of [a, b, a & b].entries()) {
+          const x = 30 + i * 52
+          rect('#556754', x, 40, 34, 26)
+          rect(bit ? '#efd18c' : '#849786', x + 8, 47, 18, 12)
+          text(['A', 'B', 'Ç'][i], x + 17, 32)
+        }
+        rect(ink, 214, 12, 120, 88)
+        for (let row = 0; row < 4; row++) {
+          const y = 18 + row * 20
+          rect((row >> 1) ? '#efd18c' : '#849786', 222, y, 14, 14)
+          rect(row & 1 ? '#efd18c' : '#849786', 242, y, 14, 14)
+          rect(light, 264, y + 6, 18, 2)
+          rect(table[row] ? '#efd18c' : '#849786', 300, y, 22, 14)
+        }
+        break
+      }
+      if (name === 'program') {
+        const trace = programRun([a, b, c])
+        const at = Math.min(d, trace.length - 1)
+        for (let i = 0; i < 4; i++) {
+          const x = 40 + i * 58
+          const slot = i ? v[i - 1] : -1
+          rect(i === at ? green : i < at ? ink : grey, x, 22, 48, 30)
+          rect(light, x + 3, 25, 42, 24)
+          text(i === 0 ? 'BAŞLA' : slot === 3 ? 'DUR' : '+' + (slot + 2), x + 24, 37, slot === 3 ? amber : ink, 9)
+        }
+        rect(ink, 40, 66, 280, 24)
+        for (let i = 0; i < 12; i++) rect(i < trace[at] ? '#efd18c' : '#556754', 46 + i * 22, 71, 16, 14)
+        break
+      }
+      const bits = name === 'memory' ? [a, b, a ^ b, a & b, d] : v
       rect(ink, 49, 34, 262, 42)
       for (let i = 0; i < bits.length; i++) {
         const x = 64 + i * 232 / bits.length
@@ -443,55 +952,7 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], memor
         rect(bits[i] ? '#efd18c' : '#849786', x + 7, 49, 17, 12)
         rect(amber, x + 13, 74, 5, 8)
       }
-      break
-    }
-    case 'observation':
-      for (const [x, marked] of [[100, 1], [234, a]] as const) {
-        rect('#806246', x, 23, 10, 68)
-        shape('#806246', [[x + 5, 59], [x + 45, 41], [x + 43, 47], [x + 6, 64]])
-        if (marked) {
-          rect(amber, x + 18, 44, 21, 5)
-          rect(green, x + 22, 41, 15, 3)
-        }
-      }
-      break
-    case 'fire':
-    case 'ember': {
-      rect('#807260', 77, 74, 206, 4)
-      rect(amber, 150, 65, 60, 8)
-      if (name === 'fire' && a) {
-        for (let i = 0; i < 4; i++) rect(teal, 92 + i * 22, 27 + i * 8, 58, 2)
-      } else if (name === 'ember' && a > 0) {
-        disc('#a84f37', 180, 61, a === 2 ? 12 : 8)
-        if (a === 2) shape('#df9850', [[171,61],[180,28],[185,44],[192,38],[189,62]])
-      } else if (b) {
-        rect(green, 134, 56, 92, 16)
-        rect(pale, 145, 58, 70, 3)
-      }
-      break
-    }
-    case 'water':
-    case 'stock':
-    case 'harvest':
-    case 'flow':
-    case 'generator':
-    case 'energy':
-    case 'budget':
-    case 'temperature': {
-      const bars: number[] = name === 'water' ? [a ? .35 : .65, b ? .75 : .55] :
-        name === 'stock' || name === 'harvest' ? [...v.map(n => n / 80), Math.max(0, a + (name === 'stock' ? b : -b) - c) / 80] :
-        name === 'budget' ? [a * .6, b * .4, c * .32] : name === 'temperature' ? [(a + 5) / 25, (b + 5) / 25] :
-        name === 'energy' ? [a / 50, b / 10, a * b / 500] : name === 'flow' ? [a / 20, b / 60, Math.min(1, a / b)] : [a / 100]
-      const gap = 67
-      for (const [i, value] of bars.entries()) {
-        const x = 180 + (i - (bars.length - 1) / 2) * gap
-        const height = Math.min(1, Math.max(0,value)) * 51
-        rect(ink, x - 18, 24, 36, 64)
-        rect(light, x - 15, 27, 30, 58)
-        rect(i % 2 ? amber : teal, x - 15, 85 - height, 30, height)
-        if (name === 'water' && i === 1 && b) rect('#60785f', x - 19, 23, 38, 6)
-        for (let y = 36; y <= 76; y += 10) rect(ink, x + 11, y, 4, 1)
-      }
+      if (name === 'memory') text('BELLEK', 64 + 4 * 232 / 5 + 15, 28, ink, 7)
       break
     }
   }

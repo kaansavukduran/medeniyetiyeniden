@@ -33,3 +33,13 @@ export function decodeProgress(raw: string | null): Progress {
   }
   return { lastPage: '', solved: [] }
 }
+
+/** Page key used in `progress.solved`: chapter id and page id joined by a slash. */
+export const solvedKey = (chapterId: string, pageId: string) => chapterId + '/' + pageId
+
+/** Records a completed page quest. Returns true when the record changed and should be saved. */
+export function markSolved(progress: Progress, key: string) {
+  if (progress.solved.includes(key)) return false
+  progress.solved.push(key)
+  return true
+}

@@ -1,17 +1,28 @@
-import { campMaps, campRoles, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
+import './quest.css'
+import { campExamples, campMaps, campPhase, campQuestMet, campQuests, campRoles, campVerdict, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
 import { trackDrag } from './drag'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 import { format } from './labs'
+import { celebrate } from './workbench'
+
+export interface CampOptions {
+  saved: CampDraft | undefined
+  stock: number | undefined
+  persist: (draft: CampDraft) => void
+  /** The page's quest was completed earlier. */
+  solved: boolean
+  /** Called once when the player completes the quest. */
+  onSolved: () => void
+}
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
-const placements: Record<CampMapId, Record<CampRole, CampSite>> = {
-  practice: { shelter: 'B', water: 'C', waste: 'D', exit: 'F' },
-  transfer: { shelter: 'D', water: 'B', waste: 'F', exit: 'A' },
-}
+const placements = campExamples
 
 export function campMarkup(id: CampMapId) {
   const map = campMaps[id]
-  return '<fieldset class="camp-board"><legend>' + map.title + '</legend>' +
+  return '<fieldset class="camp-board quest-open"><legend>' + map.title + '</legend>' +
+    '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + campQuests[id].task + '</span></p>' +
+    '<p class="quest-free" hidden>Serbest dene. Krokiyi dilediğin gibi değiştir.</p></div>' +
     '<p class="camp-help" id="camp-help">Krokide nesneleri taşı veya bir nesneyle yeni yerini sırayla seç. Nokta adları arazi ipuçlarını açar.</p>' +
     '<div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
     '<canvas class="camp-land" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas>' +
@@ -19,8 +30,10 @@ export function campMarkup(id: CampMapId) {
       site + ' · ' + map.sites[site].label + '</span></button>').join('') +
     roleKeys.map(role => '<button class="camp-piece drag-handle" data-piece="' + role + '" type="button" aria-pressed="false" aria-label="' + campRoles[role] +
       '"><canvas width="128" height="128" aria-hidden="true"></canvas></button>').join('') +
-    '</div><p class="camp-inspect" role="status"></p><div class="form-actions">' +
-    '<button class="primary camp-rain" type="button" aria-pressed="false">Yağmuru göster</button>' +
+    '</div><p class="camp-inspect" role="status"></p><p class="quest-status" role="status"></p><div class="form-actions">' +
+    '<button class="primary camp-rain" type="button" aria-pressed="false">Yağmurla dene</button>' +
+    (id === 'transfer' ? '<button class="primary camp-handoff-send" type="button" hidden>Nöbete devret</button>' : '') +
+    '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
     '<button class="secondary camp-reset" type="button">Örneğe dön</button></div>' +
     (id === 'transfer' ? '<details class="camp-handoff"><summary>Gece nöbetine bırakılan not</summary><ul></ul></details>' : '') +
     '</fieldset>'
@@ -112,12 +125,27 @@ function paintMap(canvas: HTMLCanvasElement, id: CampMapId, guide: HTMLImageElem
   ctx.drawImage(guide, pose * 128, 0, 128, 128, x - 34, 294, 128, 128)
 }
 
-export function connectCamp(
-  root: HTMLElement, id: CampMapId, guide: HTMLImageElement, saved: CampDraft | undefined, stock: number | undefined,
-  persist: (draft: CampDraft) => void,
-) {
+export function connectCamp(root: HTMLElement, id: CampMapId, guide: HTMLImageElement, options: CampOptions) {
+  const { saved, stock, persist } = options
   const map = campMaps[id]
-  const draft: CampDraft = { ...saved, rain: saved?.rain ?? false, placements: { ...placements[id], ...saved?.placements } }
+  const quest = campQuests[id]
+  let solved = options.solved
+  // A new player starts from the quest plan. Saved drafts and solved pages keep their own plan.
+  const base = saved || solved ? placements[id] : quest.start
+  const draft: CampDraft = { ...saved, rain: saved?.rain ?? false, placements: { ...base, ...saved?.placements } }
+  if (!solved && campQuestMet(id, draft)) {
+    // Drafts from earlier versions that already pass count as done.
+    solved = true
+    options.onSolved()
+  }
+  let questMode = !solved
+  let solvedAt = 0
+  let stopCelebration: (() => void) | undefined
+  const status = root.querySelector<HTMLElement>('.quest-status')!
+  const badge = root.querySelector<HTMLElement>('.quest-badge')!
+  const freeNote = root.querySelector<HTMLElement>('.quest-free')!
+  const retry = root.querySelector<HTMLButtonElement>('.quest-retry')!
+  const send = root.querySelector<HTMLButtonElement>('.camp-handoff-send')
   const board = root.querySelector<HTMLElement>('.camp-map')!
   const canvas = root.querySelector<HTMLCanvasElement>('.camp-land')!
   const inspect = root.querySelector<HTMLElement>('.camp-inspect')!
@@ -153,9 +181,20 @@ export function connectCamp(
     const details = map.sites[siteOfInterest]
     inspect.textContent = details.label + '. ' + details.clue +
       (tool ? ' Yeni yerini seç · ' + campRoles[tool] + '.' : '') +
-      (issue ? ' ' + issue.message : draft.rain ? ' Krokide mavi işaretli yerler su altında.' : '')
+      (draft.rain ? ' Krokide mavi işaretli yerler su altında.' : '')
     rain.setAttribute('aria-pressed', String(draft.rain))
-    rain.textContent = draft.rain ? 'Yağmuru kapat' : 'Yağmuru göster'
+    rain.textContent = draft.rain ? 'Yağmuru kapat' : questMode ? 'Yağmurla dene' : 'Yağmuru göster'
+    root.classList.toggle('quest-open', questMode)
+    root.classList.toggle('quest-done', !questMode)
+    badge.textContent = questMode ? 'Görev' : 'Görev tamam'
+    freeNote.hidden = questMode
+    retry.hidden = questMode
+    if (send) send.hidden = campPhase(id, draft) !== 'review'
+    if (status.dataset.tone !== 'praise') {
+      const verdict = campVerdict(id, draft)
+      status.textContent = verdict.message
+      status.dataset.tone = verdict.tone
+    }
     if (note) {
       const items = roleKeys.map(role => campRoles[role] + ' · ' + map.sites[draft.placements[role]!].label)
       items.push((stock === undefined ? 'Örnek su stoku · 13 L' : 'Su defterindeki stok · ' + format(stock) + ' L') +
@@ -169,6 +208,28 @@ export function connectCamp(
     }
   }
 
+  function succeed() {
+    const hadFocus = document.activeElement
+    questMode = false
+    solvedAt = performance.now()
+    status.textContent = quest.praise
+    status.dataset.tone = 'praise'
+    update()
+    stopCelebration?.()
+    stopCelebration = celebrate(canvas, () => paintMap(canvas, id, guide, draft.rain))
+    if (hadFocus && (hadFocus as HTMLElement).hidden) retry.focus({ preventScroll: true })
+    if (!solved) {
+      solved = true
+      options.onSolved()
+    }
+  }
+
+  function evaluate() {
+    if (status.dataset.tone === 'praise') status.dataset.tone = ''
+    if (questMode && campQuestMet(id, draft)) succeed()
+    else update()
+  }
+
   function place(role: CampRole, site: CampSite) {
     siteOfInterest = site
     draft.placements[role] = site
@@ -177,7 +238,7 @@ export function connectCamp(
     delete draft.reviewed
     delete draft.handoffStock
     persist(draft)
-    update()
+    evaluate()
   }
 
   for (const button of sites) {
@@ -235,9 +296,10 @@ export function connectCamp(
   }
   rain.addEventListener('click', () => {
     cancelAnimationFrame(animation)
+    stopCelebration?.()
     draft.rain = !draft.rain
     persist(draft)
-    update()
+    evaluate()
     paintMap(canvas, id, guide, draft.rain)
     if (!draft.rain || motion.matches) return
     const start = performance.now()
@@ -249,8 +311,38 @@ export function connectCamp(
     }
     animation = requestAnimationFrame(animate)
   })
+  send?.addEventListener('click', () => {
+    if (campPhase(id, draft) !== 'review') return
+    draft.handedOff = true
+    draft.handoffStock = stock ?? null
+    persist(draft)
+    const details = root.querySelector<HTMLDetailsElement>('.camp-handoff')
+    if (details) details.open = true
+    evaluate()
+    if (!questMode && document.activeElement === document.body) retry.focus({ preventScroll: true })
+  })
+  retry.addEventListener('click', () => {
+    if (performance.now() - solvedAt < 700) return
+    cancelAnimationFrame(animation)
+    stopCelebration?.()
+    questMode = true
+    draft.placements = { ...quest.start }
+    draft.rain = false
+    tool = undefined
+    siteOfInterest = draft.placements.shelter!
+    delete draft.handedOff
+    delete draft.reviewed
+    delete draft.handoffStock
+    status.dataset.tone = ''
+    persist(draft)
+    update()
+    paintMap(canvas, id, guide, false)
+    rain.focus({ preventScroll: true })
+  })
   root.querySelector('.camp-reset')?.addEventListener('click', () => {
     cancelAnimationFrame(animation)
+    stopCelebration?.()
+    if (status.dataset.tone === 'praise') status.dataset.tone = ''
     draft.placements = { ...placements[id] }
     draft.rain = false
     tool = undefined
@@ -263,5 +355,8 @@ export function connectCamp(
     paintMap(canvas, id, guide, false)
   })
   update()
+  if (solved && questMode === false && !status.textContent) {
+    status.textContent = 'Bu görevi tamamladın.'
+  }
   paintMap(canvas, id, guide, draft.rain)
 }

@@ -547,7 +547,7 @@ export const benches = {
   },
   layers: {
     title: 'Bağlantı desenini kaydır',
-    controls: [dial('Yatay kayma', 'öğretim birimi', -6, 6, 0), dial('Dikey kayma', 'öğretim birimi', -6, 6, 0), dial('Alt desenin kayması', 'öğretim birimi', -4, 4, 0)],
+    controls: [dial('Yatay kayma', 'birim', -6, 6, 0), dial('Dikey kayma', 'birim', -6, 6, 0), dial('Alt desenin kayması', 'birim', -4, 4, 0)],
     reading: ([x, y, base]) => x === base && y === 0 ? 'İki referans da örtüşüyor. Dört bağlantının merkezi karşılığıyla aynı hizada.'
       : 'Bağlantı merkezleri ayrık. Yatay sapma ' + format(x - base) + ', dikey sapma ' + format(y) + ' birim. İkisini ayrı izleyebilirsin.',
     quest: {
@@ -810,7 +810,7 @@ export const benches = {
       'Katmanın deseni plakaya aktarılır. İşaretler desenin plaka üzerindeki konumunu gösterir.',
       report ? 'Ölçüm raporu · kalınlık plakanın iki noktasında farklı. Desen işaretleri referansla örtüşüyor.'
         : 'Bu ölçüm durağında çizgi ve bağlantı merkezleri referansla karşılaştırılır. Sonuç üretim kaydına girer.'][stage] +
-      (back ? ' Plaka ' + ['', 'malzeme', 'plaka', 'desen'][back] + ' istasyonuna geri gönderildi.' : ''),
+      (back ? ' Geri gönderilen istasyon · ' + ['', 'Malzeme', 'Plaka', 'Desen'][back] + '.' : ''),
     quest: {
       task: 'Ölçüm istasyonunun raporunu oku. Plakayı hatanın oluştuğu istasyona geri gönder.',
       start: [0, 0, 1],
@@ -863,7 +863,10 @@ export const benches = {
       praise: 'Önce devralınan sürümü okudun, sonra yedeği sınadın, en son başlangıcı izledin. Ekip bunu tek başına tekrar edebiliyor.',
       hint: values => {
         const issue = handoverIssue(values)
-        return !issue ? undefined : values[3] && issue.startsWith('Sıra doğru') ? 'Devir, eski sorumlu yanında olmadan tekrar edilebildiğinde tamamlanır.' : issue
+        return !issue ? undefined : issue.includes('sırada yok') ? 'Her adım sırada bir kez yer almalı.'
+          : issue.startsWith('Ekip başlangıca') ? 'Başlangıca geçmeden önce yedeğin açılabildiğini sına.'
+          : issue.startsWith('Yedek geri') ? 'Yedeği yüklemeden önce hangi sürümü devraldığını kayıttan oku.'
+          : 'Devir, eski sorumlu yanında olmadan tekrar edilebildiğinde tamamlanır.'
       },
     },
   },

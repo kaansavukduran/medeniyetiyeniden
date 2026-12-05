@@ -1,7 +1,7 @@
 import './style.css'
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
 import { drawScene, sceneNames, sceneWidth, sceneHeight } from './scene'
-import { decodeProgress, storageKey } from './state'
+import { decodeProgress, markSolved, storageKey } from './state'
 import { campMarkup, connectCamp } from './camp-board'
 import { labMarkup, connectLab } from './workbench'
 import { trackDrag } from './drag'
@@ -43,11 +43,17 @@ function navigation(current: Chapter, page: Page) {
     const number = String(index + 1).padStart(2, '0')
     if (!chapter) return '<li class="planned"><span class="chapter-number">' + number + '</span><span>' + escape(name) + '</span><span class="pending" aria-label="Hazırlanıyor">·</span></li>'
     const target = entries.findIndex(entry => entry.chapter === chapter)
+    // quest progress: begin
+    const done = chapter.pages.filter(candidate => progress.solved.includes(chapter.id + '/' + candidate.id)).length
+    const tally = done === chapter.pages.length ? '<span class="chapter-progress is-complete" aria-label="Tamamlandı">✓</span>'
+      : '<span class="chapter-progress"><span class="sr-only">Tamamlanan </span>' + done + ' / ' + chapter.pages.length + '</span>'
+    // quest progress: end
     const pages = chapter === current ? '<ol class="page-list">' + chapter.pages.map(candidate => {
       const entry = entries.findIndex(value => value.page === candidate)
-      return '<li><a href="' + href(entry) + '"' + (candidate === page ? ' aria-current="page"' : '') + '><span class="page-dot" aria-hidden="true"></span><span>' + escape(candidate.title) + '</span></a></li>'
+      const solved = progress.solved.includes(chapter.id + '/' + candidate.id) // quest progress
+      return '<li><a href="' + href(entry) + '"' + (candidate === page ? ' aria-current="page"' : '') + '><span class="page-dot' + (solved ? ' is-solved' : '') + '" aria-hidden="true"></span><span>' + escape(candidate.title) + (solved ? '<span class="sr-only"> · tamamlandı</span>' : '') + '</span></a></li>'
     }).join('') + '</ol>' : ''
-    return '<li class="chapter-group' + (chapter === current ? ' current' : '') + '"><a class="chapter-link" href="' + href(target) + '"><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span></a>' + pages + '</li>'
+    return '<li class="chapter-group' + (chapter === current ? ' current' : '') + '"><a class="chapter-link" href="' + href(target) + '"><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span>' + tally + '</a>' + pages + '</li>'
   }).join('')
 }
 
@@ -236,18 +242,29 @@ function render(index: number, setFocus: boolean) {
       showStep()
     }, 4600)
   })
+  // quest progress: begin
+  const solved = progress.solved.includes(entries[index].key)
+  const onSolved = () => {
+    if (!markSolved(progress, entries[index].key)) return
+    save()
+    const list = app.querySelector<HTMLElement>('.chapters')
+    if (list) list.innerHTML = navigation(chapter, page)
+  }
+  // quest progress: end
   if (camp) {
-    connectCamp(app.querySelector<HTMLElement>('.camp-board')!, camp, spriteFor(page), progress.camp?.[camp], progress.camp?.stock, draft => {
-      progress.camp = progress.camp ?? {}
-      progress.camp[camp] = draft
-      save()
+    connectCamp(app.querySelector<HTMLElement>('.camp-board')!, camp, spriteFor(page), {
+      saved: progress.camp?.[camp], stock: progress.camp?.stock, solved, onSolved, persist: draft => {
+        progress.camp = progress.camp ?? {}
+        progress.camp[camp] = draft
+        save()
+      },
     })
   } else if (lab !== 'camp' && lab !== 'night') {
-    connectLab(app.querySelector<HTMLElement>('.bench')!, lab, stock => {
+    connectLab(app.querySelector<HTMLElement>('.bench')!, lab, { solved, onSolved, saveStock: stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
-    })
+    } })
   }
   connectPageGrip(app.querySelector<HTMLAnchorElement>('.pager-link[rel="prev"]'), index - 1, -1)
   connectPageGrip(app.querySelector<HTMLAnchorElement>('.pager-link[rel="next"]'), index + 1, 1)

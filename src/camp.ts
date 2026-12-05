@@ -96,3 +96,44 @@ export function decodeCamp(raw: unknown): CampDraft | undefined {
   }
   return draft
 }
+
+/** The worked example of each map ("Kurulmuş örnek"). */
+export const campExamples: Record<CampMapId, Record<CampRole, CampSite>> = {
+  practice: { shelter: 'B', water: 'C', waste: 'D', exit: 'F' },
+  transfer: { shelter: 'D', water: 'B', waste: 'F', exit: 'A' },
+}
+
+export const campQuests: Record<CampMapId, { task: string; praise: string; start: Record<CampRole, CampSite> }> = {
+  practice: {
+    task: 'Örnekteki plandan farklı, sağanağa dayanan bir yerleşim kur ve yağmurla dene.',
+    praise: 'Kuru zemin, atığın sudan alçakta durması ve dereyi geçmeyen çıkış korundu. Kural aynı kaldı, yerleşim değişti.',
+    start: campExamples.practice,
+  },
+  transfer: {
+    task: 'Dere kıyısındaki planı taş sırta taşıdın. Planı bu araziye uyarla, yağmurla dene ve nöbete devret.',
+    praise: 'Plan yeni arazide yeniden sınandı ve nedenleriyle birlikte devredildi. Sonraki görevli neyi neden kontrol edeceğini biliyor.',
+    start: campExamples.practice,
+  },
+}
+
+const sameAs = (draft: CampDraft, target: Record<CampRole, CampSite>) => roleKeys.every(role => draft.placements[role] === target[role])
+
+/** Practice: a plan other than the worked example that survives the rain. Night: a tested plan that has been handed off. */
+export function campQuestMet(map: CampMapId, draft: CampDraft) {
+  if (map === 'transfer') return campPhase(map, draft) === 'handed-off'
+  return draft.rain && !checkCamp(map, draft) && !sameAs(draft, campExamples.practice)
+}
+
+/** What the rain test says about the current plan, for the quest status line. */
+export function campVerdict(map: CampMapId, draft: CampDraft): { tone: 'hint' | 'praise' | ''; message: string } {
+  if (!draft.rain) return { tone: '', message: '' }
+  const issue = checkCamp(map, draft)
+  if (issue) return { tone: 'hint', message: 'Plan sağanakta tutmadı. ' + issue.message }
+  if (map === 'practice' && sameAs(draft, campExamples.practice)) {
+    return { tone: 'hint', message: 'Bu plan sağanağa dayanıyor ama örnekteki plan. Barınağı veya su kabını başka bir kuru noktaya taşıyıp yeniden dene.' }
+  }
+  if (map === 'transfer' && campPhase(map, draft) !== 'handed-off') {
+    return { tone: 'hint', message: 'Plan sağanağa dayanıyor. Nöbet notunu kontrol et ve planı nöbete devret.' }
+  }
+  return { tone: '', message: 'Plan sağanağa dayanıyor.' }
+}

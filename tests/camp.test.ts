@@ -37,3 +37,20 @@ test('the handoff terrain requires a new plan and survives saving with the verif
   assert.deepEqual(decodeProgress('{"lastPage":"","solved":[],"camp":{"practice":{"placements":{"shelter":"Z","water":"B","unknown":"F"}}}}').camp,
     { practice: { placements: { water: 'B' }, rain: false } })
 })
+
+test('camp quests need a tested plan: a new layout on practice and a handoff at night', async () => {
+  const { campQuestMet, campVerdict, campQuests } = await import('../src/camp.ts')
+  const practiceStart = { rain: false, placements: { ...campQuests.practice.start } }
+  assert.equal(campQuestMet('practice', practiceStart), false)
+  assert.equal(campQuestMet('practice', { ...practiceStart, rain: true }), false)
+  assert.equal(campVerdict('practice', { ...practiceStart, rain: true }).tone, 'hint')
+  const alternative = { rain: true, placements: { shelter: 'C', water: 'B', waste: 'D', exit: 'F' } } satisfies CampDraft
+  assert.equal(checkCamp('practice', alternative), null)
+  assert.equal(campQuestMet('practice', alternative), true)
+  assert.equal(campQuestMet('practice', { ...alternative, rain: false }), false)
+  const nightStart = { rain: true, placements: { ...campQuests.transfer.start } }
+  assert.equal(campQuestMet('transfer', nightStart), false)
+  assert.match(campVerdict('transfer', nightStart).message, /tutmadı/)
+  assert.equal(campQuestMet('transfer', secondCamp), false)
+  assert.equal(campQuestMet('transfer', { ...secondCamp, handedOff: true }), true)
+})
