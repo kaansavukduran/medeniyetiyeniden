@@ -118,3 +118,7 @@ On watt gücündeki yükün iki saatte tükettiği 20 Wh enerjiyi güç-zaman gr
 ### v1.8.6 · Bilim, Optik, Sağlık ve Endüstri
 
 Optik ray üzerinde nesneyi uzaklaştır. Gerçek görüntünün yönünü ve hangi konumda netleştiğini iki ışınla takip et. Açıklamalı örnek 7 bölümde toplam 32 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/deney) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/odak)
+
+### v1.8.7 · Dijital Sistemler
+
+Tek adımda talimatı yürüt. Zamanı geri aldığında yazmaç, sinyal ve program sayacı birlikte geri gelir. Açıklamalı örnek 8 bölümde toplam 37 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/bit) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/program)
