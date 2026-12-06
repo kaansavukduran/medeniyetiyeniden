@@ -106,3 +106,7 @@ Aynı tarlanın fidelerini say, tohumluk ve tüketim payının tartımdaki deği
 ### v1.8.3 · Çark ve Makine Yapımı
 
 Mil yataklarını 22 mm ve 15 mm ile karşılaştır. İkinci yatağı yükselt ve kesitteki merkezlerle kadranı birlikte izle. Açıklamalı örnek 4 bölümde toplam 19 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/kaldirac) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/mil-yatak)
+
+### v1.8.4 · Atölye, Su Gücü ve Altyapı
+
+Şablonu aynı referansa oturt. Su çarkında kaplini ayırınca çıkış milinin sayacı yerinde kalır. Açıklamalı örnek 5 bölümde toplam 24 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/delme-kilavuzu) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/devir)

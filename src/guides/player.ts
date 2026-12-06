@@ -11,7 +11,7 @@ export const guides: Record<string, GuidedLesson> = {
 }
 
 // Chapters become available once their guided figures have shipped.
-const publishedChapters = new Set(['ilk-72-saat', 'ortak-olcu', 'gida-depo', 'cark-makine'])
+const publishedChapters = new Set(['ilk-72-saat', 'ortak-olcu', 'gida-depo', 'cark-makine', 'atolye-su-gucu'])
 for (const key of Object.keys(guides)) {
   if (!publishedChapters.has(key.split('/')[0])) delete guides[key]
 }
