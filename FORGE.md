@@ -102,3 +102,7 @@ Bir çıtayı ters çevir ve kopya cetvelde sıfır kayması ile aralık hatası
 ### v1.8.2 · Gıda Üretimi ve Depolama
 
 Aynı tarlanın fidelerini say, tohumluk ve tüketim payının tartımdaki değişimini izle. Açıklamalı örnek 3 bölümde toplam 15 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/toprak) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/cikis-orani)
+
+### v1.8.3 · Çark ve Makine Yapımı
+
+Mil yataklarını 22 mm ve 15 mm ile karşılaştır. İkinci yatağı yükselt ve kesitteki merkezlerle kadranı birlikte izle. Açıklamalı örnek 4 bölümde toplam 19 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/kaldirac) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/mil-yatak)
