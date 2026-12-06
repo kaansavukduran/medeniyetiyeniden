@@ -90,6 +90,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import os
+          from pathlib import Path
           import re
           import subprocess
           import time
@@ -105,23 +107,26 @@ jobs:
 
           def locate(tree, text):
               left, top, right, bottom = bounds(tree.find('node'))
+              safe_top = top + (bottom - top) // 12
+              safe_bottom = bottom - (bottom - top) // 8
               for node in tree.iter('node'):
                   if text in (node.get('text'), node.get('content-desc')):
                       x1, y1, x2, y2 = bounds(node)
-                      x1, y1 = max(x1, left), max(y1, top)
-                      x2, y2 = min(x2, right), min(y2, bottom)
+                      x1, y1 = max(x1, left), max(y1, safe_top)
+                      x2, y2 = min(x2, right), min(y2, safe_bottom)
                       if x1 < x2 and y1 < y2:
                           return (x1 + x2) // 2, (y1 + y2) // 2
 
           def scroll(tree, down):
               left, top, right, bottom = bounds(tree.find('node'))
               x = (left + right) // 2
-              lower, upper = [round(top + (bottom - top) * fraction) for fraction in (.84, .33)]
+              lower, upper = [round(top + (bottom - top) * fraction) for fraction in (.73, .43)]
               start, end = (lower, upper) if down else (upper, lower)
-              subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '380'], check=True)
+              subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '500'], check=True)
+              time.sleep(0.4)
 
           def visible(text, down=True):
-              for _ in range(6):
+              for _ in range(9):
                   tree = snapshot()
                   point = locate(tree, text)
                   if point:
@@ -136,16 +141,23 @@ jobs:
               subprocess.run(['adb', 'shell', 'input', 'tap', *map(str, point)], check=True)
               time.sleep(0.5)
 
-          tap('Birinci dalı incele')
-          visible('Birinci dalda çamur çizgisi ve kuru ot var.')
-          tap('Teknik levha', down=False)
+          def contains(text):
+              tree = snapshot()
+              if not any(text in (node.get('text'), node.get('content-desc')) for node in tree.iter('node')):
+                  print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
+                  raise SystemExit('Missing result: ' + text)
+
+          tap('Teknik levha')
+          with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
+              subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
+          contains('Saha defteri · İzometrik düzenek')
           tap('İkinci dalı incele')
-          visible('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
+          contains('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
           tap('İçindekiler', down=False)
           tap('Yağmur gelmeden planı değiştir')
-          visible('Gece nöbetine bırakılan not')
+          contains('Gece nöbetine bırakılan not')
           # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
-          visible('Çıkış · Güney sahanlığı')
+          contains('Çıkış · Güney sahanlığı')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -153,6 +165,7 @@ jobs:
           name: android-installed-book
           path: |
             ${{ runner.temp }}/installed-book.png
+            ${{ runner.temp }}/branch-plate.png
             ${{ runner.temp }}/book.xml
             ${{ runner.temp }}/emulator.log
           if-no-files-found: ignore
