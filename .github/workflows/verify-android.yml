@@ -89,6 +89,7 @@ jobs:
       - name: Inspect the SVG branch plate and read the night handoff
         run: |
           set -euo pipefail
+          adb shell wm size 900x2400
           python3 - <<'PY'
           import re
           import subprocess
@@ -101,7 +102,8 @@ jobs:
               for node in ET.fromstring(data).iter('node'):
                   if text in (node.get('text'), node.get('content-desc')):
                       x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-                      if x1 < x2 and y1 < y2 and 110 <= (y1 + y2) // 2 <= 1650:
+                      y1, y2 = max(y1, 105), min(y2, 2320)
+                      if x1 < x2 and y1 < y2:
                           return (x1 + x2) // 2, (y1 + y2) // 2
 
           def visible(text):
@@ -109,9 +111,9 @@ jobs:
                   point = locate(text)
                   if point:
                       return point
-                  subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1470', '450', '800', '380'], check=True)
+                  subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1880', '450', '920', '380'], check=True)
               data = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/book.xml'], text=True)
-              print('Visible node labels:', [node.get('text') or node.get('content-desc') for node in ET.fromstring(data).iter('node') if node.get('text') or node.get('content-desc')])
+              print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in ET.fromstring(data).iter('node') if node.get('text') or node.get('content-desc')])
               raise SystemExit('Missing control: ' + text)
 
           def tap(text):
