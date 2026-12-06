@@ -1,7 +1,5 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-**v1.8.7 bölüm yayını.** Görsel oynatıcı ilk 8 bölümün 37 sayfasında açık. Sonraki bölümlerde serbest düzenekle çalışabilirsiniz.
-
 [İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases)
 
 İlk 72 saatten ileri üretime uzanan 9 bölümlük Türkçe uygulama kılavuzu. **Açıklamalı örnek** görünümünde bir dalı inceleyebilir, bir yatak merkezinin yer değiştirmesini ya da bir işlemcide yazmacın değişimini adım adım izleyebilirsiniz. **Oynat**, ok düğmeleri ve zaman çubuğu aynı sahneyi yönetir. **Büyüt** çizimle birlikte açıklamayı ve ölçümü de açar.

@@ -210,7 +210,12 @@ async function phone() {
   assert.match((await snapshot(page)).reading, /1011.*11/)
   await page.locator('.guide-next').tap()
   assert.match((await snapshot(page)).reading, /15/)
-  await page.locator('.flip-zone-next').tap()
+  // Aim at the visible paper corner, rather than the centre of the full-height grab strip.
+  const corner = page.locator('.corner-next')
+  await corner.scrollIntoViewIfNeeded()
+  const box = await corner.boundingBox()
+  assert(box, 'Telefon sayfa köşesi görünür olmalı')
+  await page.touchscreen.tap(box.x + box.width - 8, box.y + box.height - 8)
   await ready(page, 'dijital-sistemler/mantik')
   await context.close()
   console.log('390×844 dokunmatik görünüm, şekil seçimi ve sayfa çevirme başarılı.')

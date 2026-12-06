@@ -10,12 +10,6 @@ export const guides: Record<string, GuidedLesson> = {
   ...fieldGuides, ...mechanicalGuides, ...infrastructureGuides, ...scienceGuides, ...digitalGuides,
 }
 
-// Chapters become available once their guided figures have shipped.
-const publishedChapters = new Set(['ilk-72-saat', 'ortak-olcu', 'gida-depo', 'cark-makine', 'atolye-su-gucu', 'elektrik-haberlesme', 'bilim-optik', 'dijital-sistemler'])
-for (const key of Object.keys(guides)) {
-  if (!publishedChapters.has(key.split('/')[0])) delete guides[key]
-}
-
 export function guideMarkup(key: string) {
   const lesson = guides[key]
   const first = lesson.frame(0)

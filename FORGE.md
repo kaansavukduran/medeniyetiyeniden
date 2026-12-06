@@ -122,3 +122,7 @@ Optik ray üzerinde nesneyi uzaklaştır. Gerçek görüntünün yönünü ve ha
 ### v1.8.7 · Dijital Sistemler
 
 Tek adımda talimatı yürüt. Zamanı geri aldığında yazmaç, sinyal ve program sayacı birlikte geri gelir. Açıklamalı örnek 8 bölümde toplam 37 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/bit) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/program)
+
+### v1.8.8 · Çipler, Yapay Zekâ ve İleri Üretim
+
+Aynı plaka üzerindeki iki işareti incele. Üst katmanı döndürdüğünde uzak bağlantının neden kaydığını gör. Açıklamalı örnek 9 bölümde toplam 41 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/malzeme-den-desene) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/katmanlar)
