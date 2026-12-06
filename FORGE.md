@@ -126,3 +126,11 @@ Tek adımda talimatı yürüt. Zamanı geri aldığında yazmaç, sinyal ve prog
 ### v1.8.8 · Çipler, Yapay Zekâ ve İleri Üretim
 
 Aynı plaka üzerindeki iki işareti incele. Üst katmanı döndürdüğünde uzak bağlantının neden kaydığını gör. Açıklamalı örnek 9 bölümde toplam 41 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/malzeme-den-desene) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/katmanlar)
+
+## v1.9.0 · Hareketli üç boyutlu sahneler
+
+Dokuz bölümün 41 sayfasında açıklamalı örnek, sayfaya özgü bir üç boyutlu düzenekle açılır. İlk sayfada suyun yükselişi ile kıyıda bıraktığı izi aynı kesitte izle. Dişlileri yandan çevirip iki çarkın hareketini karşılaştır. Optik tezgâhta alıcı ekranı sürükleyerek ters görüntünün hangi uzaklıkta netleştiğini incele.
+
+Sahne görünür olduğunda anlatım bir defa oynar. Sahneye dokunmak hareketi durdurur. Yüzeyi sürüklemek veya odaktayken ok tuşlarına basmak bakış açısını değiştirir. Zaman çubuğu, ileri ve geri düğmeleri ile teknik çizim aynı evreyi gösterir. Hareketi azaltma tercihiyle açılış sabittir ve evreler elle ilerletilebilir.
+
+Modeller `src/exhibits/` içinde derse göre tanımlıdır. WebGL 2 desteği bulunmayan cihazlarda aynı parçalar yazılımla çizilir. `scripts/guides-smoke.mjs` dersleri, hareketi, kamera ve çizim geçişlerini tarayıcıda sınar. [Dere kıyısı](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Optik tezgâh](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/odak)

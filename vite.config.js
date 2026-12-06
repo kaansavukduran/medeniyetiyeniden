@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs'
 export default defineConfig({
   base: './',
   plugins: [{
-    name: 'offline-alignment-model',
+    name: 'offline-teaching-scenes',
     // The renderer is imported only on its lesson. The service worker reads these HTML
     // links to cache the same modules even if the reader goes offline from another page.
     transformIndexHtml: {
       order: 'post',
       handler(_, { bundle }) {
-        return Object.keys(bundle ?? {}).filter(path => /^assets\/alignment-(view|geometry|renderer)-.+\.js$/.test(path))
+        return Object.keys(bundle ?? {}).filter(path => /^assets\/(?:studio|alignment-(?:view|geometry|renderer))-.+\.js$/.test(path))
           .map(path => ({ tag: 'link', attrs: { rel: 'prefetch', href: './' + path }, injectTo: 'head' }))
       },
     },

@@ -4,6 +4,7 @@ import { mechanicalGuides } from './mechanical'
 import { infrastructureGuides } from './infrastructure'
 import { scienceGuides } from './science'
 import { digitalGuides } from './digital'
+import type { openStudio } from '../exhibits/studio'
 import './player.css'
 
 export const guides: Record<string, GuidedLesson> = {
@@ -22,9 +23,13 @@ export function guideMarkup(key: string) {
       <header class="guide-heading"><span class="guide-counter">Evre 1 / ${lesson.steps.length}</span>
         <span><button type="button" class="guide-detail" aria-pressed="false">2× ayrıntı</button>
         <button type="button" class="guide-zoom" aria-haspopup="dialog">Büyüt</button></span></header>
-      <div class="guide-viewport"><svg class="guide-drawing" viewBox="0 0 640 320" role="img" aria-label="${lesson.steps[0].title}">${first.svg}</svg></div>
+      <div class="guide-stage">
+        <div class="exhibit-surface" hidden></div>
+        <div class="guide-viewport"><svg class="guide-drawing" viewBox="0 0 640 320" role="img" aria-label="${lesson.steps[0].title}">${first.svg}</svg></div>
+        <div class="exhibit-toolbar" aria-label="Sahne görünümü"><span class="exhibit-hint">Sahne hazırlanıyor…</span>
+          <button type="button" class="exhibit-switch" hidden>Teknik çizim</button></div>
+      </div>
       <p class="guide-reading"><span class="guide-reading-mark" aria-hidden="true">◆</span><span>${first.reading}</span></p>
-      <div class="guide-caption"><h2>${lesson.steps[0].title}</h2><p>${lesson.steps[0].text}</p></div>
       <div class="guide-controls">
         <input type="range" class="guide-time" min="0" max="${lesson.steps.length - 1}" step="0.01" value="0" aria-label="Anlatımın konumu">
         <div class="guide-transport">
@@ -34,6 +39,7 @@ export function guideMarkup(key: string) {
           <select class="guide-rate" aria-label="Anlatım hızı"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
         </div>
       </div>
+      <div class="guide-caption"><h2>${lesson.steps[0].title}</h2><p>${lesson.steps[0].text}</p></div>
     </div></div>
     <dialog class="guide-dialog" aria-label="Büyütülmüş görsel ders"></dialog>
   </section>`
@@ -50,6 +56,15 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
   const zoom = player.querySelector<HTMLButtonElement>('.guide-zoom')!
   const detail = player.querySelector<HTMLButtonElement>('.guide-detail')!
   const viewport = player.querySelector<HTMLElement>('.guide-viewport')!
+  const surface = player.querySelector<HTMLElement>('.exhibit-surface')!
+  const hint = player.querySelector<HTMLElement>('.exhibit-hint')!
+  const switcher = player.querySelector<HTMLButtonElement>('.exhibit-switch')!
+  let studio: ReturnType<typeof openStudio> | undefined
+  let disposed = false
+  let useModel = false
+  let encountered = false
+  let inView = false
+  let userControlled = false
   const play = player.querySelector<HTMLButtonElement>('.guide-play')!
   const prev = player.querySelector<HTMLButtonElement>('.guide-back')!
   const next = player.querySelector<HTMLButtonElement>('.guide-next')!
@@ -72,19 +87,22 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     position = Math.max(0, Math.min(last, value))
     const step = Math.round(position)
     const drawingPosition = motion.matches ? step : position
+    studio?.draw(drawingPosition, drawingPosition * 3.9)
     if (drawingPosition !== drawn) {
       const frame = lesson.frame(drawingPosition)
-      const targets = [...svg.querySelectorAll('[data-guide-step]')]
-      const focused = targets.indexOf(document.activeElement!)
-      svg.innerHTML = frame.svg
-      const spots = [...svg.querySelectorAll<SVGElement>('[data-guide-step]')]
-      svg.setAttribute('role', spots.length ? 'group' : 'img')
-      spots.forEach(spot => {
-        spot.tabIndex = 0
-        spot.setAttribute('role', 'button')
-        if (!spot.hasAttribute('aria-label')) spot.setAttribute('aria-label', lesson.steps[Number(spot.dataset.guideStep)].title)
-      })
-      if (focused >= 0 && !running) spots[focused]?.focus({ preventScroll: true })
+      if (!useModel) {
+        const targets = [...svg.querySelectorAll('[data-guide-step]')]
+        const focused = targets.indexOf(document.activeElement!)
+        svg.innerHTML = frame.svg
+        const spots = [...svg.querySelectorAll<SVGElement>('[data-guide-step]')]
+        svg.setAttribute('role', spots.length ? 'group' : 'img')
+        spots.forEach(spot => {
+          spot.tabIndex = 0
+          spot.setAttribute('role', 'button')
+          if (!spot.hasAttribute('aria-label')) spot.setAttribute('aria-label', lesson.steps[Number(spot.dataset.guideStep)].title)
+        })
+        if (focused >= 0 && !running) spots[focused]?.focus({ preventScroll: true })
+      }
       reading.textContent = frame.reading
       drawn = drawingPosition
     }
@@ -107,12 +125,13 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     play.textContent = position >= last ? 'Baştan oynat' : 'Oynat'
   }
   function seek(value: number) {
+    userControlled = true
     draw(value)
     stop()
   }
   function tick(now: number) {
     if (!running) return
-    if (now - lastPaint >= 40) {
+    if (now - lastPaint >= (useModel && studio?.renderer === 'canvas2d' ? 125 : 40)) {
       draw(position + (now - previousTime) * Number(rate.value) / 3900)
       previousTime = now
       lastPaint = now
@@ -120,13 +139,63 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     if (position >= last) stop()
     else request = requestAnimationFrame(tick)
   }
-  play.onclick = () => {
-    if (running) return stop()
+  function start() {
+    if (running) return
     if (position >= last) draw(0)
     running = true
     previousTime = lastPaint = performance.now()
     play.textContent = 'Duraklat'
     request = requestAnimationFrame(tick)
+  }
+  play.onclick = () => {
+    userControlled = true
+    if (running) stop()
+    else start()
+  }
+  function autoStart() {
+    if (!encountered && !userControlled && studio && inView && !home.hidden && !document.hidden && !motion.matches) {
+      encountered = true
+      start()
+    }
+  }
+  const observer = new IntersectionObserver(entries => {
+    inView = entries[0].isIntersecting
+    if (inView) autoStart()
+    else if (!dialog.open) stop()
+  }, {threshold:.12})
+  observer.observe(view.querySelector('.guide-stage')!)
+  function display(model: boolean) {
+    useModel = model
+    surface.hidden = !model
+    viewport.hidden = model
+    hint.textContent = model ? (key.endsWith('/odak') ? 'Ekranı rayda taşı · Sahneyi sürükle' : 'Sürükleyerek döndür') : 'Teknik çizim gösteriliyor'
+    switcher.textContent = model ? 'Teknik çizim' : '3B sahne'
+    detail.textContent = model ? 'Yakınlaş' : '2× ayrıntı'
+    detail.setAttribute('aria-pressed','false')
+    viewport.classList.remove('is-enlarged')
+    studio?.zoom(false)
+    drawn = -1
+    draw(position)
+  }
+  function unavailable() {
+    if (disposed) return
+    studio?.dispose()
+    studio = undefined
+    switcher.hidden = true
+    display(false)
+    if (!motion.matches && inView && !userControlled && !home.hidden) start()
+  }
+  void import('../exhibits/studio').then(({openStudio}) => {
+    if (disposed) return
+    studio = openStudio(surface,key,seek,()=>{userControlled=true;stop()},unavailable)
+    switcher.hidden = false
+    display(true)
+    autoStart()
+  }).catch(unavailable)
+  switcher.onclick = () => {
+    userControlled = true
+    stop()
+    display(!useModel)
   }
   prev.onclick = () => seek(Math.ceil(position - .001) - 1)
   next.onclick = () => seek(Math.floor(position + .001) + 1)
@@ -149,7 +218,9 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     }
   }
   detail.onclick = () => {
-    const enlarged = viewport.classList.toggle('is-enlarged')
+    const enlarged = detail.getAttribute('aria-pressed') !== 'true'
+    if (useModel) studio?.zoom(enlarged)
+    else viewport.classList.toggle('is-enlarged',enlarged)
     detail.setAttribute('aria-pressed', String(enlarged))
     viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2
   }
@@ -165,11 +236,13 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     home.append(player)
     viewport.classList.remove('is-enlarged')
     detail.setAttribute('aria-pressed', 'false')
+    studio?.zoom(false)
     zoom.textContent = 'Büyüt'
     zoom.focus({ preventScroll: true })
   }
   const modes = [...view.querySelectorAll<HTMLButtonElement>('[data-mode]')]
   modes.forEach(button => button.onclick = () => {
+    userControlled = true
     const exploring = button.dataset.mode === 'free'
     stop()
     home.hidden = exploring
@@ -187,6 +260,9 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
   draw(0)
   return () => {
     stop()
+    disposed = true
+    observer.disconnect()
+    studio?.dispose()
     dialog.onclose = null
     if (dialog.open) dialog.close()
     document.removeEventListener('visibilitychange', hidden)

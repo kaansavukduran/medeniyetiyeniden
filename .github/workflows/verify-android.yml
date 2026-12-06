@@ -90,13 +90,14 @@ jobs:
           if [[ "$shown" != true ]]; then adb logcat -d -s AndroidRuntime chromium; exit 1; fi
           adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
           echo 'Signed ARM64 release installed and showed the first lesson while offline.'
-      - name: Inspect the SVG branch plate and read the night handoff
+      - name: Inspect the 3D lesson, guided stages and night handoff
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import os
           from pathlib import Path
           import re
+          import struct
           import subprocess
           import time
           import xml.etree.ElementTree as ET
@@ -123,9 +124,18 @@ jobs:
 
           def scroll(tree, down):
               left, top, right, bottom = bounds(tree.find('node'))
+              # The book corners turn the page, and a drag starting on the 3D model orbits it.
+              # Start vertical swipes on another part of the page, just as a reader would.
               x = (left + right) // 2
-              lower, upper = [round(top + (bottom - top) * fraction) for fraction in (.73, .43)]
-              start, end = (lower, upper) if down else (upper, lower)
+              height = bottom - top
+              surfaces = [bounds(n) for n in tree.iter('node')
+                          if 'Döndürülebilir üç boyutlu sahne' in (n.get('text'), n.get('content-desc'))]
+              candidates = (.73, .83, .57, .45) if down else (.43, .30, .54, .63)
+              for fraction in candidates:
+                  start = round(top + height * fraction)
+                  if all(not (l <= x <= r and t <= start <= b) for l, t, r, b in surfaces):
+                      break
+              end = round(start + height * (-.29 if down else .29))
               subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '500'], check=True)
               time.sleep(0.4)
 
@@ -155,8 +165,71 @@ jobs:
               return next((node.get('text') for node in snapshot().iter('node')
                            if node.get('text', '').endswith(' · Medeniyeti Yeniden İnşa')), '')
 
+          def scene_pixels(region):
+              raw = subprocess.check_output(['adb', 'exec-out', 'screencap'])
+              width, height, pixel_format = struct.unpack_from('<III', raw)
+              # RGBX/RGBA surfaces on the API 30 emulator use four bytes per pixel.
+              offset = len(raw) - width * height * 4
+              if pixel_format not in (1, 2) or offset not in (12, 16):
+                  raise SystemExit('Unexpected Android screenshot format: ' + str((width, height, pixel_format, offset)))
+              left, top, right, bottom = region
+              colors = []
+              for y in range(max(0, top), min(height, bottom), 5):
+                  for x in range(max(0, left), min(width, right), 5):
+                      index = offset + 4 * (y * width + x)
+                      colors.append(raw[index:index + 3])
+              return colors
+
+          model_label = 'Döndürülebilir üç boyutlu sahne'
+          missing_3d = 'Teknik çizim gösteriliyor'
+          for _ in range(12):
+              tree = snapshot()
+              model = next((n for n in tree.iter('node') if model_label in (n.get('text'), n.get('content-desc'))), None)
+              if model is not None and locate(tree, model_label, False):
+                  left, top, right, bottom = bounds(model)
+                  _, view_top, _, view_bottom = bounds(tree.find('node'))
+                  top, bottom = max(top, view_top + 95), min(bottom, view_bottom - 60)
+                  if bottom-top >= 190 and right-left >= 160:
+                      # Crop to the actual canvas. Toolbar, caption and changing clock cannot satisfy this check.
+                      region = (left+12, top+12, right-12, bottom-12)
+                      # A tap stops narration before measuring the effect of camera movement.
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str(right-16), str((top+bottom)//2)], check=True)
+                      time.sleep(.4)
+                      before = scene_pixels(region)
+                      if len(set(before)) < 8:
+                          raise SystemExit('The 3D canvas is visibly empty')
+                      x, y = (left+right)//2, (top+bottom)//2
+                      subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(y), str(x+(right-left)//5), str(y), '420'], check=True)
+                      time.sleep(.7)
+                      after = scene_pixels(region)
+                      changed = sum(first != second for first, second in zip(before, after))
+                      if changed < max(12, len(before)//1000):
+                          raise SystemExit('Dragging left the rendered model unchanged')
+                      print('Observed a rendered 3D model and camera rotation:', changed, 'changed sample pixels', flush=True)
+                      with (Path(os.environ['RUNNER_TEMP']) / 'lesson-model.png').open('wb') as screenshot:
+                          subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
+                      tap('Teknik çizim')
+                      tap('3B sahne', down=False)
+                      visible(model_label, False, False)
+                      break
+              if locate(tree, missing_3d, False):
+                  # The product keeps the real SVG plate available when both renderers are unsupported.
+                  print('Technical drawing fallback shown on this WebView', flush=True)
+                  tap('İkinci dalı incele', down=False)
+                  visible('Evre 2 / 4', False, False)
+                  tap('Önceki evre')
+                  break
+              scroll(tree, True)
+          else:
+              raise SystemExit('Neither the rendered 3D scene nor the technical fallback appeared')
+          # The narrated scene can start playing when it first enters view. Rewind from any stage.
+          for _ in range(3):
+              tap('Önceki evre')
+          visible('Evre 1 / 4', False, False)
           tap('Sonraki evre')
+          visible('Evre 2 / 4', False, False)
           tap('Önceki evre')
+          visible('Evre 1 / 4', False, False)
           tap('Kendin dene', down=False)
           tap('Teknik levha')
           with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
@@ -247,6 +320,7 @@ jobs:
           path: |
             ${{ runner.temp }}/installed-book.png
             ${{ runner.temp }}/branch-plate.png
+            ${{ runner.temp }}/lesson-model.png
             ${{ runner.temp }}/book.xml
             ${{ runner.temp }}/emulator.log
           if-no-files-found: ignore

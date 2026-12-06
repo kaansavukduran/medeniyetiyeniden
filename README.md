@@ -2,7 +2,11 @@
 
 [İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases)
 
-İlk 72 saatten ileri üretime uzanan 9 bölümlük Türkçe uygulama kılavuzu. **Açıklamalı örnek** görünümünde bir dalı inceleyebilir, bir yatak merkezinin yer değiştirmesini ya da bir işlemcide yazmacın değişimini adım adım izleyebilirsiniz. **Oynat**, ok düğmeleri ve zaman çubuğu aynı sahneyi yönetir. **Büyüt** çizimle birlikte açıklamayı ve ölçümü de açar.
+İlk 72 saatten ileri üretime uzanan 9 bölümlük Türkçe uygulama kılavuzu. **Açıklamalı örnek** her sayfada hacimli, döndürülebilir bir sahne açar. Sahne görünür olduğunda örnek bir kez oynar. Durdurmak için **Duraklat** düğmesine basın ya da düzeneği tutun. Fareyle veya parmakla sürüklemek görüş açısını değiştirir. Klavyede sahneye odaklanıp okları kullanın, başlangıç açısına dönmek için Home tuşuna basın. Hareket azaltma açıkken evreleri ok düğmeleriyle seçin. **Teknik çizim** aynı anın açıklamalı kesitine geçer.
+
+Optik dersinde ekranı ray üzerinde tutup taşıyabilir, iki ışın birleştiğinde ters görüntünün netleşmesini izleyebilirsiniz. **Büyüt** içinde **Yakınlaş** parçayı daha yakından gösterir. Üç boyutlu sahneler WebGL 2 kullanır. WebGL bulunmayan cihazlarda aynı geometri Canvas üzerinde yansıtılır.
+
+Zaman çubuğunu geri aldığınızda düzenek ve altındaki ölçüm birlikte o ana döner.
 
 **Kendin dene** ile doğrudan düzeneğe geçilir. Serbest denemede bir ayarı değiştirdiğinizde o sayfa içindekilerde işaretlenir. Her bölüm ve sayfa baştan açıktır. **Adımlar** sekmesinde malzeme ve işlem sırası, **Kontroller** sekmesinde ölçüm ve sorun giderme, **Tarih** sekmesinde kaynaklı kısa bir not bulunur. Geniş ekranda kılavuz ile sahne karşılıklı yapraklarda, telefonda aynı yaprakta açılır.
 
