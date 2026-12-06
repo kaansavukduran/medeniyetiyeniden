@@ -110,3 +110,7 @@ Mil yataklarını 22 mm ve 15 mm ile karşılaştır. İkinci yatağı yükselt 
 ### v1.8.4 · Atölye, Su Gücü ve Altyapı
 
 Şablonu aynı referansa oturt. Su çarkında kaplini ayırınca çıkış milinin sayacı yerinde kalır. Açıklamalı örnek 5 bölümde toplam 24 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/delme-kilavuzu) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/devir)
+
+### v1.8.5 · Elektrik ve Haberleşme
+
+On watt gücündeki yükün iki saatte tükettiği 20 Wh enerjiyi güç-zaman grafiğinde izle. Açıklamalı örnek 6 bölümde toplam 28 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/elektrik-haberlesme/donusum) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/elektrik-haberlesme/watt-saat)
