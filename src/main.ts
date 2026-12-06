@@ -1,4 +1,6 @@
 import './style.css'
+import { alignmentHeights } from './guides/mechanical'
+import { connectGuide } from './guides/player'
 import { atlas } from './atlas'
 import { campOf, entries, href, indexOfKey, leafMarkup, navigation, pagerMarkup } from './book'
 import { connectCamp } from './camp-board'
@@ -84,10 +86,6 @@ function closeToc(returnFocus: boolean) {
   if (returnFocus) tocButton.focus({ preventScroll: true })
 }
 
-function solvedAt(index: number) {
-  return progress.solved.includes(entries[index].key)
-}
-
 function refreshToc() {
   app.querySelector<HTMLElement>('.chapters')!.innerHTML = navigation(entries[activeIndex], progress)
 }
@@ -150,33 +148,32 @@ function connectTabs(root: HTMLElement, double: boolean) {
   })
 }
 
-function connectQuest(root: HTMLElement, index: number) {
+function connectPractice(root: HTMLElement, index: number) {
   const { page, key } = entries[index]
-  // quest progress: begin
-  const solved = solvedAt(index)
-  const onSolved = () => {
-    if (!markSolved(progress, key)) return
-    save()
-    refreshToc()
+  const onWork = () => {
+    plate?.work()
+    if (markSolved(progress, key)) {
+      save()
+      refreshToc()
+    }
   }
-  // quest progress: end
-  const onChecked = (ok: boolean) => plate?.react(ok ? 'success' : 'retry')
-  const onWork = () => plate?.work()
   const camp = campOf(page)
   if (camp) {
     connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, {
-      saved: progress.camp?.[camp], stock: progress.camp?.stock, solved, onSolved, onChecked, onWork, persist: draft => {
+      saved: progress.camp?.[camp] ?? (camp === 'transfer' && progress.camp?.practice ? { placements: { ...progress.camp.practice.placements }, rain: false } : undefined), stock: progress.camp?.stock, onWork, persist: draft => {
         progress.camp = progress.camp ?? {}
         progress.camp[camp] = draft
         save()
       },
     })
   } else {
-    cleanups.push(connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved, onChecked, onWork, saveStock: stock => {
+    const model = connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { onWork, saveStock: stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
-    } }))
+    } })
+    cleanups.push(model.dispose)
+    return model
   }
 }
 
@@ -201,7 +198,21 @@ function render(index: number, setFocus: boolean) {
   plate = connectPlate(page, spread.querySelector<HTMLCanvasElement>('.plate-canvas')!, sprites)
   // The page curl shows the neighbours' banners; have their illustrations decoded by then.
   preloadPlates([index - 1, index + 1].filter(near => near >= 0 && near < entries.length).map(near => entries[near].page))
-  connectQuest(spread, index)
+  let freeReady = false
+  let model: ReturnType<typeof connectLab> | undefined
+  let lastExample = -1
+  const openPractice = (position: number) => {
+    if (!freeReady) {
+      model = connectPractice(spread, index)
+      freeReady = true
+    }
+    if (page.lab === 'alignment' && position !== lastExample) {
+      model?.setExample(alignmentHeights(position))
+      lastExample = position
+    }
+  }
+  if (spread.querySelector('.lesson-view')) cleanups.push(connectGuide(spread, entries[index].key, openPractice))
+  else openPractice(0)
   connectTabs(spread, double)
   if (double) {
     const play = spread.querySelector<HTMLElement>('.leaf-play')!
@@ -211,7 +222,6 @@ function render(index: number, setFocus: boolean) {
     spread, index, sprites,
     double: () => spreadLayout.matches,
     reducedMotion: () => motion.matches,
-    solved: solvedAt,
     target: direction => pendingTarget >= 0 ? pendingTarget : index + direction,
     land: target => land(target, pendingMode, true),
   })
@@ -360,7 +370,7 @@ window.addEventListener('keydown', event => {
   }
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || tocOpen()) return
   // Arrows inside the manual's tab strip, the quest and form fields belong to them, not to the page turn.
-  if ((event.target as HTMLElement | null)?.closest('[role="tablist"], .activity, input, textarea, select, [contenteditable]')) return
+  if ((event.target as HTMLElement | null)?.closest('[role="tablist"], .lesson-view, .activity, input, textarea, select, [contenteditable]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   const target = activeIndex + (event.key === 'ArrowLeft' ? -1 : 1)
   if (target < 0 || target >= entries.length) return

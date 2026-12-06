@@ -88,6 +88,7 @@ try {
   const plate = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/art/atlas/river.webp')) &&
     document.querySelector('.plate-canvas').width > 300)
   check('the scene banner shows the illustrated river plate', plate)
+  await page.click('[data-mode="free"]')
   await page.click('.branch-target >> nth=1')
   const record = await page.evaluate(() => {
     const dl = document.querySelector('.field-record')
@@ -125,18 +126,14 @@ try {
   check('back button returns one page', (await key(page)) === '#/ilk-72-saat/su', await key(page))
   await context.close()
 
-  // A quest can be failed, then solved, and the contents remember it.
+  // Changing the apparatus is recorded as practice. Viewing the worked example alone is not.
   const quest = await open(browser, '#/cark-makine/disli-orani')
   await shot(quest.page, 'gears-before')
-  await quest.page.click('.quest-check')
-  check('a wrong answer gives a hint', await quest.page.locator('.quest-status[data-tone="hint"]').count() === 1)
+  check('the gear lesson opens with a playable example', await quest.page.locator('.guide-player').isVisible())
+  await quest.page.click('[data-mode="free"]')
+  check('the apparatus opens with all dials available', await quest.page.locator('.bench-controls :disabled').count() === 0)
   await quest.page.focus('#dial-0')
   await quest.page.keyboard.press('ArrowRight')
-  await quest.page.keyboard.press('ArrowRight')
-  const values = await quest.page.evaluate(() => [...document.querySelectorAll('.bench-controls input')].map(input => input.value))
-  await quest.page.click('.quest-check')
-  check('giriş 16, çıkış 24, 6 tur solves the gear quest', await quest.page.locator('.bench.quest-done').count() === 1, values.join(', '))
-  await quest.page.waitForTimeout(700)
   await shot(quest.page, 'gears-after')
   await quest.page.reload()
   await quest.page.waitForSelector('#loading', { state: 'hidden' })
@@ -156,7 +153,7 @@ try {
     dialog.chapters + ' bölüm, ' + dialog.pages + ' sayfa')
   const solved = await quest.page.locator('.page-list a[href$="cark-makine/disli-orani"] .page-dot.is-solved').count()
   const tally = await quest.page.locator('.chapter-group.current .chapter-progress').innerText()
-  check('the contents show the quest solved after reload', solved === 1, 'bölüm ' + tally.replace(/\s+/g, ' '))
+  check('the contents remember actual free practice after reload', solved === 1, 'bölüm ' + tally.replace(/\s+/g, ' '))
   await shot(quest.page, 'toc-open')
   await quest.page.keyboard.press('Escape')
   const closed = await quest.page.evaluate(top => document.querySelector('#toc-panel').hidden && document.activeElement?.id === 'toc-button' &&
@@ -167,10 +164,10 @@ try {
   // Phone: the quest starts on the first screen and nothing scrolls sideways.
   const phone = await open(browser, '#/cark-makine/disli-orani', { view: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } })
   const layout = await phone.page.evaluate(() => ({
-    task: document.querySelector('.quest-task').getBoundingClientRect().top,
+    task: document.querySelector('.guide-play').getBoundingClientRect().bottom,
     wide: document.documentElement.scrollWidth - innerWidth,
   }))
-  check('390x844 shows the quest task on the first screen', layout.task < 844, 'top ' + Math.round(layout.task))
+  check('390x844 shows the playback controls on the first screen', layout.task < 844, 'top ' + Math.round(layout.task))
   check('390x844 has no horizontal scroll', layout.wide <= 0, String(layout.wide))
   await shot(phone.page, 'mobile-390-first')
   await shot(phone.page, 'mobile-390-full', true)
@@ -185,6 +182,7 @@ try {
 
   // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
   const night = await open(browser, '#/ilk-72-saat/ilk-gece')
+  await night.page.click('[data-mode="free"]')
   const note = await night.page.locator('.camp-handoff').innerText()
   check('the night handoff note lists the exit of the carried-over plan', note.includes('Çıkış · Güney sahanlığı'))
   await night.context.close()

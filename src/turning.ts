@@ -5,9 +5,7 @@
  * bench frame and the manual on its default "Adımlar" tab.
  */
 import { connectFlip, type Flip, type FlipDirection } from './flip'
-import { campOf, entries, leafMarkup } from './book'
-import { connectCamp } from './camp-board'
-import { connectLab } from './workbench'
+import { entries, leafMarkup } from './book'
 import { drawPlate, type Sprites } from './plate'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
 
@@ -17,14 +15,12 @@ export interface TurnerHost {
   double: () => boolean
   reducedMotion: () => boolean
   sprites: Sprites
-  solved: (index: number) => boolean
   /** Entry a turn in this direction lands on. Defaults to the adjacent entry. */
   target: (direction: FlipDirection) => number
   /** Called once a turn completed; render the target entry without any extra animation. */
   land: (target: number) => void
 }
 
-const noop = () => undefined
 
 function liveLeaf(spread: HTMLElement, kind: string) {
   return spread.querySelector<HTMLElement>('.leaf-' + kind)!
@@ -32,7 +28,9 @@ function liveLeaf(spread: HTMLElement, kind: string) {
 
 function stripIds(root: HTMLElement) {
   root.removeAttribute('id')
-  root.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
+  root.querySelectorAll('[id]').forEach(element => {
+    if (element.namespaceURI !== 'http://www.w3.org/2000/svg') element.removeAttribute('id')
+  })
   root.querySelectorAll('[for]').forEach(element => element.removeAttribute('for'))
 }
 
@@ -80,16 +78,6 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   const { page } = entries[index]
   const plate = leaf.querySelector<HTMLCanvasElement>('.plate-canvas')
   if (plate) drawPlate(page, plate, host.sprites)
-  const bench = leaf.querySelector<HTMLElement>('.bench')
-  const board = leaf.querySelector<HTMLElement>('.camp-board')
-  const camp = campOf(page)
-  const solved = host.solved(index)
-  try {
-    if (bench) connectLab(bench, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved: noop, saveStock: noop })
-    else if (board && camp) connectCamp(board, camp, { saved: undefined, stock: undefined, persist: noop, solved, onSolved: noop })
-  } catch {
-    // A face is decoration; a failed preview must never block the turn.
-  }
   stripIds(leaf)
   stage.remove()
   return asFace(leaf)

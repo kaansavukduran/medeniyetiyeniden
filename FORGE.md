@@ -90,3 +90,7 @@ v1.7.3 komparatörün ibre ve taksimatını kadranın ön yüzüne taşır. Tekn
 ### v1.7.4 · Döndürülebilir mil hizalama düzeneği
 
 Mil yatağı dersi doğrudan 3B modelle açılır. Kullanıcı modeli döndürebilir ve sağ rulmanın kapağıyla bileziklerini mil boyunca ayırabilir. Milin eğimi ve kadranın ibresi mevcut yükseklik kontrollerini izler. 3B çizici yalnızca ilgili derste başlatılır. Çizicinin modülleri web sürümünün çevrimdışı kopyasına dahildir. WebGL 2 bulunmuyorsa teknik levha açılır.
+
+### v1.8.0 · İlk 72 Saat
+
+İki dal üzerindeki taşkın izini karşılaştır, yağmurda kampın çıkışını takip et. Açıklamalı örnek 1 bölümde toplam 7 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/ilk-gece)

@@ -6,12 +6,16 @@ on:
         description: Published version to install and launch
         required: true
         type: string
+      upgrade_from:
+        description: Optional earlier signed release to open and update in place
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
       APP_ID: com.fragariainteractive.medeniyetiyeniden
@@ -151,6 +155,9 @@ jobs:
               return next((node.get('text') for node in snapshot().iter('node')
                            if node.get('text', '').endswith(' · Medeniyeti Yeniden İnşa')), '')
 
+          tap('Sonraki evre')
+          tap('Önceki evre')
+          tap('Kendin dene', down=False)
           tap('Teknik levha')
           with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
               subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
@@ -172,10 +179,67 @@ jobs:
               else:
                   raise SystemExit('Page did not turn: ' + str(page_before))
           contains('Yağmur gelmeden planı değiştir')
+          tap('Kendin dene')
           contains('Gece nöbetine bırakılan not')
           # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
           contains('Çıkış · Güney sahanlığı')
           PY
+      - name: Check that an in-place update reopens the reader’s saved page
+        if: inputs.upgrade_from != ''
+        env:
+          PREVIOUS_TAG: ${{ inputs.upgrade_from }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIOUS_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$PREVIOUS_TAG" != "$RELEASE_TAG" ]]
+          gh release download "$PREVIOUS_TAG" --pattern "medeniyeti-yeniden-android-arm64-$PREVIOUS_TAG.apk" --dir "$RUNNER_TEMP"
+          adb uninstall "$APP_ID"
+          adb install "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$PREVIOUS_TAG.apk"
+          adb shell am start -W -n "$APP_ID/.MainActivity"
+          wait_for_page() {
+            local expected="$1 · Medeniyeti Yeniden İnşa"
+            for ((attempt=0; attempt<${2:-12}; attempt++)); do
+              if adb shell uiautomator dump /sdcard/saved-page.xml >/dev/null 2>&1 &&
+                adb shell cat /sdcard/saved-page.xml | grep -F "text=\"$expected\"" >/dev/null; then return 0; fi
+              sleep 1
+            done
+            echo "Expected active lesson: $expected"
+            return 1
+          }
+          wait_for_page 'Önce gözle, sonra yorumla'
+          adb shell input keyevent KEYCODE_DPAD_RIGHT
+          if ! wait_for_page 'Suyu kaynaktan kaba kadar koru' 2; then
+            # On Android WebViews which consume the D-pad for focus, use the visible page corner.
+            python3 - <<'PY_TAP'
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+
+          for _ in range(12):
+              subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/corner.xml'], stdout=subprocess.DEVNULL, check=True)
+              xml = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/corner.xml'])
+              tree = ET.fromstring(xml)
+              for node in tree.iter('node'):
+                  if 'Sonraki sayfa' not in (node.get('text'), node.get('content-desc')):
+                      continue
+                  x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.attrib['bounds']))
+                  if x2 > x1 and y2 > y1:
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2)], check=True)
+                      raise SystemExit(0)
+              subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1250', '450', '650', '400'], check=True)
+              time.sleep(.4)
+          raise SystemExit('Cannot find the next page corner in the old release')
+          PY_TAP
+            wait_for_page 'Suyu kaynaktan kaba kadar koru'
+          fi
+          adb shell am force-stop "$APP_ID"
+          adb install -r "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
+          adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
+          adb shell am start -W -n "$APP_ID/.MainActivity"
+          wait_for_page 'Suyu kaynaktan kaba kadar koru'
+          echo "Upgraded $PREVIOUS_TAG in place to $RELEASE_TAG with the saved lesson intact."
       - uses: actions/upload-artifact@v4
         if: always()
         with:

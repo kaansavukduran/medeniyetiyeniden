@@ -22,12 +22,6 @@ const alignmentFallback = '<p class="orbit-fallback" hidden role="status">Bu cih
 
 export interface LabOptions {
   saveStock: (stock: number) => void
-  /** The page's quest was completed earlier. The bench opens in free play with the worked example. */
-  solved: boolean
-  /** Called once when the player completes the quest for the first time on this page view. */
-  onSolved: () => void
-  /** Called after every press of Dene while the quest is open: true when the quest is met. */
-  onChecked?: (ok: boolean) => void
   /** Called when the reader changes the model, so the scene banner can react. */
   onWork?: () => void
 }
@@ -40,16 +34,14 @@ export function labMarkup(name: LabName) {
   const anatomy = anatomyFirst(name) && !orbit
   const isoControls = name === 'observation' ? '<div class="iso-actions"><button type="button" data-branch="0" aria-pressed="false">Birinci dalı incele</button><button type="button" data-branch="1" aria-pressed="false">İkinci dalı incele</button></div>' :
     name === 'wheel' ? '<div class="iso-actions"><button type="button" data-iso-coupling aria-pressed="false">Mili bağla</button></div>' : ''
-  return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
-    '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
-    '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
+  return '<fieldset class="bench"><legend>' + bench.title + '</legend>' +
     anatomySwitch(anatomy, orbit) + (orbit ? alignmentFallback : '') + '<div class="atlas-stage"><div class="bench-figure"' + (anatomy || orbit ? ' hidden' : '') + '><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
     (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
       '%" data-branch="' + index + '" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
     (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
     '</div>' + anatomyMarkup(bench.title, anatomy, name, isoControls) + (orbit ? alignmentViewMarkup : '') + '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
-    '<div class="bench-feedback"><p class="bench-reading" role="status"></p></div><p class="quest-status" role="status"></p>' +
+    '<div class="bench-feedback"><p class="bench-reading" role="status"></p></div>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
       // Set from the model itself; the form control stays in the DOM for the read-outs but is not shown.
@@ -70,8 +62,6 @@ export function labMarkup(name: LabName) {
         '" min="' + control.min + '" max="' + control.max + '" step="' + (control.step ?? 1) + '" value="' + control.value +
         '"><output for="' + id + '"></output></label>'
     }).join('') + '</div><div class="form-actions">' +
-    '<button class="primary quest-check" type="button">Dene</button>' +
-    '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
     '<button class="secondary bench-reset" type="button">Örneğe dön</button>' +
     (name === 'wheel' ? '<button class="secondary bench-motion" type="button" aria-pressed="false">Çarkı çalıştır</button>' : '') +
     (bench.saveStock ? '<button class="secondary bench-save" type="button">Su defterine yaz</button><span class="bench-saved" role="status"></span>' : '') +
@@ -99,16 +89,9 @@ const draggable: Partial<Record<LabName, {
 
 export function connectLab(root: HTMLElement, name: LabName, options: LabOptions) {
   const bench: Bench = benches[name]
-  const { quest } = bench
   const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
   const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.bench-controls input, .bench-controls select')]
-  const wrappers = [...root.querySelectorAll<HTMLElement>('[data-control]')]
   const result = root.querySelector<HTMLElement>('.bench-reading')!
-  const status = root.querySelector<HTMLElement>('.quest-status')!
-  const badge = root.querySelector<HTMLElement>('.quest-badge')!
-  const freeNote = root.querySelector<HTMLElement>('.quest-free')!
-  const check = root.querySelector<HTMLButtonElement>('.quest-check')!
-  const retry = root.querySelector<HTMLButtonElement>('.quest-retry')!
   const part = root.querySelector<HTMLButtonElement>('.bench-part')
   const handle = draggable[name]
   const saved = root.querySelector<HTMLElement>('.bench-saved')
@@ -116,22 +99,13 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   const isCheckbox = (input: HTMLInputElement | HTMLSelectElement): input is HTMLInputElement => input.type === 'checkbox'
   const values = () => inputs.map(input => isCheckbox(input) ? Number(input.checked) : Number(input.value))
   const defaults = bench.controls.map(control => control.value)
-  const start = quest.start ?? defaults
-  const locked = new Set(quest.lock ?? [])
-  const hidden = new Set(quest.hide ?? [])
-  let solved = options.solved
-  let questMode = !solved
   let memory = 0
   let angle = 0
   let shaftAngle = 0
-  let changes = 0
-  let solvedAt = 0
-  let stopCelebration: (() => void) | undefined
   let branch = -1
   const branches = [...root.querySelectorAll<HTMLButtonElement>('[data-branch]')]
   const record = root.querySelector<HTMLElement>('.field-record')
   const couplings = [...root.querySelectorAll<HTMLButtonElement>('.coupling, [data-iso-coupling]')]
-  const full = () => questValues(bench, values(), memory)
   const work = () => options.onWork?.()
   const anatomy = connectAnatomy(root, root.querySelector<HTMLElement>('.bench-figure')!, () => {
     moveReadout()
@@ -168,21 +142,21 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
 
   function paint() {
-    const all = full()
+    const all = questValues(bench, values(), memory)
     if (orbitVisible()) {
       viewer?.update(all)
     } else if (anatomy.visible) {
       anatomy.draw([all.join(','), branch, memory].join('|'), () => makeRig(name, all, { branch, memory, angle }))
       if (name === 'wheel') anatomy.turn(angle, shaftAngle)
       placeGrip?.()
-    } else paintBench(canvas, name, all, angle, questMode, branch)
+    } else paintBench(canvas, name, all, angle, branch)
   }
 
   function update() {
     const v = values()
     if (bench.memory) memory = bench.memory(v, memory)
     const all = questValues(bench, v, memory)
-    const reading = questMode && quest.live ? quest.live(all) : bench.reading(all)
+    const reading = bench.reading(all)
     result.textContent = (orbitVisible() || anatomy.visible) && name === 'alignment' ? reading + ' Yükseklik farkı · ' + format(v[1] - v[0]) + ' mm.' : reading
     inputs.forEach((input, index) => {
       const output = input.parentElement!.querySelector('output')
@@ -217,73 +191,8 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     paint()
   }
 
-  function applyMode() {
-    root.classList.toggle('quest-open', questMode)
-    root.classList.toggle('quest-done', !questMode)
-    badge.textContent = questMode ? 'Görev' : 'Görev tamam'
-    freeNote.hidden = questMode
-    check.hidden = !questMode
-    retry.hidden = questMode
-    inputs.forEach((input, index) => {
-      input.disabled = questMode && locked.has(index)
-      wrappers[index].hidden = (questMode && hidden.has(index)) || wrappers[index].hasAttribute('data-in-model')
-      wrappers[index].classList.toggle('quest-given', questMode && locked.has(index))
-    })
-    if (part && handle) {
-      const index = handle.x ?? handle.y!
-      part.hidden = questMode && locked.has(index)
-    }
-  }
-
-  function say(text: string, tone: 'hint' | 'praise' | '') {
-    status.textContent = text
-    status.dataset.tone = tone
-  }
-
-  function hintText() {
-    return quest.hint?.(full()) ?? 'Henüz olmadı. Modelde neyin değiştiğine bak ve yeniden dene.'
-  }
-
-  function succeed() {
-    const hadFocus = document.activeElement === check
-    questMode = false
-    solvedAt = performance.now()
-    applyMode()
-    update()
-    say(quest.praise, 'praise')
-    stopCelebration?.()
-    if (!anatomy.visible && !orbitVisible()) stopCelebration = celebrate(canvas, paint)
-    if (hadFocus) retry.focus({ preventScroll: true })
-    if (!solved) {
-      solved = true
-      options.onSolved()
-    }
-    options.onChecked?.(true)
-  }
-
-  function attempt() {
-    if (!questMode) return
-    changes = 0
-    if (quest.met(full())) succeed()
-    else {
-      say(hintText(), 'hint')
-      options.onChecked?.(false)
-    }
-  }
-
-  function committed() {
-    if (!questMode) return
-    changes++
-    if (status.dataset.tone === 'hint') say('', '')
-    if (changes >= 3 && !quest.met(full())) {
-      changes = 0
-      say('İpucu · ' + hintText(), 'hint')
-    }
-  }
-
   inputs.forEach(input => {
     input.addEventListener('input', () => { update(); work() })
-    input.addEventListener('change', committed)
   })
   branches.forEach(button => button.addEventListener('click', () => {
     const index = Number(button.dataset.branch)
@@ -292,38 +201,19 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     if (index === 1) setValues(values().map((value, control) => control === 2 ? 1 : value))
     update()
     work()
-    if (index === 1) committed()
   }))
   couplings.forEach(button => button.addEventListener('click', () => {
     if (inputs[1].disabled) return
     setValues(values().map((value, control) => control === 1 ? 1 - value : value))
     update()
     work()
-    committed()
   }))
-  check.addEventListener('click', attempt)
-  retry.addEventListener('click', () => {
-    // A second press of the key that solved the quest must not reopen it at once.
-    if (performance.now() - solvedAt < 700) return
-    stopCelebration?.()
-    questMode = true
-    memory = 0
-    changes = 0
-    branch = -1
-    setValues(start)
-    applyMode()
-    update()
-    say('', '')
-    check.focus({ preventScroll: true })
-  })
   root.querySelector('.bench-reset')?.addEventListener('click', () => {
-    setValues(defaults.map((value, index) => questMode && locked.has(index) ? start[index] : value))
+    setValues(defaults)
     memory = 0
     angle = 0
     shaftAngle = 0
-    changes = 0
     branch = -1
-    if (questMode) say('', '')
     update()
   })
   save?.addEventListener('click', () => {
@@ -389,7 +279,6 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
 
   if (part && handle) {
     const move = (index: number, value: number) => {
-      if (questMode && locked.has(index)) return
       const { min, max, step = 1 } = bench.controls[index]
       const snapped = min + Math.round((value - min) / step) * step
       inputs[index].value = String(Math.max(min, Math.min(max, snapped)))
@@ -407,7 +296,6 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
         work()
         if (ended) {
           part.focus({ preventScroll: true })
-          if (!cancelled) committed()
         }
       }
     })
@@ -415,11 +303,6 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
       const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown'
       const index = horizontal ? handle.x : vertical ? handle.y : undefined
-      if (event.key === 'Enter' && questMode) {
-        event.preventDefault()
-        attempt()
-        return
-      }
       if (index === undefined) return
       event.preventDefault()
       const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
@@ -427,11 +310,9 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       move(index, values()[index] + direction * sign * (bench.controls[index].step ?? 1))
       update()
       work()
-      committed()
     })
   }
-  setValues(questMode ? start : defaults)
-  applyMode()
+  setValues(name === 'alignment' ? [22, 15] : defaults)
   update()
   if (orbit) {
     void import('./anatomy/alignment-view').then(({ connectAlignmentView }) => {
@@ -444,53 +325,15 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       }
     }).catch(() => { if (!disposed) showOrbitFallback() })
   }
-  if (solved) say('Bu görevi tamamladın.', '')
-  return () => {
-    disposed = true
-    viewer?.dispose()
-    stopCelebration?.()
-  }
-}
-
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-
-/** Pixel confetti over a model canvas for under 1.2 s. Draws nothing when the reader prefers reduced motion. Returns a stop function. */
-export function celebrate(canvas: HTMLCanvasElement, repaint: () => void) {
-  if (reducedMotion.matches || typeof requestAnimationFrame !== 'function') return () => {}
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return () => {}
-  const unit = canvas.width / 360
-  const height = canvas.height / unit
-  const colors = ['#efd18c', '#468481', '#b4784d', '#65805b', '#d4dec8', '#9e6145']
-  const pieces = Array.from({ length: 42 }, (_, index) => ({
-    x: 180 + Math.cos(index * 2.4) * 20,
-    y: height * .45,
-    vx: Math.cos(index * 2.4) * (50 + (index * 37) % 70),
-    vy: -60 - (index * 53) % 90,
-    color: colors[index % colors.length],
-    size: index % 3 ? 3 : 4,
-  }))
-  const duration = 1000
-  const begin = performance.now()
-  let frame = 0
-  const draw = (now: number) => {
-    const elapsed = now - begin
-    repaint()
-    if (!canvas.isConnected || elapsed >= duration || reducedMotion.matches) { frame = 0; return }
-    const t = elapsed / 1000
-    for (const piece of pieces) {
-      const x = Math.round(piece.x + piece.vx * t)
-      const y = Math.round(piece.y + piece.vy * t + 160 * t * t)
-      // Whole pixel blocks only, so the confetti matches the pixel art.
-      if ((Math.floor(elapsed / 90) + x) % 5 !== 0) rectangle(ctx, piece.color, x, y, piece.size, piece.size)
-    }
-    frame = requestAnimationFrame(draw)
-  }
-  frame = requestAnimationFrame(draw)
-  return () => {
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-    repaint()
+  return {
+    setExample(next: number[]) {
+      setValues(next)
+      update()
+    },
+    dispose() {
+      disposed = true
+      viewer?.dispose()
+    },
   }
 }
 
@@ -506,7 +349,7 @@ const programRun = (slots: number[]) => {
   return trace
 }
 
-function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle: number, quest: boolean, branch = -1) {
+function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle: number, branch = -1) {
   const ctx = canvas.getContext('2d')!
   const unit = canvas.width / 360
   const rect = (color: string, x: number, y: number, w: number, h: number) => rectangle(ctx, color, x, y, w, h)
@@ -783,7 +626,7 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       rect('#887959', 262, y2, 14, 86 - y2)
       rect('#525843', 47, 86, 261, 8)
       rect('#6f6550', 198, 18, 6, 68)
-      path(aligned && !quest ? '#4c7852' : aligned ? ink : rust, [[74, y1], [276, y2]], 4)
+      path(aligned ? '#4c7852' : rust, [[74, y1], [276, y2]], 4)
       const wy = y1 + (y2 - y1) * (180 - 74) / 202
       disc(ink, 180, wy, 17)
       disc(amber, 180, wy, 12)
@@ -871,7 +714,7 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       const hitA = 30 + (iy - 30) * (sx - 156) / (ix - 156)
       const hitB = 55 + (iy - 55) * (sx - 156) / (ix - 156)
       const sharpNow = Math.abs(sx - ix) < .01
-      rect(sharpNow && !quest ? '#4c7852' : '#6b4b62', sx - 2, 14, 4, 82)
+      rect(sharpNow ? '#4c7852' : '#6b4b62', sx - 2, 14, 4, 82)
       const top = Math.min(hitA, hitB)
       const span = Math.max(3, Math.abs(hitA - hitB))
       rect(sharpNow ? '#efd18c' : '#d9b77a', sx - 4, top - (sharpNow ? 1.5 : 0), 8, sharpNow ? 3 : span)
@@ -982,12 +825,11 @@ function paintBench(canvas: HTMLCanvasElement, name: LabName, v: number[], angle
       for (let i = 0; i < 3; i++) {
         const x = 98 + i * 62
         const arrived = i !== a || c === i + 1 || c === 4
-        const known = !quest || b
-        rect(!known ? '#b7a88c' : arrived ? teal : '#c9bba0', x, 34, 44, 41)
+        rect(arrived ? teal : '#c9bba0', x, 34, 44, 41)
         rect(light, x + 4, 38, 36, 33)
-        if (known && arrived) for (let line = 0; line <= i; line++) rect(ink, x + 11, 46 + line * 6, 19, 2)
-        if (known && !arrived) for (let dash = 0; dash < 4; dash++) rect(rust, x + 8 + dash * 8, 54, 4, 2)
-        if (known) text(String(i + 1), x + 22, 28)
+        if (arrived) for (let line = 0; line <= i; line++) rect(ink, x + 11, 46 + line * 6, 19, 2)
+        if (!arrived) for (let dash = 0; dash < 4; dash++) rect(rust, x + 8 + dash * 8, 54, 4, 2)
+        text(String(i + 1), x + 22, 28)
       }
       if (c) path(amber, [[40, 90], [c === 4 ? 300 : 120 + (c - 1) * 62, 90]], 2)
       break
