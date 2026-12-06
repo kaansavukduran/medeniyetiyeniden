@@ -84,3 +84,5 @@ Doğrulama: `npm run check` 31 sınama (Aion paftasının 4 sınaması kalktı),
 39 düzenek ve iki kamp kesiti, resimli sahneyle aynı sayfa durumundan çizilir. Mil yatağının komparatörü ölçülen yükseklik farkını gösterir. Optik rayda görüntü düzlemi hem mercekten nesneye uzaklığa hem de ekranın konumuna bağlıdır. Su çarkıyla çıkış mili kaplin ayrılınca birbirinden bağımsız davranır. Görev ayarları, serbest deneme, kayıt ve kılavuz sekmeleri v1.7.1 tabanından gelir.
 
 Anatomy’nin çizim ve hareket ilkeleri, kitin kaynak dosyalarına erişilemediği için projedeki SVG motoruyla uygulanır. `tests/anatomy.test.ts` bütün katıların varsayılan, uç değer ve görev ayarlarında çizildiğini, sayısal koordinatların sonlu ve görünüm sınırları içinde olduğunu denetler. Proje Android duman testi dalı iki görünümde de inceler, gece nöbeti kaydını çevrimdışı okur.
+
+v1.7.3 komparatörün ibre ve taksimatını kadranın ön yüzüne taşır. Teknik levha aynı anda ikinci ve birinci yatak arasındaki işaretli yükseklik farkını milimetre olarak gösterir.

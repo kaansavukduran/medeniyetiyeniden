@@ -118,7 +118,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   const work = () => options.onWork?.()
   const anatomy = connectAnatomy(root, root.querySelector<HTMLElement>('.bench-figure')!, () => {
     moveReadout()
-    paint()
+    update()
   })
   const placeGrip = connectGrip(anatomy.figure, name, inputs[name === 'alignment' ? 1 : 0] as HTMLInputElement)
   const figureReadout = anatomy.figure.querySelector('.iso-feedback')!
@@ -147,7 +147,8 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     const v = values()
     if (bench.memory) memory = bench.memory(v, memory)
     const all = questValues(bench, v, memory)
-    result.textContent = questMode && quest.live ? quest.live(all) : bench.reading(all)
+    const reading = questMode && quest.live ? quest.live(all) : bench.reading(all)
+    result.textContent = anatomy.visible && name === 'alignment' ? reading + ' Yükseklik farkı · ' + format(v[1] - v[0]) + ' mm.' : reading
     inputs.forEach((input, index) => {
       const output = input.parentElement!.querySelector('output')
       if (output) {

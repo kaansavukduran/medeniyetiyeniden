@@ -43,11 +43,11 @@ export function alignment(r: Rig, [first, second]: number[]) {
   r.disc(64,-9,72,10,1.4,'paper','y')
   for (let tick = 0; tick < 13; tick++) {
     const a = tick * Math.PI / 8 - Math.PI / 4
-    r.line([[64+Math.cos(a)*8.4,-7.5,72+Math.sin(a)*8.4],[64+Math.cos(a)*9.7,-7.5,72+Math.sin(a)*9.7]],'iron',0,.7)
+    r.line([[64+Math.cos(a)*8.4,-7.5,72+Math.sin(a)*8.4],[64+Math.cos(a)*9.7,-7.5,72+Math.sin(a)*9.7]],'iron',1,.7)
   }
   const pointer = Math.PI / 2 + (second - first) * .15
-  r.line([[64,-7.3,72],[64 + Math.cos(pointer)*8,-7.3,72 + Math.sin(pointer)*8]],'copper',0,1.5)
-  r.disc(64,-7.4,72,1.4,.6,'dark','y')
+  r.line([[64,-7.3,72],[64 + Math.cos(pointer)*8,-7.3,72 + Math.sin(pointer)*8]],'copper',1,1.5)
+  r.disc(64,-7.4,72,1.4,.6,'dark','y',2)
   r.rod([64,-11,64],[64,-11,right+1],1.5,'steel')
   r.disc(64,-11,right-1,2.8,2,'brass')
   r.rod([61,21,11],[61,21,right-9],2,'steel')
