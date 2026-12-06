@@ -89,44 +89,59 @@ jobs:
       - name: Inspect the SVG branch plate and read the night handoff
         run: |
           set -euo pipefail
-          adb shell wm size 900x2400
           python3 - <<'PY'
           import re
           import subprocess
           import time
           import xml.etree.ElementTree as ET
 
-          def locate(text):
+          def snapshot():
               subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/book.xml'], capture_output=True, check=True)
               data = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/book.xml'], text=True)
-              for node in ET.fromstring(data).iter('node'):
+              return ET.fromstring(data)
+
+          def bounds(node):
+              return tuple(map(int, re.findall(r'-?\d+', node.attrib['bounds'])))
+
+          def locate(tree, text):
+              left, top, right, bottom = bounds(tree.find('node'))
+              for node in tree.iter('node'):
                   if text in (node.get('text'), node.get('content-desc')):
-                      x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-                      y1, y2 = max(y1, 105), min(y2, 2320)
+                      x1, y1, x2, y2 = bounds(node)
+                      x1, y1 = max(x1, left), max(y1, top)
+                      x2, y2 = min(x2, right), min(y2, bottom)
                       if x1 < x2 and y1 < y2:
                           return (x1 + x2) // 2, (y1 + y2) // 2
 
-          def visible(text):
+          def scroll(tree, down):
+              left, top, right, bottom = bounds(tree.find('node'))
+              x = (left + right) // 2
+              lower, upper = [round(top + (bottom - top) * fraction) for fraction in (.84, .33)]
+              start, end = (lower, upper) if down else (upper, lower)
+              subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '380'], check=True)
+
+          def visible(text, down=True):
               for _ in range(6):
-                  point = locate(text)
+                  tree = snapshot()
+                  point = locate(tree, text)
                   if point:
                       return point
-                  subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1880', '450', '920', '380'], check=True)
-              data = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/book.xml'], text=True)
-              print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in ET.fromstring(data).iter('node') if node.get('text') or node.get('content-desc')])
+                  scroll(tree, down)
+              print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
               raise SystemExit('Missing control: ' + text)
 
-          def tap(text):
-              point = visible(text)
+          def tap(text, down=True):
+              point = visible(text, down)
               print('Tap:', text, point, flush=True)
               subprocess.run(['adb', 'shell', 'input', 'tap', *map(str, point)], check=True)
               time.sleep(0.5)
 
-          tap('Teknik levha')
+          tap('Birinci dalı incele')
+          visible('Birinci dalda çamur çizgisi ve kuru ot var.')
+          tap('Teknik levha', down=False)
           tap('İkinci dalı incele')
           visible('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
-          subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '300', '450', '1550', '320'], check=True)
-          tap('İçindekiler')
+          tap('İçindekiler', down=False)
           tap('Yağmur gelmeden planı değiştir')
           visible('Gece nöbetine bırakılan not')
           # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
