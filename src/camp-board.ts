@@ -4,6 +4,9 @@ import { trackDrag } from './drag'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 import { format } from './labs'
 import { celebrate } from './workbench'
+import { anatomyMarkup, anatomySwitch, connectAnatomy } from './anatomy/view'
+import { campScene } from './anatomy/field'
+import { Rig } from './anatomy/geometry'
 
 export interface CampOptions {
   saved: CampDraft | undefined
@@ -24,17 +27,21 @@ const placements = campExamples
 
 export function campMarkup(id: CampMapId) {
   const map = campMaps[id]
+  const anatomyControls = '<div class="iso-actions" role="group" aria-label="Taşınacak parça">' +
+    roleKeys.map(role => '<button type="button" data-iso-piece="' + role + '" aria-pressed="false">' + campRoles[role] + '</button>').join('') +
+    '</div><div class="iso-actions iso-camp-sites" role="group" aria-label="Kamp alanları">' + siteKeys.map(site => '<button type="button" data-iso-site="' +
+    site + '" aria-pressed="false">' + site + ' · ' + map.sites[site].label + '</button>').join('') + '</div>'
   return '<fieldset class="camp-board quest-open"><legend>' + map.title + '</legend>' +
     '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + campQuests[id].task + '</span></p>' +
     '<p class="quest-free" hidden>Serbest dene. Krokiyi dilediğin gibi değiştir.</p></div>' +
     '<p class="camp-help" id="camp-help">Krokide nesneleri taşı veya bir nesneyle yeni yerini sırayla seç. Nokta adları arazi ipuçlarını açar.</p>' +
-    '<div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
+    anatomySwitch() + '<div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
     '<canvas class="camp-land" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas>' +
     siteKeys.map(site => '<button class="camp-site" type="button" data-site="' + site + '"><span>' +
       site + ' · ' + map.sites[site].label + '</span></button>').join('') +
     roleKeys.map(role => '<button class="camp-piece drag-handle" data-piece="' + role + '" type="button" aria-pressed="false" aria-label="' + campRoles[role] +
       '"><canvas width="128" height="128" aria-hidden="true"></canvas></button>').join('') +
-    '</div><p class="camp-inspect" role="status"></p><p class="quest-status" role="status"></p><div class="form-actions">' +
+    '</div>' + anatomyMarkup(map.title, false, undefined, anatomyControls) + '<p class="camp-inspect" role="status"></p><p class="quest-status" role="status"></p><div class="form-actions">' +
     '<button class="primary camp-rain" type="button" aria-pressed="false">Yağmurla dene</button>' +
     (id === 'transfer' ? '<button class="primary camp-handoff-send" type="button" hidden>Nöbete devret</button>' : '') +
     '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
@@ -179,6 +186,15 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   let siteOfInterest = draft.placements.shelter!
   let animation = 0
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const isoPieces = [...root.querySelectorAll<HTMLButtonElement>('[data-iso-piece]')]
+  const isoSites = [...root.querySelectorAll<HTMLButtonElement>('[data-iso-site]')]
+  const anatomy = connectAnatomy(root, board, () => {
+    if (anatomy.visible) cancelAnimationFrame(animation)
+    else paintMap(canvas, id, draft.rain)
+    update()
+  })
+  isoPieces.forEach((button, index) => button.addEventListener('click', () => pieces[index].click()))
+  isoSites.forEach((button, index) => button.addEventListener('click', () => sites[index].click()))
 
   function update() {
     for (const button of pieces) {
@@ -201,6 +217,23 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
       button.setAttribute('aria-label', map.sites[site].label + (flooded ? ' · Su altında' : ''))
     }
     const details = map.sites[siteOfInterest]
+    isoPieces.forEach((button, index) => {
+      const legacy = pieces[index]
+      button.setAttribute('aria-pressed', String(tool === roleKeys[index]))
+      button.setAttribute('aria-label', legacy.getAttribute('aria-label')!)
+      button.disabled = legacy.disabled
+    })
+    isoSites.forEach((button, index) => {
+      const legacy = sites[index]
+      button.setAttribute('aria-pressed', String(siteKeys[index] === siteOfInterest))
+      button.setAttribute('aria-label', legacy.getAttribute('aria-label')!)
+      button.disabled = legacy.disabled
+    })
+    anatomy.draw(JSON.stringify([draft.rain, draft.placements, siteOfInterest]), () => {
+      const rig = new Rig()
+      campScene(rig, id, draft, siteOfInterest)
+      return rig
+    })
     inspect.textContent = details.label + '. ' + details.clue +
       (tool ? ' Yeni yerini seç · ' + campRoles[tool] + '.' : '') +
       (draft.rain ? ' Krokide mavi işaretli yerler su altında.' : '')
@@ -238,7 +271,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     status.dataset.tone = 'praise'
     update()
     stopCelebration?.()
-    stopCelebration = celebrate(canvas, () => paintMap(canvas, id, draft.rain))
+    if (!anatomy.visible) stopCelebration = celebrate(canvas, () => paintMap(canvas, id, draft.rain))
     if (hadFocus && (hadFocus as HTMLElement).hidden) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -326,7 +359,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     evaluate()
     if (draft.rain && questMode && checkCamp(id, draft)) options.onChecked?.(false)
     paintMap(canvas, id, draft.rain)
-    if (!draft.rain || motion.matches) return
+    if (!draft.rain || motion.matches || anatomy.visible) return
     const start = performance.now()
     const animate = (now: number) => {
       if (!canvas.isConnected || motion.matches) return

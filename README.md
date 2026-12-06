@@ -12,6 +12,8 @@ Her düzenekte bir görev vardır. Yanlış denemede ipucu çıkar. Görev tamam
 
 Dere gözleminde dallara dokunulur ve saha kaydı yerinde dolar. Su çarkında mil kavramasına doğrudan modelde dokunulur. Optikte ekran ve bazı modellerde parçalar sürüklenir. Web sürümü ilk açılıştan sonra mekân resimleri ve yazı tipiyle birlikte çevrimdışı da açılır. Hizmet çalışanı yalnızca http(s) üzerinden sunulan üretim derlemesinde kaydolur. Tauri paketlerinde ve geliştirme sunucusunda kullanılmaz.
 
+Her sayfada **Teknik levha** aynı düzeneğin izometrik SVG görünümünü açar. **Saha sahnesi** piksel sanatına döner. Ayarlar, örnek sayılar ve kamp konumları iki görünüm arasında ortaktır. Mil yatağı ve optik ekran levhanın içinden de sürüklenebilir. Geometri ve gölgeleme `src/anatomy/geometry.ts` içinde, ders modelleri `src/labs.ts` içindedir.
+
 ## Geliştirme
 
 Node 24 ile `npm ci`, `npm run dev`, `npm run check` ve `npm run build`.

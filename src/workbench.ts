@@ -2,6 +2,7 @@ import './quest.css'
 import { benches, format, questValues, type Bench, type LabName } from './labs'
 import { modelHeight, modelWidth, polygon, rectangle } from './scene'
 import { trackDrag } from './drag'
+import { anatomyFirst, anatomyMarkup, anatomySwitch, connectAnatomy, connectGrip, makeRig } from './anatomy/view'
 
 export interface LabOptions {
   saveStock: (stock: number) => void
@@ -19,16 +20,19 @@ const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '
 
 export function labMarkup(name: LabName) {
   const bench: Bench = benches[name]
+  const anatomy = anatomyFirst(name)
+  const isoControls = name === 'observation' ? '<div class="iso-actions"><button type="button" data-branch="0" aria-pressed="false">Birinci dalı incele</button><button type="button" data-branch="1" aria-pressed="false">İkinci dalı incele</button></div>' :
+    name === 'wheel' ? '<div class="iso-actions"><button type="button" data-iso-coupling aria-pressed="false">Mili bağla</button></div>' : ''
   return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
     '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
     '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
-    '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
+    anatomySwitch(anatomy) + '<div class="atlas-stage"><div class="bench-figure"' + (anatomy ? ' hidden' : '') + '><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
     (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
-      '%" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
+      '%" data-branch="' + index + '" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
     (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
-    '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
-    '<p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
+    '</div>' + anatomyMarkup(bench.title, anatomy, name, isoControls) + '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '<div class="bench-feedback"><p class="bench-reading" role="status"></p></div><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
       // Set from the model itself; the form control stays in the DOM for the read-outs but is not shown.
@@ -102,15 +106,25 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   let questMode = !solved
   let memory = 0
   let angle = 0
+  let shaftAngle = 0
   let changes = 0
   let solvedAt = 0
   let stopCelebration: (() => void) | undefined
   let branch = -1
-  const branches = [...root.querySelectorAll<HTMLButtonElement>('.branch-target')]
+  const branches = [...root.querySelectorAll<HTMLButtonElement>('[data-branch]')]
   const record = root.querySelector<HTMLElement>('.field-record')
-  const coupling = root.querySelector<HTMLButtonElement>('.coupling')
+  const couplings = [...root.querySelectorAll<HTMLButtonElement>('.coupling, [data-iso-coupling]')]
   const full = () => questValues(bench, values(), memory)
   const work = () => options.onWork?.()
+  const anatomy = connectAnatomy(root, root.querySelector<HTMLElement>('.bench-figure')!, () => {
+    moveReadout()
+    paint()
+  })
+  const placeGrip = connectGrip(anatomy.figure, name, inputs[name === 'alignment' ? 1 : 0] as HTMLInputElement)
+  const figureReadout = anatomy.figure.querySelector('.iso-feedback')!
+  const regularReadout = root.querySelector('.bench-feedback')!
+  function moveReadout() { (anatomy.visible ? figureReadout : regularReadout).append(result) }
+  moveReadout()
 
   function setValues(next: number[]) {
     next.forEach((value, index) => {
@@ -121,7 +135,12 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
 
   function paint() {
-    paintBench(canvas, name, full(), angle, questMode, branch)
+    const all = full()
+    if (anatomy.visible) {
+      anatomy.draw([all.join(','), branch, memory].join('|'), () => makeRig(name, all, { branch, memory, angle }))
+      if (name === 'wheel') anatomy.turn(angle, shaftAngle)
+      placeGrip?.()
+    } else paintBench(canvas, name, all, angle, questMode, branch)
   }
 
   function update() {
@@ -134,6 +153,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       if (output) {
         const unit = bench.controls[index].unit
         output.textContent = format(v[index]) + (unit ? ' ' + unit : '')
+        input.setAttribute('aria-valuetext', output.textContent)
       }
     })
     if (saved) saved.textContent = ''
@@ -148,12 +168,12 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       const [seen, meaning] = record.querySelectorAll('dd')
       // Always on the page, so opening a branch fills it in place instead of pushing the controls down.
       record.classList.toggle('is-empty', branch < 0)
-      branches.forEach((button, index) => button.setAttribute('aria-pressed', String(index === branch)))
+      branches.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.branch) === branch)))
       seen.textContent = branch < 0 ? 'Modelde bir dala dokun.' : branch === 1 ? 'İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.' : 'Birinci dalda çamur çizgisi ve kuru ot var.'
       meaning.textContent = branch < 0 ? 'Gördüğün izi yazdıktan sonra açıklamayı ayrı düşün.' : v[2] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.'
         : 'Tek bir iz suyun seviyesini kesinleştirmez. Yakındaki dallarla karşılaştır.'
     }
-    if (coupling) {
+    for (const coupling of couplings) {
       coupling.setAttribute('aria-pressed', String(!!v[1]))
       coupling.setAttribute('aria-label', v[1] ? 'Mili çarktan ayır' : 'Mili çarka bağla')
       coupling.textContent = v[1] ? 'Ayır' : 'Bağla'
@@ -196,7 +216,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     update()
     say(quest.praise, 'praise')
     stopCelebration?.()
-    stopCelebration = celebrate(canvas, paint)
+    if (!anatomy.visible) stopCelebration = celebrate(canvas, paint)
     if (hadFocus) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -229,7 +249,8 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     input.addEventListener('input', () => { update(); work() })
     input.addEventListener('change', committed)
   })
-  branches.forEach((button, index) => button.addEventListener('click', () => {
+  branches.forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.branch)
     branch = index
     // Inspecting the second branch is the notebook's "second trace".
     if (index === 1) setValues(values().map((value, control) => control === 2 ? 1 : value))
@@ -237,12 +258,13 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     work()
     if (index === 1) committed()
   }))
-  coupling?.addEventListener('click', () => {
+  couplings.forEach(button => button.addEventListener('click', () => {
+    if (inputs[1].disabled) return
     setValues(values().map((value, control) => control === 1 ? 1 - value : value))
     update()
     work()
     committed()
-  })
+  }))
   check.addEventListener('click', attempt)
   retry.addEventListener('click', () => {
     // A second press of the key that solved the quest must not reopen it at once.
@@ -262,6 +284,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     setValues(defaults.map((value, index) => questMode && locked.has(index) ? start[index] : value))
     memory = 0
     angle = 0
+    shaftAngle = 0
     changes = 0
     branch = -1
     if (questMode) say('', '')
@@ -277,33 +300,53 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   if (motion) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
-    let tickAt = 0
+    let tickAt: number | undefined
+    let playing = false
+    const observer = new IntersectionObserver(entries => {
+      if (!playing || !root.isConnected) { stop(); return }
+      if (entries[entries.length - 1].isIntersecting) {
+        if (!frame) frame = requestAnimationFrame(spin)
+      } else {
+        cancelAnimationFrame(frame)
+        frame = 0
+        tickAt = undefined
+      }
+    }, { rootMargin: '120px 0px' })
     const stop = () => {
       cancelAnimationFrame(frame)
+      observer.disconnect()
       frame = 0
+      tickAt = undefined
+      playing = false
       motion.setAttribute('aria-pressed', 'false')
       motion.textContent = 'Çarkı çalıştır'
     }
     function spin(now: number) {
       if (!root.isConnected || reduced.matches) { stop(); return }
       const v = values()
-      if (v[0] && now - tickAt >= 45) {
-        angle += v[0] * .024
+      const dt = tickAt === undefined ? 0 : Math.min(75, now - tickAt)
+      if (v[0]) {
+        const step = v[0] * .00053 * dt
+        angle = (angle + step) % (2 * Math.PI)
+        if (v[1]) shaftAngle = (shaftAngle + step) % (2 * Math.PI)
         paint()
-        tickAt = now
       }
+      tickAt = now
       frame = requestAnimationFrame(spin)
     }
     motion.addEventListener('click', () => {
-      if (frame) { stop(); return }
+      if (playing) { stop(); return }
       if (reduced.matches) {
-        angle += values()[0] * .1
+        const [flow, connected] = values()
+        angle += flow * .1
+        if (connected) shaftAngle += flow * .1
         update()
         return
       }
       motion.setAttribute('aria-pressed', 'true')
       motion.textContent = 'Çarkı durdur'
-      frame = requestAnimationFrame(spin)
+      playing = true
+      observer.observe(root.querySelector('.atlas-stage')!)
     })
     root.querySelector('.bench-reset')?.addEventListener('click', stop)
   }

@@ -78,3 +78,9 @@ v1.7.1 Aion karakterini kitaptan çıkarır. Paftası, portresi ve kaynak çizim
 Açılır bölümlerin yerini sekmeler alır. Sol yaprakta durma koşulunun altında Adımlar, Kontroller, notu varsa Tarih, kaynağı varsa Kaynaklar, bölümün ilk sayfasında Yol haritası sekmesi durur. Sekmeler `role="tablist"` ile kurulur, ok tuşları, Home ve End çalışır, sekme şeridindeki ok tuşu sayfa çevirmez. Geniş ekranda panel yaprağın kalanını doldurur ve gerekirse kendi içinde kayar. Dar ekranda panel en uzun sekme kadar yer tutar, sekme değişince sayfa kaymaz. İçindekiler artık bir düğme ve üste açılan paneldir, odak içeri girer, Esc kapatır, bütün bölümlerin sayfaları açık listelenir. Gece nöbeti notu her zaman görünür. Dere gözlemindeki saha kaydı baştan yerindedir, dal seçilince içi dolar. Kitapta `details` öğesi kalmadı.
 
 Doğrulama: `npm run check` 31 sınama (Aion paftasının 4 sınaması kalktı), `node scripts/smoke.mjs http://localhost:4179/` 26 denetim. Belge 1440×900, 1366×768 ve 1280×720 boyutunda 41 sayfanın hiçbirinde kaymaz. APK denetimi gece notunu açmadan okur.
+
+### v1.7.2 · İzometrik teknik levhalar
+
+39 düzenek ve iki kamp kesiti, resimli sahneyle aynı sayfa durumundan çizilir. Mil yatağının komparatörü ölçülen yükseklik farkını gösterir. Optik rayda görüntü düzlemi hem mercekten nesneye uzaklığa hem de ekranın konumuna bağlıdır. Su çarkıyla çıkış mili kaplin ayrılınca birbirinden bağımsız davranır. Görev ayarları, serbest deneme, kayıt ve kılavuz sekmeleri v1.7.1 tabanından gelir.
+
+Anatomy’nin çizim ve hareket ilkeleri, kitin kaynak dosyalarına erişilemediği için projedeki SVG motoruyla uygulanır. `tests/anatomy.test.ts` bütün katıların varsayılan, uç değer ve görev ayarlarında çizildiğini, sayısal koordinatların sonlu ve görünüm sınırları içinde olduğunu denetler. Proje Android duman testi dalı iki görünümde de inceler, gece nöbeti kaydını çevrimdışı okur.

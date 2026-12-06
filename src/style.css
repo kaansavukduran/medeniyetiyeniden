@@ -347,3 +347,26 @@ legend { padding: 0; color: #263e33; font: 700 1.18rem/1.25 var(--display); marg
   .leaf-play .plate { margin-bottom: 10px; }
   .voice { padding-top: 7px; padding-bottom: 7px; }
 }
+.atlas-views, .iso-actions { display: flex; flex-wrap: wrap; }
+.atlas-views { margin: 0 0 4px; }
+.atlas-views button, .iso-actions button {
+  min-height: 44px; max-width: 100%; margin: 0 6px 6px 0; padding: 6px 11px; border: 1px solid #b4aa92; border-radius: 4px;
+  background: #f8f2e5; color: #2e4439; font-size: .88rem; font-weight: 680;
+}
+.atlas-views button:hover, .iso-actions button:hover { background: #e8e1ca; }
+.atlas-views button[aria-pressed="true"], .iso-actions button[aria-pressed="true"] { border-color: #2f5041; background: #2f5041; color: #fff2d5; }
+.anatomy-plate { margin: 0; border: 1px solid #c6b89b; border-radius: 6px; background: #f5efdf; }
+.anatomy-drawing { position: relative; background: radial-gradient(ellipse at 42% 40%, #fbf8ee, #eee5d0 90%); border-radius: 5px 5px 0 0; }
+.anatomy-svg { display: block; width: 100%; height: auto; }
+.iso-surface { stroke: #293b33; stroke-width: .68; stroke-opacity: .57; stroke-linejoin: round; }
+.iso-shadow { fill: #473d26; opacity: .11; }
+.iso-mark { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.iso-label { font: 700 10px/1 var(--body); text-anchor: middle; dominant-baseline: middle; }
+.anatomy-plate figcaption { margin: 0; padding: 9px 12px; border-top: 1px solid #d6cbb1; color: #514d3e; font-size: .85rem; }
+.iso-feedback .bench-reading { margin: 0; padding: 6px 12px 11px; color: #27483b; }
+.iso-actions { padding: 6px 11px 11px; }
+.iso-camp-sites { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.iso-camp-sites button { margin: 0; }
+.iso-grip { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; transform: translate(-50%,-50%); border: 0; border-radius: 50%; background: transparent; }
+.iso-grip span { width: 18px; height: 18px; border: 2px solid #f9e7b6; border-radius: 50%; background: #78521d; box-shadow: 0 0 0 1px #78521d; }
+.iso-grip:hover span, .iso-grip:focus-visible span { border-color: #fff6df; box-shadow: 0 0 0 2px #4f2e15; }
