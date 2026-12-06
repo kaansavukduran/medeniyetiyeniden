@@ -172,11 +172,11 @@ function connectQuest(root: HTMLElement, index: number) {
       },
     })
   } else {
-    connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved, onChecked, onWork, saveStock: stock => {
+    cleanups.push(connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { solved, onSolved, onChecked, onWork, saveStock: stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
-    } })
+    } }))
   }
 }
 

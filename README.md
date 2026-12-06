@@ -14,6 +14,8 @@ Dere gözleminde dallara dokunulur ve saha kaydı yerinde dolar. Su çarkında m
 
 Her sayfada **Teknik levha** aynı düzeneğin izometrik SVG görünümünü açar. **Saha sahnesi** piksel sanatına döner. Ayarlar, örnek sayılar ve kamp konumları iki görünüm arasında ortaktır. Mil yatağı ve optik ekran levhanın içinden de sürüklenebilir. Geometri ve gölgeleme `src/anatomy/geometry.ts` içinde, ders modelleri `src/labs.ts` içindedir.
 
+[Mil yatağını hizala](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/mil-yatak) sayfası **3B model** ile açılır. Modeli sürükleyin veya ok tuşlarıyla çevirin. **Parçaları ayır**, sağ rulmanın ön kapağını ve iç bilezikleri mil boyunca kaydırır. 3B model ve teknik levha aynı yükseklik değerlerini kullanır. WebGL 2 kullanılamıyorsa sayfa teknik levhayla açılır.
+
 ## Geliştirme
 
 Node 24 ile `npm ci`, `npm run dev`, `npm run check` ve `npm run build`.

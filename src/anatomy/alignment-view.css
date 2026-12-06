@@ -1,0 +1,60 @@
+.alignment-orbit {
+  position: relative;
+  margin: 0;
+  color: #fcf0d4;
+  background: #192521;
+  border: 1px solid #426255;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.orbit-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 13px 12px 9px;
+  border-bottom: 1px solid #4a5e51;
+}
+.orbit-title strong {
+  font: 700 clamp(1.04rem, 2.3vw, 1.38rem)/1.15 var(--display);
+}
+.orbit-title span { color: #e6c58c; font-variant-numeric: tabular-nums; }
+.orbit-loading { display: none; position: absolute; z-index: 1; inset: 80px 12px auto; margin: 0; text-align: center; color: #fff2d4; }
+.alignment-orbit[aria-busy="true"] .orbit-loading { display: block; }
+.alignment-orbit[aria-busy="true"] :is(.orbit-canvas, .orbit-tools) { visibility: hidden; }
+.orbit-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.51;
+  background: radial-gradient(ellipse at 50% 57%, #486055, #293e35 53%, #14211c 100%);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.orbit-canvas:active { cursor: grabbing; }
+.orbit-canvas:focus-visible { outline: 2px solid #efcc87; outline-offset: -3px; }
+.orbit-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 8px 0; border-top: 1px solid #4a5e51; }
+.orbit-tools button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 5px 8px;
+  color: #fff1d3;
+  background: #293b32;
+  border: 1px solid #718272;
+  border-radius: 4px;
+  font-size: .8rem;
+  font-weight: 650;
+}
+.orbit-tools button:hover,
+.orbit-tools button[aria-pressed="true"] { background: #ead1a0; border-color: #ead1a0; color: #201a11; }
+.orbit-tools button[data-orbit-turn] { padding: 3px; font-size: 1.22rem; }
+.alignment-orbit figcaption { margin: 0; padding: 8px 12px; color: #e1d6bd; font-size: .84rem; }
+.orbit-feedback .bench-reading {
+  margin: 0;
+  padding: 8px 12px 11px;
+  border-top: 1px solid #4a5e51;
+  color: #fff3d4;
+  font-size: .91rem;
+  font-variant-numeric: tabular-nums;
+}
+.orbit-fallback { margin: 8px 0; font-size: .84rem; }

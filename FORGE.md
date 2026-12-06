@@ -86,3 +86,7 @@ Doğrulama: `npm run check` 31 sınama (Aion paftasının 4 sınaması kalktı),
 Anatomy’nin çizim ve hareket ilkeleri, kitin kaynak dosyalarına erişilemediği için projedeki SVG motoruyla uygulanır. `tests/anatomy.test.ts` bütün katıların varsayılan, uç değer ve görev ayarlarında çizildiğini, sayısal koordinatların sonlu ve görünüm sınırları içinde olduğunu denetler. Proje Android duman testi teknik levhada dalı inceler, gece nöbeti kaydını çevrimdışı okur.
 
 v1.7.3 komparatörün ibre ve taksimatını kadranın ön yüzüne taşır. Teknik levha aynı anda ikinci ve birinci yatak arasındaki işaretli yükseklik farkını milimetre olarak gösterir.
+
+### v1.7.4 · Döndürülebilir mil hizalama düzeneği
+
+Mil yatağı dersi doğrudan 3B modelle açılır. Kullanıcı modeli döndürebilir ve sağ rulmanın kapağıyla bileziklerini mil boyunca ayırabilir. Milin eğimi ve kadranın ibresi mevcut yükseklik kontrollerini izler. 3B çizici yalnızca ilgili derste başlatılır. Çizicinin modülleri web sürümünün çevrimdışı kopyasına dahildir. WebGL 2 bulunmuyorsa teknik levha açılır.

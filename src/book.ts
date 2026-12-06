@@ -127,10 +127,11 @@ function manualMarkup(index: number, withStop = false) {
 function playMarkup(index: number) {
   const { page } = entries[index]
   const camp = campOf(page)
-  return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
+  const scene = '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
     '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
-    '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>' +
-    '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
+    '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>'
+  const activity = '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
+  return page.lab === 'alignment' ? activity + scene : scene + activity
 }
 
 const folio = (number: number, side: 'left' | 'right') => '<span class="folio folio-' + side + '" aria-hidden="true">' + number + '</span>'

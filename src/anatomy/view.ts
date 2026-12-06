@@ -22,8 +22,10 @@ const highlight = (n: string) => n.replace(/[&<>"']/g, char => ({ '&':'&amp;', '
 
 export function anatomyFirst(name: LabName) { return name === 'alignment' || name === 'focus' || name === 'wheel' }
 
-export function anatomySwitch(first = false) {
-  return '<div class="atlas-views" role="group" aria-label="Görünüm"><button type="button" data-atlas-view="scene" aria-pressed="' + !first +
+export function anatomySwitch(first = false, orbit = false) {
+  return '<div class="atlas-views" role="group" aria-label="Görünüm">' +
+    (orbit ? '<button type="button" data-atlas-view="orbit" aria-pressed="true">3B model</button>' : '') +
+    '<button type="button" data-atlas-view="scene" aria-pressed="' + (!first && !orbit) +
     '">Saha sahnesi</button><button type="button" data-atlas-view="anatomy" aria-pressed="' + first + '">Teknik levha</button></div>'
 }
 
@@ -50,17 +52,20 @@ export function connectAnatomy(root: HTMLElement, legacy: HTMLElement, onChange:
   const model = figure.querySelector<SVGGElement>('.iso-model')!
   const svg = figure.querySelector<SVGSVGElement>('svg')!
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-atlas-view]')]
+  const orbit = root.querySelector<HTMLElement>('.alignment-orbit')
   let previous = ''
   let rotors: NodeListOf<SVGGElement> | undefined
-  for (const button of buttons) button.addEventListener('click', () => {
-    const technical = button.dataset.atlasView === 'anatomy'
-    buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)))
-    figure.hidden = !technical
-    legacy.hidden = technical
+  function select(view: 'scene' | 'anatomy' | 'orbit') {
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.atlasView === view)))
+    figure.hidden = view !== 'anatomy'
+    legacy.hidden = view !== 'scene'
+    if (orbit) orbit.hidden = view !== 'orbit'
     onChange()
-  })
+  }
+  for (const button of buttons) button.addEventListener('click', () => select(button.dataset.atlasView as Parameters<typeof select>[0]))
   return {
     get visible() { return !figure.hidden },
+    select,
     figure,
     svg,
     draw(signature: string, draw: () => Rig) {

@@ -3,6 +3,22 @@ import { benches, format, questValues, type Bench, type LabName } from './labs'
 import { modelHeight, modelWidth, polygon, rectangle } from './scene'
 import { trackDrag } from './drag'
 import { anatomyFirst, anatomyMarkup, anatomySwitch, connectAnatomy, connectGrip, makeRig } from './anatomy/view'
+import type { connectAlignmentView } from './anatomy/alignment-view'
+import './anatomy/alignment-view.css'
+
+const alignmentViewMarkup = '<figure class="alignment-orbit" aria-busy="true">' +
+  '<div class="orbit-title"><strong>Mil hizalama düzeneği</strong><span>360°</span></div>' +
+  '<p class="orbit-loading" role="status">3B model yükleniyor…</p>' +
+  '<canvas class="orbit-canvas" tabindex="0" role="img" aria-label="Döndürülebilir mil ve rulman modeli" aria-describedby="orbit-instructions"></canvas>' +
+  '<div class="orbit-tools" role="group" aria-label="Üç boyutlu model kontrolleri">' +
+  '<button type="button" data-orbit-turn="-1" aria-label="Sola çevir">↶</button>' +
+  '<button type="button" data-orbit-turn="1" aria-label="Sağa çevir">↷</button>' +
+  '<button type="button" class="orbit-explode" aria-pressed="false">Parçaları ayır</button>' +
+  '<button type="button" class="orbit-reset" aria-label="Başlangıç açısına dön">Sıfırla</button></div>' +
+  '<figcaption id="orbit-instructions">Modeli sürükle veya ok tuşlarını kullan. İkinci yatağın yüksekliği değişince mil ve ibre birlikte hareket eder.</figcaption>' +
+  '<div class="orbit-feedback"></div></figure>'
+
+const alignmentFallback = '<p class="orbit-fallback" hidden role="status">Bu cihazda 3B görünüm açılamadı. Düzeneği teknik levhada kullanabilirsin.</p>'
 
 export interface LabOptions {
   saveStock: (stock: number) => void
@@ -20,18 +36,19 @@ const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '
 
 export function labMarkup(name: LabName) {
   const bench: Bench = benches[name]
-  const anatomy = anatomyFirst(name)
+  const orbit = name === 'alignment'
+  const anatomy = anatomyFirst(name) && !orbit
   const isoControls = name === 'observation' ? '<div class="iso-actions"><button type="button" data-branch="0" aria-pressed="false">Birinci dalı incele</button><button type="button" data-branch="1" aria-pressed="false">İkinci dalı incele</button></div>' :
     name === 'wheel' ? '<div class="iso-actions"><button type="button" data-iso-coupling aria-pressed="false">Mili bağla</button></div>' : ''
   return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
     '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
     '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
-    anatomySwitch(anatomy) + '<div class="atlas-stage"><div class="bench-figure"' + (anatomy ? ' hidden' : '') + '><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
+    anatomySwitch(anatomy, orbit) + (orbit ? alignmentFallback : '') + '<div class="atlas-stage"><div class="bench-figure"' + (anatomy || orbit ? ' hidden' : '') + '><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
     (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
       '%" data-branch="' + index + '" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
     (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
-    '</div>' + anatomyMarkup(bench.title, anatomy, name, isoControls) + '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '</div>' + anatomyMarkup(bench.title, anatomy, name, isoControls) + (orbit ? alignmentViewMarkup : '') + '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
     '<div class="bench-feedback"><p class="bench-reading" role="status"></p></div><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
@@ -123,7 +140,23 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   const placeGrip = connectGrip(anatomy.figure, name, inputs[name === 'alignment' ? 1 : 0] as HTMLInputElement)
   const figureReadout = anatomy.figure.querySelector('.iso-feedback')!
   const regularReadout = root.querySelector('.bench-feedback')!
-  function moveReadout() { (anatomy.visible ? figureReadout : regularReadout).append(result) }
+  const orbit = root.querySelector<HTMLElement>('.alignment-orbit')
+  const orbitReadout = orbit?.querySelector('.orbit-feedback')
+  const orbitVisible = () => !!orbit && !orbit.hidden
+  let viewer: ReturnType<typeof connectAlignmentView>
+  let disposed = false
+  function showOrbitFallback() {
+    const button = root.querySelector<HTMLButtonElement>('[data-atlas-view="orbit"]')!
+    const hadFocus = button === document.activeElement || orbit?.contains(document.activeElement)
+    button.disabled = true
+    root.querySelector<HTMLElement>('.orbit-fallback')!.hidden = false
+    if (orbitVisible()) anatomy.select('anatomy')
+    if (hadFocus) root.querySelector<HTMLButtonElement>('[data-atlas-view="anatomy"]')!.focus()
+  }
+  function moveReadout() {
+    const destination = orbitVisible() ? orbitReadout! : anatomy.visible ? figureReadout : regularReadout
+    destination.append(result)
+  }
   moveReadout()
 
   function setValues(next: number[]) {
@@ -136,7 +169,9 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
 
   function paint() {
     const all = full()
-    if (anatomy.visible) {
+    if (orbitVisible()) {
+      viewer?.update(all)
+    } else if (anatomy.visible) {
       anatomy.draw([all.join(','), branch, memory].join('|'), () => makeRig(name, all, { branch, memory, angle }))
       if (name === 'wheel') anatomy.turn(angle, shaftAngle)
       placeGrip?.()
@@ -148,7 +183,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     if (bench.memory) memory = bench.memory(v, memory)
     const all = questValues(bench, v, memory)
     const reading = questMode && quest.live ? quest.live(all) : bench.reading(all)
-    result.textContent = anatomy.visible && name === 'alignment' ? reading + ' Yükseklik farkı · ' + format(v[1] - v[0]) + ' mm.' : reading
+    result.textContent = (orbitVisible() || anatomy.visible) && name === 'alignment' ? reading + ' Yükseklik farkı · ' + format(v[1] - v[0]) + ' mm.' : reading
     inputs.forEach((input, index) => {
       const output = input.parentElement!.querySelector('output')
       if (output) {
@@ -217,7 +252,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     update()
     say(quest.praise, 'praise')
     stopCelebration?.()
-    if (!anatomy.visible) stopCelebration = celebrate(canvas, paint)
+    if (!anatomy.visible && !orbitVisible()) stopCelebration = celebrate(canvas, paint)
     if (hadFocus) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -398,7 +433,23 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   setValues(questMode ? start : defaults)
   applyMode()
   update()
+  if (orbit) {
+    void import('./anatomy/alignment-view').then(({ connectAlignmentView }) => {
+      if (disposed) return
+      viewer = connectAlignmentView(orbit, showOrbitFallback)
+      if (!viewer) showOrbitFallback()
+      else {
+        orbit.removeAttribute('aria-busy')
+        paint()
+      }
+    }).catch(() => { if (!disposed) showOrbitFallback() })
+  }
   if (solved) say('Bu görevi tamamladın.', '')
+  return () => {
+    disposed = true
+    viewer?.dispose()
+    stopCelebration?.()
+  }
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
