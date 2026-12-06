@@ -98,3 +98,7 @@ Mil yatağı dersi doğrudan 3B modelle açılır. Kullanıcı modeli döndüreb
 ### v1.8.1 · İlk Araçlar ve Ortak Ölçü
 
 Bir çıtayı ters çevir ve kopya cetvelde sıfır kayması ile aralık hatasının izini gör. Açıklamalı örnek 2 bölümde toplam 11 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/malzeme) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/cetvel)
+
+### v1.8.2 · Gıda Üretimi ve Depolama
+
+Aynı tarlanın fidelerini say, tohumluk ve tüketim payının tartımdaki değişimini izle. Açıklamalı örnek 3 bölümde toplam 15 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/toprak) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/cikis-orani)
