@@ -94,3 +94,7 @@ Mil yatağı dersi doğrudan 3B modelle açılır. Kullanıcı modeli döndüreb
 ### v1.8.0 · İlk 72 Saat
 
 İki dal üzerindeki taşkın izini karşılaştır, yağmurda kampın çıkışını takip et. Açıklamalı örnek 1 bölümde toplam 7 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/ilk-gece)
+
+### v1.8.1 · İlk Araçlar ve Ortak Ölçü
+
+Bir çıtayı ters çevir ve kopya cetvelde sıfır kayması ile aralık hatasının izini gör. Açıklamalı örnek 2 bölümde toplam 11 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/malzeme) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/cetvel)

@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-**v1.8.0 bölüm yayını.** Görsel oynatıcı ilk 1 bölümün 7 sayfasında açık. Sonraki bölümlerde serbest düzenekle çalışabilirsiniz.
+**v1.8.1 bölüm yayını.** Görsel oynatıcı ilk 2 bölümün 11 sayfasında açık. Sonraki bölümlerde serbest düzenekle çalışabilirsiniz.
 
 [İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases)
 
