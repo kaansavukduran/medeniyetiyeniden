@@ -105,10 +105,10 @@ jobs:
           def bounds(node):
               return tuple(map(int, re.findall(r'-?\d+', node.attrib['bounds'])))
 
-          def locate(tree, text):
+          def locate(tree, text, allow_edge):
               left, top, right, bottom = bounds(tree.find('node'))
-              safe_top = top + (bottom - top) // 12
-              safe_bottom = bottom - (bottom - top) // 8
+              safe_top = top if allow_edge else top + (bottom - top) // 12
+              safe_bottom = bottom if allow_edge else bottom - (bottom - top) // 8
               for node in tree.iter('node'):
                   if text in (node.get('text'), node.get('content-desc')):
                       x1, y1, x2, y2 = bounds(node)
@@ -125,18 +125,18 @@ jobs:
               subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '500'], check=True)
               time.sleep(0.4)
 
-          def visible(text, down=True):
+          def visible(text, down, allow_edge):
               for _ in range(9):
                   tree = snapshot()
-                  point = locate(tree, text)
+                  point = locate(tree, text, allow_edge)
                   if point:
                       return point
                   scroll(tree, down)
               print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
               raise SystemExit('Missing control: ' + text)
 
-          def tap(text, down=True):
-              point = visible(text, down)
+          def tap(text, down=True, allow_edge=False):
+              point = visible(text, down, allow_edge)
               print('Tap:', text, point, flush=True)
               subprocess.run(['adb', 'shell', 'input', 'tap', *map(str, point)], check=True)
               time.sleep(0.5)
@@ -153,7 +153,7 @@ jobs:
           contains('Saha defteri · İzometrik düzenek')
           tap('İkinci dalı incele')
           contains('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
-          tap('İçindekiler', down=False)
+          tap('İçindekiler', down=False, allow_edge=True)
           tap('Yağmur gelmeden planı değiştir')
           contains('Gece nöbetine bırakılan not')
           # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
