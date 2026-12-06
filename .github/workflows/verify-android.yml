@@ -147,6 +147,10 @@ jobs:
                   print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
                   raise SystemExit('Missing result: ' + text)
 
+          def page_title():
+              return next((node.get('text') for node in snapshot().iter('node')
+                           if node.get('text', '').endswith(' · Medeniyeti Yeniden İnşa')), '')
+
           tap('Teknik levha')
           with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
               subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
@@ -156,10 +160,12 @@ jobs:
           # Follow the six page corners to the night lesson. The emulator's Android status bar
           # can intercept touches on the top toolbar even when UIAutomator reports it as visible.
           for _ in range(6):
-              page_before = snapshot().find('node').get('text')
+              page_before = page_title()
+              if not page_before:
+                  raise SystemExit('Missing book title in the WebView')
               tap('Sonraki sayfa', allow_edge=True)
               for _ in range(3):
-                  page_after = snapshot().find('node').get('text')
+                  page_after = page_title()
                   if page_after and page_after != page_before:
                       print('Turned page:', page_after, flush=True)
                       break
