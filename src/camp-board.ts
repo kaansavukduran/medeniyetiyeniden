@@ -3,6 +3,9 @@ import { trackDrag } from './drag'
 import { polygon, rectangle, sceneHeight, sceneWidth } from './scene'
 import { format } from './labs'
 import { pixelGrid, stampGuide } from './atlas'
+import { anatomyMarkup, anatomySwitch, connectAnatomy } from './anatomy/view'
+import { campScene } from './anatomy/field'
+import { Rig } from './anatomy/geometry'
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
 const placements: Record<CampMapId, Record<CampRole, CampSite>> = {
@@ -12,15 +15,20 @@ const placements: Record<CampMapId, Record<CampRole, CampSite>> = {
 
 export function campMarkup(id: CampMapId, guideControls: string) {
   const map = campMaps[id]
+  const anatomyControls = '<div class="iso-actions iso-camp-tools" role="group" aria-label="Taşınacak parça">' +
+    roleKeys.map(role => '<button type="button" data-iso-piece="' + role + '" aria-pressed="false">' + campRoles[role] + '</button>').join('') +
+    '</div><div class="iso-actions iso-camp-sites" role="group" aria-label="Kamp alanları">' + siteKeys.map(site => '<button type="button" data-iso-site="' +
+    site + '" aria-pressed="false">' + site + ' · ' + map.sites[site].label + '</button>').join('') + '</div>'
   return '<fieldset class="camp-board"><legend>' + map.title + '</legend>' +
     '<p class="camp-help" id="camp-help">Krokide nesneleri taşı veya bir nesneyle yeni yerini sırayla seç. Nokta adları arazi ipuçlarını açar.</p>' +
+    anatomySwitch() +
     '<div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
     '<canvas class="camp-land" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas>' +
     siteKeys.map(site => '<button class="camp-site" type="button" data-site="' + site + '"><span>' +
       site + ' · ' + map.sites[site].label + '</span></button>').join('') +
     roleKeys.map(role => '<button class="camp-piece drag-handle" data-piece="' + role + '" type="button" aria-pressed="false" aria-label="' + campRoles[role] +
       '"><canvas width="128" height="128" aria-hidden="true"></canvas></button>').join('') +
-    pixelGrid + '</div>' + guideControls + '<p class="camp-inspect" role="status"></p><div class="form-actions">' +
+    pixelGrid + '</div>' + anatomyMarkup(map.title, false, undefined, anatomyControls) + guideControls + '<p class="camp-inspect" role="status"></p><div class="form-actions">' +
     '<button class="primary camp-rain" type="button" aria-pressed="false">Yağmuru göster</button>' +
     '<button class="secondary camp-reset" type="button">Örneğe dön</button></div>' +
     (id === 'transfer' ? '<details class="camp-handoff"><summary>Gece nöbetine bırakılan not</summary><ul></ul></details>' : '') +
@@ -143,6 +151,15 @@ export function connectCamp(
   let siteOfInterest = draft.placements.shelter!
   let animation = 0
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const isoPieces = [...root.querySelectorAll<HTMLButtonElement>('[data-iso-piece]')]
+  const isoSites = [...root.querySelectorAll<HTMLButtonElement>('[data-iso-site]')]
+  const anatomy = connectAnatomy(root, board, () => {
+    if (anatomy.visible) cancelAnimationFrame(animation)
+    else paintMap(canvas, id, guide, draft.rain)
+    update()
+  })
+  isoPieces.forEach((button, index) => button.addEventListener('click', () => pieces[index].click()))
+  isoSites.forEach((button, index) => button.addEventListener('click', () => sites[index].click()))
 
   function update() {
     for (const button of pieces) {
@@ -165,6 +182,19 @@ export function connectCamp(
       button.setAttribute('aria-label', map.sites[site].label + (flooded ? ' · Su altında' : ''))
     }
     const details = map.sites[siteOfInterest]
+    isoPieces.forEach((button, index) => {
+      button.setAttribute('aria-pressed', String(tool === roleKeys[index]))
+      button.setAttribute('aria-label', pieces[index].getAttribute('aria-label')!)
+    })
+    isoSites.forEach((button, index) => {
+      button.setAttribute('aria-pressed', String(siteKeys[index] === siteOfInterest))
+      button.setAttribute('aria-label', sites[index].getAttribute('aria-label')!)
+    })
+    anatomy.draw(JSON.stringify([draft.rain, draft.placements, siteOfInterest]), () => {
+      const rig = new Rig()
+      campScene(rig, id, draft, siteOfInterest)
+      return rig
+    })
     inspect.textContent = details.label + '. ' + details.clue +
       (tool ? ' Yeni yerini seç · ' + campRoles[tool] + '.' : '') +
       (issue ? ' ' + issue.message : draft.rain ? ' Krokide mavi işaretli yerler su altında.' : '')
@@ -253,7 +283,7 @@ export function connectCamp(
     persist(draft)
     update()
     paintMap(canvas, id, guide, draft.rain)
-    if (!draft.rain || motion.matches) return
+    if (!draft.rain || motion.matches || anatomy.visible) return
     const start = performance.now()
     const animate = (now: number) => {
       if (!canvas.isConnected || motion.matches) return

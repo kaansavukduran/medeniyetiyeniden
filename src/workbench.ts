@@ -4,24 +4,27 @@ import { trackDrag } from './drag'
 import { guideSize, landscape, pixelGrid, plateLocation, stampGuide } from './atlas'
 import type { Page } from './content'
 import { paintPlate, plateWidth, plateHeight, widePlate } from './plate'
+import { anatomyFirst, anatomyMarkup, anatomySwitch, connectAnatomy, connectGrip, makeRig } from './anatomy/view'
 
 export function labMarkup(name: LabName, page: Page, guideControls: string) {
   const bench: Bench = benches[name]
   const full = widePlate(name)
   const target = draggable[name]
+  const anatomy = anatomyFirst(name)
   const hint = name === 'observation' ? 'Dallara dokun ve iki izi yakından karşılaştır.' :
     name === 'focus' ? 'Ekranı tutup ışınların kesiştiği yere taşı.' : ''
-  return '<fieldset class="bench"><legend>' + bench.title + '</legend>' +
-    '<div class="bench-figure plate ' + (full ? 'plate-full' : 'plate-inset') + '">' + landscape(page) +
+  const branchControls = name === 'observation' ? '<div class="iso-actions"><button type="button" data-observe-branch="0" aria-pressed="false">Birinci dalı incele</button><button type="button" data-observe-branch="1" aria-pressed="false">İkinci dalı incele</button></div>' : ''
+  return '<fieldset class="bench"><legend>' + bench.title + '</legend>' + anatomySwitch(anatomy) + '<div class="atlas-stage">' +
+    '<div class="bench-figure plate ' + (full ? 'plate-full' : 'plate-inset') + '"' + (anatomy ? ' hidden' : '') + '>' + landscape(page) +
     (!full ? '<canvas class="plate-guide" width="192" height="192" aria-hidden="true"></canvas>' : '') +
     '<div class="plate-model"><canvas class="model" width="' + (full ? plateWidth : modelWidth) + '" height="' + (full ? plateHeight : modelHeight) + '" aria-hidden="true"></canvas>' +
     (target ? '<button class="bench-part drag-handle" type="button" aria-label="' + target.label + '"></button>' : '') + '</div>' +
-    (name === 'observation' ? '<button class="branch-target branch-one" type="button" aria-label="Birinci dalı incele" aria-pressed="false">1</button>' +
-      '<button class="branch-target branch-two" type="button" aria-label="İkinci dalı incele" aria-pressed="false">2</button>' : '') +
+    (name === 'observation' ? '<button class="branch-target branch-one" type="button" data-observe-branch="0" aria-label="Birinci dalı incele" aria-pressed="false">1</button>' +
+      '<button class="branch-target branch-two" type="button" data-observe-branch="1" aria-label="İkinci dalı incele" aria-pressed="false">2</button>' : '') +
     '<span class="plate-place">' + plateLocation(page) + '</span>' + pixelGrid + '</div>' +
-    (hint ? '<p class="plate-hint">' + hint + '</p>' : '') + guideControls +
+    anatomyMarkup(bench.title, anatomy, name, branchControls) + '</div>' + (hint ? '<p class="plate-hint">' + hint + '</p>' : '') + guideControls +
     (name === 'observation' ? '<dl class="field-record" hidden><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
-    '<p class="bench-reading" role="status">' + bench.reading(bench.controls.map(control => control.value)) + '</p>' +
+    '<div class="bench-feedback"><p class="bench-reading" role="status">' + bench.reading(bench.controls.map(control => control.value)) + '</p></div>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
       if (control.options) {
@@ -69,15 +72,32 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
   const values = () => inputs.map(input => isCheckbox(input) ? Number(input.checked) : Number(input.value))
   let memory = 0
   let angle = 0
+  let shaftAngle = 0
   let branch = -1
   let gesture = 0
   let gestureRequest = 0
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const branches = [...root.querySelectorAll<HTMLButtonElement>('.branch-target')]
+  const branches = [...root.querySelectorAll<HTMLButtonElement>('[data-observe-branch]')]
   const record = root.querySelector<HTMLElement>('.field-record')
   const recordValues = record?.querySelectorAll('dd')
+  const plate = root.querySelector<HTMLElement>('.bench-figure')!
+  const anatomy = connectAnatomy(root, plate, () => {
+    moveReadout()
+    paint(values())
+  })
+  const placeGrip = connectGrip(anatomy.figure, name, inputs[0] as HTMLInputElement)
+  const figureReadout = anatomy.figure.querySelector('.iso-feedback')!
+  const regularReadout = root.querySelector('.bench-feedback')!
+  function moveReadout() { (anatomy.visible ? figureReadout : regularReadout).append(result) }
+  moveReadout()
 
   function paint(v: number[]) {
+    if (anatomy.visible) {
+      anatomy.draw([v.join(','), branch, memory].join('|'), () => makeRig(name, v, { branch, memory, angle }))
+      if (name === 'wheel') anatomy.turn(angle, shaftAngle)
+      placeGrip?.()
+      return
+    }
     if (widePlate(name)) paintPlate(canvas, name, v, guide, gesture, angle, branch)
     else {
       paintBench(canvas, name, v, memory)
@@ -122,6 +142,7 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
       if (output) {
         const unit = bench.controls[index].unit
         output.textContent = format(v[index]) + (unit ? ' ' + unit : '')
+        input.setAttribute('aria-valuetext', output.textContent)
       }
     })
     if (saved) saved.textContent = ''
@@ -133,7 +154,7 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
     }
     if (record && recordValues) {
       record.hidden = branch < 0
-      branches.forEach((button, index) => button.setAttribute('aria-pressed', String(index === branch)))
+      branches.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.observeBranch) === branch)))
       recordValues[0].textContent = branch === 1 && !v[0] ? 'İkinci dalda bu hizada birikinti görünmüyor.' :
         (branch === 1 ? 'İkinci' : 'Birinci') + ' dalda çamur çizgisi ve kuru ot var.'
       recordValues[1].textContent = v[0] ? 'İki daldaki iz aynı yükseklikte. Su buraya kadar yükselmiş olabilir.' :
@@ -151,12 +172,14 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
     }
     memory = 0
     angle = 0
+    shaftAngle = 0
     branch = -1
     gesture = 0
     cancelAnimationFrame(gestureRequest)
     update()
   })
-  branches.forEach((button, index) => button.addEventListener('click', () => {
+  branches.forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.observeBranch)
     branch = index
     if (index === 1 && isCheckbox(inputs[0])) inputs[0].checked = true
     update()
@@ -171,33 +194,53 @@ export function connectLab(root: HTMLElement, name: LabName, guide: HTMLImageEle
   const motion = root.querySelector<HTMLButtonElement>('.bench-motion')
   if (motion) {
     let frame = 0
-    let tickAt = 0
+    let tickAt: number | undefined
+    let playing = false
+    const observer = new IntersectionObserver(entries => {
+      if (!playing || !root.isConnected) { stop(); return }
+      if (entries[entries.length - 1].isIntersecting) {
+        if (!frame) frame = requestAnimationFrame(spin)
+      } else {
+        cancelAnimationFrame(frame)
+        frame = 0
+        tickAt = undefined
+      }
+    }, { rootMargin: '120px 0px' })
     const stop = () => {
       cancelAnimationFrame(frame)
+      observer.disconnect()
       frame = 0
+      tickAt = undefined
+      playing = false
       motion.setAttribute('aria-pressed', 'false')
       motion.textContent = 'Çarkı çalıştır'
     }
     function spin(now: number) {
       if (!root.isConnected || reduced.matches) { stop(); return }
       const v = values()
-      if (v[0] && now - tickAt >= 45) {
-        angle += v[0] * .024
+      const dt = tickAt === undefined ? 0 : Math.min(75, now - tickAt)
+      if (v[0]) {
+        const step = v[0] * .00053 * dt
+        angle = (angle + step) % (2 * Math.PI)
+        if (v[1]) shaftAngle = (shaftAngle + step) % (2 * Math.PI)
         paint(v)
-        tickAt = now
       }
+      tickAt = now
       frame = requestAnimationFrame(spin)
     }
     motion.addEventListener('click', () => {
-      if (frame) { stop(); return }
+      if (playing) { stop(); return }
       if (reduced.matches) {
-        angle += values()[0] * .1
+        const [flow, connected] = values()
+        angle += flow * .1
+        if (connected) shaftAngle += flow * .1
         update()
         return
       }
       motion.setAttribute('aria-pressed', 'true')
       motion.textContent = 'Çarkı durdur'
-      frame = requestAnimationFrame(spin)
+      playing = true
+      observer.observe(root.querySelector('.atlas-stage')!)
     })
     root.querySelector('.bench-reset')?.addEventListener('click', stop)
   }

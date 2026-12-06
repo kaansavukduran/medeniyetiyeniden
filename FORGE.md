@@ -48,3 +48,9 @@ Doğrulamaya `gozlem`, `atolye-su-gucu/devir` ve `bilim-optik/odak` ile başla. 
 v1.6.1 Aion paftasına dört çizilmiş poz ekler. 10–13. kareler sırasıyla önden görünüş, sağ profil, eğilerek işaret etme ve açık deftere yazmadır. Eğilme ve yazma dere sahnesinde kullanılır. Sahne kılavuzu ilk adımda ilgili dalı yakın plana alır. Yeni gözlem veya var olan gözlem kaydı, seçilen dala göre gösterilir.
 
 v1.6.2 sahne katmanları ve sayfa geçişlerinde Android 11 WebView 83’ün desteklediği konumlandırma özelliklerini kullanır. APK doğrulamasında ilk dalın gözlem kaydı da açılır.
+
+## v1.7.0 · Teknik levhalar
+
+Dokuz bölümde 39 düzenek ve iki kamp kesiti, orijinal saha sahneleriyle aynı kontrolleri ve kayıtları paylaşır. Mil yatağı, mercek ve su çarkı teknik görünümde başlar. Mil yatağının komparatörü ve mercek ekranı kendi ölçülerine göre hareket eder. Su çarkı ve mil, kaplin konumuna göre birlikte ya da ayrı döner. Devir, debi ve diğer ölçümler kitapta tanımlandıkları eğitim modellerinin kapsamıyla sunulur.
+
+Anatomy yönergeleri kullanıldı. Erişilemeyen kaynak kitin yerine kullanılan yerel SVG altyapısı, katıları bir kamera ile izdüşürür, yüzleri ışık yönüne göre gölgelendirir ve örtüşen yüzleri örneklenen derinliğe göre sıralar. Proje denetimi varsayılan ve uç ayarlarda sahnelerin farklı, koordinatların sonlu ve levha içinde olduğunu doğrular. `npm run check` geometri, kamp ve kayıt denetimlerini çalıştırır. Android kurulumu, dal gözlemini hem saha sahnesinde hem teknik levhada ve gece nöbeti kaydını çevrimdışı doğrular.

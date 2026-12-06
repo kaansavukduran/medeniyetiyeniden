@@ -16,6 +16,8 @@ Dere gözlemi, su çarkı ve mercek sahneleri 720×440 pikselde çizilir. Diğer
 
 `public/art/atlas` 8 mekân görselini, Aion’un 14 ve Baykuş Ömer’in 10 karelik 192×192 hücreli paftalarını ve 256×256 rehber portrelerini içerir. Sahne paftalarında ayak tabanı 179. piksel sınırına hizalanır. Aion’un önden ve yandan görünüşü, eğilerek işaret etmesi ve deftere yazması ayrı çizilmiştir. Özgün kimlik için [Aion Endless Run atlas kaydı](https://github.com/kaansavukduran/aion_endless_run/blob/dd3ea4fa674fe808b85d090969373f32311f7e13/assets/PIXEL-HEROES-PROVENANCE.json) kullanıldı.
 
+**Teknik levha** bütün sayfalarda izometrik SVG’yi açar. **Saha sahnesi** aynı örneği piksel sanat görünümünde gösterir. İki görünüm, `src/labs.ts` içindeki eğitim değerlerini ve kampın kayıtlı durumunu paylaşır. Geometri, yüze göre ışıklandırma ve örtüşen yüzlerin çizim sırası `src/anatomy/geometry.ts` içindedir.
+
 ## Yayın
 
 GitHub Pages kaynağı GitHub Actions olarak seçildiğinde `pages.yml` varsayılan daldaki kitabı yayınlar.

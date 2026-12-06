@@ -86,7 +86,7 @@ jobs:
           if [[ "$shown" != true ]]; then adb logcat -d -s AndroidRuntime chromium; exit 1; fi
           adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
           echo 'Signed ARM64 release installed and showed the first lesson while offline.'
-      - name: Inspect a branch and open the night handoff
+      - name: Inspect the SVG branch plate and open the night handoff
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -118,6 +118,10 @@ jobs:
 
           tap('Birinci dalı incele')
           visible('Birinci dalda çamur çizgisi ve kuru ot var.')
+          subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '300', '450', '1550', '320'], check=True)
+          tap('Teknik levha')
+          tap('İkinci dalı incele')
+          visible('İkinci dalda çamur çizgisi ve kuru ot var.')
           subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '300', '450', '1550', '320'], check=True)
           tap('İçindekiler')
           tap('Yağmur gelmeden planı değiştir')
