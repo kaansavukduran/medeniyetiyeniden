@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-[İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases)
+[İnteraktif kitabı aç](https://kaansavukduran.github.io/medeniyetiyeniden/) · [Sürümler](https://github.com/kaansavukduran/medeniyetiyeniden/releases) · [Dere, dişli ve mercek sahnelerini izle](docs/sahneler-v1.9.1.webp)
 
 İlk 72 saatten ileri üretime uzanan 9 bölümlük Türkçe uygulama kılavuzu. **Açıklamalı örnek** her sayfada hacimli, döndürülebilir bir sahne açar. Sahne görünür olduğunda örnek bir kez oynar. Durdurmak için **Duraklat** düğmesine basın ya da düzeneği tutun. Fareyle veya parmakla sürüklemek görüş açısını değiştirir. Klavyede sahneye odaklanıp okları kullanın, başlangıç açısına dönmek için Home tuşuna basın. Hareket azaltma açıkken evreleri ok düğmeleriyle seçin. **Teknik çizim** aynı anın açıklamalı kesitine geçer.
 

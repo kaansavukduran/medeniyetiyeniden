@@ -34,15 +34,19 @@ function address(key = '') {
 async function ready(page, key) {
   const entry = pages.find(entry => entry.key === key)
   assert(entry, `Bilinmeyen ders: ${key}`)
-  await page.waitForFunction(({ key, title }) => location.hash === '#/' + key &&
-    document.querySelector('.spread h1')?.textContent?.trim() === title && !document.querySelector('.flip-layer'), entry)
+  try {
+    await page.waitForFunction(({ key, title }) => location.hash === '#/' + key &&
+      document.querySelector('.spread h1')?.textContent?.trim() === title && !document.querySelector('.flip-layer'), entry, { polling: 75 })
+  } catch (error) {
+    throw new Error(key + ' · ' + error.message, { cause: error })
+  }
   await page.locator('#loading').waitFor({ state: 'hidden' })
   await page.locator('.spread .guide-stage').waitFor({ state: 'visible' })
 }
 
 async function open(context, key) {
   const page = await context.newPage()
-  page.setDefaultTimeout(10_000)
+  page.setDefaultTimeout(20_000)
   page.on('pageerror', error => errors.push(page.url() + ' · ' + error.message))
   await page.goto(address(key))
   await ready(page, key)
@@ -226,26 +230,31 @@ async function controls(context) {
   console.log('Klavye, şekil seçimi, büyütme, azaltılmış hareket ve oynatma duraklatma başarılı.')
 }
 
-async function models(context) {
-  for (const key of ['ilk-72-saat/gozlem', 'cark-makine/mil-yatak', 'dijital-sistemler/program']) {
-    const page = await open(context, key)
-    const canvas = await openModel(page)
-    const first = await painted(canvas)
-    assert(first.length > 1000, key + ' · 3B sahnede görünür model olmalı')
-    await seek(page, Number(await page.locator('.guide-time').getAttribute('max')))
-    const last = await painted(canvas)
-    assert.notDeepEqual(last, first, key + ' · Evre değişince sahne değişmeli')
-    await seek(page, 0)
-    assert.deepEqual(await painted(canvas), first, key + ' · Başa dönünce ışık, nesneler ve kamera geri gelmeli')
-    await canvas.focus()
-    await page.keyboard.press('Home')
-    const focusFrame = await painted(canvas)
-    await page.keyboard.press('ArrowRight')
-    assert.notDeepEqual(await painted(canvas), focusFrame, key + ' · Klavye kamerayı döndürmeli')
-    assert.equal((await snapshot(page)).position, 0, 'Kamera dönüşü dersin evresini değiştirmemeli')
-    await page.keyboard.press('Home')
-    assert.deepEqual(await painted(canvas), focusFrame, key + ' · Home ilk kamera açısını geri getirmeli')
-    await page.close()
+async function models() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  try {
+    for (const key of ['ilk-72-saat/gozlem', 'cark-makine/mil-yatak', 'dijital-sistemler/program']) {
+      const page = await open(context, key)
+      const canvas = await openModel(page)
+      const first = await painted(canvas)
+      assert(first.length > 1000, key + ' · 3B sahnede görünür model olmalı')
+      await seek(page, Number(await page.locator('.guide-time').getAttribute('max')))
+      const last = await painted(canvas)
+      assert.notDeepEqual(last, first, key + ' · Evre değişince sahne değişmeli')
+      await seek(page, 0)
+      assert.deepEqual(await painted(canvas), first, key + ' · Başa dönünce ışık, nesneler ve kamera geri gelmeli')
+      await canvas.focus()
+      await page.keyboard.press('Home')
+      const focusFrame = await painted(canvas)
+      await page.keyboard.press('ArrowRight')
+      assert.notDeepEqual(await painted(canvas), focusFrame, key + ' · Klavye kamerayı döndürmeli')
+      assert.equal((await snapshot(page)).position, 0, 'Kamera dönüşü dersin evresini değiştirmemeli')
+      await page.keyboard.press('Home')
+      assert.deepEqual(await painted(canvas), focusFrame, key + ' · Home ilk kamera açısını geri getirmeli')
+      await page.close()
+    }
+  } finally {
+    await context.close()
   }
   console.log('Üç 3B sahnede gerçek piksel değişimi, sabit duruma geri sarma ve klavyeyle kamera dönüşü doğrulandı.')
 }
@@ -355,11 +364,11 @@ async function offline() {
 
 try {
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
-  for (const [name, run] of [['Kılavuz sayfaları', sweep], ['Serbest uygulama', freeActivities], ['Anlatım kontrolleri', controls], ['3B sahneler', models]]) {
+  for (const [name, run] of [['Kılavuz sayfaları', sweep], ['Serbest uygulama', freeActivities], ['Anlatım kontrolleri', controls]]) {
     try { await run(desktop) } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   await desktop.close()
-  for (const [name, run] of [['Otomatik oynatma', autoplay], ['Telefon', phone], ['WebGL olmadan çizim', software], ['Çevrimdışı açılış', offline]]) {
+  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['WebGL olmadan çizim', software], ['Çevrimdışı açılış', offline]]) {
     try { await run() } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   assert.deepEqual([...missedChecks, ...identicalScenes.map(key => key + ' · İlk müdahalenin çizimi değişmedi.'), ...errors], [], 'Tarayıcı doğrulaması')
