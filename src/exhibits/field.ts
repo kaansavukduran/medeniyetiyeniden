@@ -84,6 +84,37 @@ function terrainMaterial(k: Kit) {
   k.box(0, .319, 0, 9.42, .12, 5.24, '#ad8d62')
   for (const x of [-4.63, 4.63]) k.box(x, .22, 0, .18, .13, 5.15, dark)
 }
+function terrainSection(k: Kit, sides: P[][]) {
+  const vertices: number[] = []
+  const colors: number[] = []
+  const tint = ['#896542','#ae8558','#a68a5c','#748851'].map(hex=>new Color(hex))
+  const layers = ([x,y,z]: P) => {
+    const height = y-.371
+    const seams = .046*Math.sin(x*1.6+z*.5)
+    return [.371,.371+height*(.42+seams),.371+height*(.76+seams*.6),.371+height*.94,y]
+  }
+  for (const edge of sides) {
+    for (let i=0; i<edge.length-1; i++) {
+      const a = edge[i], b = edge[i+1]
+      const ay = layers(a), by = layers(b)
+      for (let stratum=0; stratum<tint.length; stratum++) {
+        const start: P = [a[0],ay[stratum],a[2]]
+        const startTop: P = [a[0],ay[stratum+1],a[2]]
+        const end: P = [b[0],by[stratum],b[2]]
+        const endTop: P = [b[0],by[stratum+1],b[2]]
+        const color = stratum===3 && bankDistance(a[0],a[2])<1.34 ? tint[2] : tint[stratum]
+        const tone = .92+.11*Math.sin(a[0]*7.2+a[2]*5.75)
+        vertices.push(...start,...end,...startTop,...startTop,...end,...endTop)
+        for (let j=0; j<6; j++) colors.push(color.r*tone,color.g*tone,color.b*tone)
+      }
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position',new BufferAttribute(new Float32Array(vertices),3))
+  geometry.setAttribute('color',new BufferAttribute(new Float32Array(colors),3))
+  geometry.computeVertexNormals()
+  k.root.add(new Mesh(geometry,new MeshStandardMaterial({vertexColors:true,roughness:.92,side:DoubleSide})))
+}
 function shore(k: Kit, dry = false, lush = true) {
   terrainMaterial(k)
   const nx = 48
@@ -113,15 +144,19 @@ function shore(k: Kit, dry = false, lush = true) {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(vertices), 3))
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3))
   geometry.computeVertexNormals()
-  k.root.add(new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: .9, side: DoubleSide })))
-  // A sectional edge makes the height difference legible even before the channel fills.
-  for (let i = 0; i < 32; i++) {
-    const x = -4.7 + i * 9.4 / 31
-    const y = elevation(x,2.58)
-    const ground = Math.max(.08, y - .36)
-    k.box(x, .36 + ground / 2, 2.578, .32, ground, .09, i % 6 === 0 ? '#a3835d' : '#957451')
-    if (ground > .62) k.box(x, y - .07, 2.61, .32, .14, .07, i % 3 === 0 ? fern : '#82975c')
-  }
+  const top = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: .9, side: DoubleSide }))
+  top.receiveShadow = true
+  k.root.add(top)
+  const alongX = (z: number) => Array.from({length:nx+1},(_,i): P => {
+    const x = i*9.4/nx-4.7
+    return [x,elevation(x,z),z]
+  })
+  const alongZ = (x: number) => Array.from({length:nz+1},(_,i): P => {
+    const z = i*5.14/nz-2.57
+    return [x,elevation(x,z),z]
+  })
+  // Continue the sediment strata around every edge for the rotatable specimen.
+  terrainSection(k,[alongX(2.57),alongX(-2.57),alongZ(4.7),alongZ(-4.7)])
   for (let i = 0; i < (lush ? 52 : 32); i++) {
     const z = noise() * 4.98 - 2.49
     const x = noise() * 8.95 - 4.48
@@ -154,6 +189,17 @@ function shore(k: Kit, dry = false, lush = true) {
   const body = new Mesh(surface, new MeshStandardMaterial({ color: aqua, roughness:.34, metalness:.17, transparent:true, opacity:.86, side:DoubleSide }))
   body.frustumCulled = false
   k.root.add(body)
+  const sectionFinish = new MeshStandardMaterial({color:'#408f8c',roughness:.46,transparent:true,opacity:.64,side:DoubleSide,depthWrite:false})
+  const waterSections = [-2.572,2.572].map(z=>{
+    const section = new BufferGeometry()
+    const vertices = new BufferAttribute(new Float32Array(count*6),3)
+    section.setAttribute('position',vertices)
+    section.setIndex(links)
+    const mesh = new Mesh(section,sectionFinish)
+    mesh.frustumCulled = false
+    k.root.add(mesh)
+    return {mesh,section,vertices,z}
+  })
   const foam = Array.from({length:18}, (_,i) => {
     const mark = k.box(0, 0, 0, i % 2 ? .12 : .21, .012, .08, i % 3 === 0 ? ivory : cyan)
     mark.scale.z *= .46 + noise()
@@ -165,6 +211,7 @@ function shore(k: Kit, dry = false, lush = true) {
     const level = interp(.47, 1.48, rise)
     const width = interp(.91, 2.27, rise)
     body.visible = !dry || rise > .065
+    waterSections.forEach(({mesh})=>{mesh.visible=body.visible})
     if (level !== previousY || width !== previousW) {
       for (let i = 0; i < count; i++) {
         const z = i * 5.13 / (count - 1) - 2.557
@@ -174,6 +221,16 @@ function shore(k: Kit, dry = false, lush = true) {
       }
       position.needsUpdate = true
       surface.computeVertexNormals()
+      for(const {section,vertices,z} of waterSections) {
+        const edge = width*(1+.065*Math.sin(z*2.1))
+        for(let i=0;i<count;i++) {
+          const x = riverX(z) + edge*(2*i/(count-1)-1)
+          vertices.setXYZ(i*2,x,level,z)
+          vertices.setXYZ(i*2+1,x,Math.min(level,elevation(x,z)),z)
+        }
+        vertices.needsUpdate = true
+        section.computeVertexNormals()
+      }
       previousY = level
       previousW = width
     }

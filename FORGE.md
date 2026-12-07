@@ -134,3 +134,7 @@ Dokuz bölümün 41 sayfasında açıklamalı örnek, sayfaya özgü bir üç bo
 Sahne görünür olduğunda anlatım bir defa oynar. Sahneye dokunmak hareketi durdurur. Yüzeyi sürüklemek veya odaktayken ok tuşlarına basmak bakış açısını değiştirir. Zaman çubuğu, ileri ve geri düğmeleri ile teknik çizim aynı evreyi gösterir. Hareketi azaltma tercihiyle açılış sabittir ve evreler elle ilerletilebilir.
 
 Modeller `src/exhibits/` içinde derse göre tanımlıdır. WebGL 2 desteği bulunmayan cihazlarda aynı parçalar yazılımla çizilir. `scripts/guides-smoke.mjs` dersleri, hareketi, kamera ve çizim geçişlerini tarayıcıda sınar. [Dere kıyısı](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Optik tezgâh](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/odak)
+
+### v1.9.1 · Dere kesiti
+
+Dere yatağının dört kenarında toprak katmanları görünür. Zeminin üzerinde duran su kesitinin yüksekliği, anlatımda su yükseldikçe değişir. Sahneyi döndürüp taşkın izleriyle suyun ulaştığı seviyeyi karşılaştırabilirsiniz.
