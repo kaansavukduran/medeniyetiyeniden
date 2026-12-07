@@ -116,8 +116,8 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
       stepShown = step
     }
     time.value = String(position)
-    prev.disabled = position <= 0
-    next.disabled = position >= last
+    prev.disabled = step === 0
+    next.disabled = step === last
   }
   function stop() {
     cancelAnimationFrame(request)
@@ -197,8 +197,8 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     stop()
     display(!useModel)
   }
-  prev.onclick = () => seek(Math.ceil(position - .001) - 1)
-  next.onclick = () => seek(Math.floor(position + .001) + 1)
+  prev.onclick = () => seek(stepShown - 1)
+  next.onclick = () => seek(stepShown + 1)
   time.oninput = () => seek(Number(time.value))
   time.onkeydown = event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -206,25 +206,37 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     seek(Math.round(position) + (event.key === 'ArrowLeft' ? -1 : 1))
   }
   const hotspot = (target: EventTarget | null) => target instanceof Element ? target.closest<SVGElement>('[data-guide-step]') : null
-  let touch: { id: number; x: number; y: number; spot: SVGElement } | undefined
-  svg.onpointerdown = event => {
-    const spot = hotspot(event.target)
-    if (event.isPrimary && event.pointerType === 'touch' && spot) {
-      touch = { id: event.pointerId, x: event.clientX, y: event.clientY, spot }
-    }
-  }
-  svg.onpointercancel = () => { touch = undefined }
-  svg.onpointermove = event => {
-    if (touch?.id === event.pointerId && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 9) touch = undefined
-  }
-  svg.onpointerup = event => {
+  // Some touch browsers suppress the compatibility click following a camera drag.
+  // Handle a single stationary tap on lesson controls, leaving native scrolling and zoom alone.
+  const controlAt = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLButtonElement | SVGElement>('button:not(:disabled),[data-guide-step]') : null
+  let touch: { id: number; x: number; y: number; control: HTMLButtonElement | SVGElement } | undefined
+  view.addEventListener('touchstart', event => {
+    const contact = event.touches[0]
+    const control = controlAt(event.target)
+    touch = event.touches.length === 1 && control
+      ? { id: contact.identifier, x: contact.clientX, y: contact.clientY, control }
+      : undefined
+  }, { passive: true })
+  view.addEventListener('touchmove', event => {
+    const contact = event.touches[0]
+    if (touch && (event.touches.length !== 1 || contact.identifier !== touch.id ||
+        Math.hypot(contact.clientX - touch.x, contact.clientY - touch.y) > 9)) touch = undefined
+  }, { passive: true })
+  view.addEventListener('touchcancel', () => { touch = undefined }, { passive: true })
+  view.addEventListener('touchend', event => {
     const start = touch
     touch = undefined
-    if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 9 &&
-        hotspot(document.elementFromPoint(event.clientX, event.clientY)) === start.spot) {
-      seek(Number(start.spot.dataset.guideStep))
-    }
-  }
+    const end = event.changedTouches[0]
+    if (!start || !event.cancelable || event.touches.length || end.identifier !== start.id ||
+        Math.hypot(end.clientX - start.x, end.clientY - start.y) > 9 ||
+        controlAt(document.elementFromPoint(end.clientX, end.clientY)) !== start.control) return
+    event.preventDefault()
+    if (start.control instanceof HTMLButtonElement) {
+      start.control.focus({ preventScroll: true })
+      start.control.click()
+    } else seek(Number(start.control.dataset.guideStep))
+  }, { passive: false })
   svg.onclick = event => {
     const spot = hotspot(event.target)
     if (spot) seek(Number(spot.dataset.guideStep))

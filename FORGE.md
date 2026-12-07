@@ -142,3 +142,7 @@ Dere yatağının dört kenarında toprak katmanları görünür. Zeminin üzeri
 ### v1.9.2 · Teknik çizimde dokunarak seçim
 
 Telefonda üç boyutlu sahneyi döndürdükten sonra teknik çizime geçip bir parçaya dokunarak ilgili evreyi açabilirsiniz. Sürükleyerek kaydırmak seçimi değiştirmez. 390 × 844 telefon görünümünde bit ağırlığına dokunma, evreyi ilerletme ve sayfayı köşeden çevirme birlikte sınandı.
+
+### v1.9.3 · Sahne kumandaları
+
+Kamerayı parmakla çevirdikten sonra ilk dokunuşla görünümü değiştirme, ileri ve geri alma aynı dokunma davranışını kullanır. Serbest kaydırma ile kontrol seçimi ayrı tutulur. Dar ekranda kumandaların kağıt kenarına uzaklığı eski Android WebView sürümlerinin de anlayabileceği CSS özellikleriyle belirlenir.

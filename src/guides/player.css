@@ -28,7 +28,10 @@
 .lesson-free .activity { margin-bottom:18px; }
 @media (max-width:939px) {
   .lesson-view { margin-left:calc(-1 * var(--flip-edge,47px) + 13px); margin-right:calc(-1 * var(--flip-edge,47px) + 13px); }
-  .guide-controls, .guide-heading, .lesson-modes { padding-inline:max(9px,calc(var(--flip-edge,47px) - 15px)); }
+  .guide-controls, .guide-heading, .lesson-modes {
+    padding-left:max(9px,calc(var(--flip-edge,47px) - 9px));
+    padding-right:max(9px,calc(var(--flip-edge,47px) - 9px));
+  }
   .guide-transport { gap:4px; }
   .guide-caption { padding:12px 12px 0; }
 }
@@ -63,6 +66,9 @@
 .guide-dialog .exhibit-surface { height:clamp(220px,49vh,540px); }
 .guide-viewport[hidden] + .exhibit-toolbar { background:#203831; }
 @media (max-width:939px) {
-  .exhibit-toolbar { padding-inline:max(8px,calc(var(--flip-edge,47px) - 15px)); }
+  .exhibit-toolbar {
+    padding-left:max(8px,calc(var(--flip-edge,47px) - 9px));
+    padding-right:max(8px,calc(var(--flip-edge,47px) - 9px));
+  }
   .exhibit-surface { height:clamp(215px,62vw,315px); }
 }
