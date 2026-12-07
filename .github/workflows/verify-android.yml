@@ -263,12 +263,9 @@ jobs:
               print('Stage after the touch:', result, flush=True)
               if result != target:
                   import base64
-                  from tempfile import NamedTemporaryFile
-                  with NamedTemporaryFile(suffix='.png') as pic:
-                      subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=pic, check=True)
-                      pic.flush()
-                      preview = subprocess.check_output(['convert', pic.name, '-resize', '320x640', '-quality', '62', 'jpg:-'])
-                      print('Diagnostic image at requested tap '+base64.b64encode(preview).decode(), flush=True)
+                  image = base64.b64encode(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'])).decode()
+                  for part in range(0, len(image), 4000):
+                      print('Tap screenshot segment', part, image[part:part+4000])
                   print('Control state after center tap:', [(n.get('text'), n.get('content-desc'),
                         n.get('enabled'), n.get('focused'), n.get('bounds')) for n in after.iter('node')
                         if n.get('focused') == 'true' or n.get('text') in ('Önceki evre','Anlatımın konumu')
