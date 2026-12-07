@@ -72,6 +72,7 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
       - name: Install exact release and open the book offline
+        id: open_book
         run: |
           set -euo pipefail
           adb install "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
@@ -165,6 +166,11 @@ jobs:
               return next((node.get('text') for node in snapshot().iter('node')
                            if node.get('text', '').endswith(' · Medeniyeti Yeniden İnşa')), '')
 
+          def expect_observation():
+              title = page_title()
+              if title != 'Önce gözle, sonra yorumla · Medeniyeti Yeniden İnşa':
+                  raise SystemExit('An observation control changed the active page: ' + title)
+
           def scene_pixels(region):
               raw = subprocess.check_output(['adb', 'exec-out', 'screencap'])
               width, height, pixel_format = struct.unpack_from('<III', raw)
@@ -193,8 +199,12 @@ jobs:
                       # Crop to the actual canvas. Toolbar, caption and changing clock cannot satisfy this check.
                       region = (left+12, top+12, right-12, bottom-12)
                       # A tap stops narration before measuring the effect of camera movement.
-                      subprocess.run(['adb', 'shell', 'input', 'tap', str(right-16), str((top+bottom)//2)], check=True)
+                      # The canvas overlaps the book's page-turn strips at its extreme edges.
+                      # Use the interior for orbit input, as the page corners intentionally turn leaves.
+                      expect_observation()
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str((left+right)//2), str((top+bottom)//2)], check=True)
                       time.sleep(.4)
+                      expect_observation()
                       before = scene_pixels(region)
                       if len(set(before)) < 8:
                           raise SystemExit('The 3D canvas is visibly empty')
@@ -208,8 +218,11 @@ jobs:
                       print('Observed a rendered 3D model and camera rotation:', changed, 'changed sample pixels', flush=True)
                       with (Path(os.environ['RUNNER_TEMP']) / 'lesson-model.png').open('wb') as screenshot:
                           subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
+                      expect_observation()
                       tap('Teknik çizim')
+                      expect_observation()
                       tap('3B sahne', down=False)
+                      expect_observation()
                       visible(model_label, False, False)
                       break
               if locate(tree, missing_3d, False):
@@ -276,8 +289,11 @@ jobs:
               raise SystemExit('The guide did not rewind to the opening stage')
           press_stage('Sonraki evre', 1)
           press_stage('Önceki evre', -1)
+          expect_observation()
           tap('Kendin dene', down=False)
+          expect_observation()
           tap('Teknik levha')
+          expect_observation()
           with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
               subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
           contains('Saha defteri · İzometrik düzenek')
@@ -304,7 +320,7 @@ jobs:
           contains('Çıkış · Güney sahanlığı')
           PY
       - name: Check that an in-place update reopens the reader’s saved page
-        if: inputs.upgrade_from != ''
+        if: ${{ !cancelled() && steps.open_book.outcome == 'success' && inputs.upgrade_from != '' }}
         env:
           PREVIOUS_TAG: ${{ inputs.upgrade_from }}
           GH_TOKEN: ${{ github.token }}
