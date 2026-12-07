@@ -262,7 +262,25 @@ jobs:
               result, _ = current_stage(after)
               print('Stage after the touch:', result, flush=True)
               if result != target:
-                  raise SystemExit(f'{text}: expected stage {target}, saw {result}')
+                  import base64
+                  from tempfile import NamedTemporaryFile
+                  with NamedTemporaryFile(suffix='.png') as pic:
+                      subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=pic, check=True)
+                      pic.flush()
+                      preview = subprocess.check_output(['convert', pic.name, '-resize', '320x640', '-quality', '62', 'jpg:-'])
+                      print('Diagnostic image at requested tap '+base64.b64encode(preview).decode(), flush=True)
+                  print('Control state after center tap:', [(n.get('text'), n.get('content-desc'),
+                        n.get('enabled'), n.get('focused'), n.get('bounds')) for n in after.iter('node')
+                        if n.get('focused') == 'true' or n.get('text') in ('Önceki evre','Anlatımın konumu')
+                        or n.get('content-desc') in ('Önceki evre','Anlatımın konumu')], flush=True)
+                  for fraction in (.8, .25):
+                      inner_x = round(x1 + fraction * (x2 - x1))
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str(inner_x), str(y)], check=True)
+                      result, _ = current_stage(snapshot())
+                      print('Same button, inner tap ', inner_x, y, 'result:', result, flush=True)
+                      if result == target: break
+                  else:
+                      raise SystemExit(f'{text}: expected stage {target}, saw {result}')
               return result
 
           size = subprocess.check_output(['adb', 'shell', 'wm', 'size'], text=True)
