@@ -205,9 +205,29 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     event.preventDefault()
     seek(Math.round(position) + (event.key === 'ArrowLeft' ? -1 : 1))
   }
+  const hotspot = (target: EventTarget | null) => target instanceof Element ? target.closest<SVGElement>('[data-guide-step]') : null
+  let touch: { id: number; x: number; y: number; spot: SVGElement } | undefined
+  svg.onpointerdown = event => {
+    const spot = hotspot(event.target)
+    if (event.isPrimary && event.pointerType === 'touch' && spot) {
+      touch = { id: event.pointerId, x: event.clientX, y: event.clientY, spot }
+    }
+  }
+  svg.onpointercancel = () => { touch = undefined }
+  svg.onpointermove = event => {
+    if (touch?.id === event.pointerId && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 9) touch = undefined
+  }
+  svg.onpointerup = event => {
+    const start = touch
+    touch = undefined
+    if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 9 &&
+        hotspot(document.elementFromPoint(event.clientX, event.clientY)) === start.spot) {
+      seek(Number(start.spot.dataset.guideStep))
+    }
+  }
   svg.onclick = event => {
-    const object = (event.target as Element).closest('[data-guide-step]')
-    if (object) seek(Number(object.getAttribute('data-guide-step')))
+    const spot = hotspot(event.target)
+    if (spot) seek(Number(spot.dataset.guideStep))
   }
   svg.onkeydown = event => {
     if (event.key !== 'Enter' && event.key !== ' ') return

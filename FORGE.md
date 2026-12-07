@@ -138,3 +138,7 @@ Modeller `src/exhibits/` içinde derse göre tanımlıdır. WebGL 2 desteği bul
 ### v1.9.1 · Dere kesiti
 
 Dere yatağının dört kenarında toprak katmanları görünür. Zeminin üzerinde duran su kesitinin yüksekliği, anlatımda su yükseldikçe değişir. Sahneyi döndürüp taşkın izleriyle suyun ulaştığı seviyeyi karşılaştırabilirsiniz.
+
+### v1.9.2 · Teknik çizimde dokunarak seçim
+
+Telefonda üç boyutlu sahneyi döndürdükten sonra teknik çizime geçip bir parçaya dokunarak ilgili evreyi açabilirsiniz. Sürükleyerek kaydırmak seçimi değiştirmez. 390 × 844 telefon görünümünde bit ağırlığına dokunma, evreyi ilerletme ve sayfayı köşeden çevirme birlikte sınandı.
