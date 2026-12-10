@@ -40,8 +40,11 @@ const plots: BenchExhibit = k => {
   cloth.setIndex(faces)
   cloth.computeVertexNormals()
   roof.add(new Mesh(cloth, new MeshStandardMaterial({ color: '#e7d8a2', side: DoubleSide, transparent: true, opacity: .34, depthWrite: false, roughness: .9 })))
-  // A watering can over B pours a different amount when the water differs.
+  // A watering can over B pours a different amount when the water differs. It hangs on a stand behind the
+  // parcel: a post on the board and an arm that is the can's pivot, so every pour tips the same can the same way.
   k.part('kova')
+  k.box(1.55, 1.4, -1.86, .12, 1.9, .12, bark)
+  k.rod([1.55, 2.35, -1.92], [1.55, 2.35, -.4], .04, steel)
   const can = k.group(1.55, 2.35, -.4)
   k.cylinder(0, 0, 0, .28, .32, .5, steel, can, 14)
   k.rod([.25, -.1, 0], [.75, .12, 0], .045, steel, can)
@@ -165,8 +168,10 @@ const shares: BenchExhibit = k => {
   const waste = weighing(k, 0, 'KAYIP', 0, soil)
   k.part('tuketim')
   const food = weighing(k, 2.84, 'TÜKETİM', 0, grass)
+  // The 30 kg mark is a bar on two posts that stand on the board beside the consumption scale.
   k.part('esik')
-  k.box(2.84, 2.0, .7, 1.7, .04, .04, aqua)
+  k.box(2.84, 2.0, .7, 2.3, .04, .04, aqua)
+  for (const x of [1.72, 3.96]) k.box(x, 1.225, .7, .06, 1.55, .06, aqua)
   k.label('EN AZ 30 kg', 4.0, 2.0, .7, 1.2)
   return view => {
     const [all, kept, lost] = view.shown

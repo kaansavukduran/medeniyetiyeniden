@@ -147,8 +147,9 @@ const lathe: BenchExhibit = k => {
   k.box(0, 1.47, .6, .47, .53, .49, cast, carriage)
   k.rod([0, axis, .95], [0, axis, 0], .07, brass, carriage)
   const chips = Array.from({ length: 7 }, (_, i) => k.sphere(.15 + i * .09, 1.2 + (i % 3) * .1, .35 + (i % 2) * .2, .05, brass, carriage))
+  // The caliper lies on the bench top until the measuring stage, then rests with its jaws on the stopped stock.
   k.part('kumpas')
-  const caliper = k.group(1.6, 3.2, 0)
+  const caliper = k.group(-3.3, .66, .98)
   k.box(0, .38, 0, .15, .19, 1.5, steel, caliper)
   const jawA = k.box(0, 0, -.6, .15, .75, .13, steel, caliper)
   const jawB = k.box(0, 0, .6, .15, .75, .13, red, caliper)
@@ -180,7 +181,9 @@ const lathe: BenchExhibit = k => {
     carriage.position.z = cutting ? r - .02 : r + .55
     chips.forEach(chip => { chip.visible = cutting && c === 1 && p > 0 })
     const measure = clamp(stage - 1, 0, 1)
-    caliper.position.y = 3.2 - (3.2 - axis) * measure
+    // Lying flat (turned a quarter about two axes) on the bench, it lifts in an arc over the lathe to the stock.
+    caliper.position.set(-3.3 + 4.9 * measure, .66 + (axis - .66) * measure + 2.2 * Math.sin(Math.PI * measure), .98 * (1 - measure))
+    caliper.rotation.set(0, Math.PI / 2 * (1 - measure), Math.PI / 2 * (1 - measure))
     const span = s === 2 ? r + .07 : .68
     jawA.position.z = -span
     jawB.position.z = span

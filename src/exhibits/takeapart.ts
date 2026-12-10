@@ -7,7 +7,8 @@
 import { Box3, Color, Material, Matrix3, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Raycaster, Vector3,
   type Intersection } from 'three'
 import type { Kit } from './kit'
-import { stageOrder, stageProgress, type BenchPart } from './parts'
+import { drawn } from './stage'
+import { stageProgress, stageOrder, type BenchPart } from './parts'
 
 type Finish = Material & { color?: Color; emissive?: Color; emissiveIntensity?: number; map?: unknown; vertexColors?: boolean }
 /**
@@ -17,15 +18,6 @@ type Finish = Material & { color?: Color; emissive?: Color; emissiveIntensity?: 
  */
 interface Look { selected: string; hover: string; colour: boolean; lit?: Set<string>; hidden?: Set<string> }
 const faded = .28
-
-/** Is the object drawn: it and every parent up to the root visible. */
-export function drawn(object: Object3D, root: Object3D) {
-  for (let node: Object3D | null = object; node; node = node.parent) {
-    if (!node.visible) return false
-    if (node === root) return true
-  }
-  return false
-}
 
 export function takeApart(kit: Kit, parts: BenchPart[]) {
   const root = kit.root
@@ -110,7 +102,7 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
     return material
   }
 
-  return {
+  const rig = {
     parts,
     /** Part names the scene used that the part list does not have; their objects went to the carrier. */
     stray: [...stray],
@@ -216,6 +208,133 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
       twins.forEach(set => { set.fade.dispose(); set.lit.dispose(); set.soft.dispose() })
       flats.forEach(material => material.dispose())
     },
+  }
+  return { ...rig, /** The physics audit for the tests, with the separation clock's full length `apartMs`. */ audit: (apartMs: number) => audit(rig, apartMs) }
+}
+
+
+
+type Rig = Pick<ReturnType<typeof takeApart>, 'parts' | 'stray' | 'restore' | 'separate' | 'measure' | 'pieces'>
+
+/** Convex hull of points on the floor (x, z), counter-clockwise. */
+function convexHull(points: [number, number][]) {
+  const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  if (sorted.length < 3) return sorted
+  const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const lower: [number, number][] = [], upper: [number, number][] = []
+  for (const p of sorted) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p) }
+  for (const p of sorted.reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p) }
+  return lower.slice(0, -1).concat(upper.slice(0, -1))
+}
+/** How far (x, z) is inside a counter-clockwise convex polygon: negative outside. */
+function inside(poly: [number, number][], x: number, z: number) {
+  if (poly.length < 3) return -Infinity
+  let best = Infinity
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length]
+    const len = Math.hypot(bx - ax, bz - az) || 1
+    best = Math.min(best, ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / len)
+  }
+  return best
+}
+
+/**
+ * The physics audit of the parts, for the tests (the exploded-3d checks on mesh boxes): each part's
+ * size (mean of its box sides) and how far it goes; the pairs whose boxes still overlap at full
+ * separation; the pairs that run into each other on the way (24 steps; overlaps already there when
+ * assembled, a part sitting in another's hollow, are excepted); parts that dip under the floor; and,
+ * assembled, the parts that rest on nothing: not on the floor and not, through a chain of touching
+ * parts, on the carrier; and the balance: the centre of mass (each part's mass at the centre of its
+ * box) must stand inside the hull of what touches the floor. Annotations (drawings) are exempt from
+ * support and balance, never from running into a part.
+ */
+function audit(rig: Rig, apartMs: number) {
+  const size = new Vector3(), shared = new Box3(), inner = new Vector3(), other = new Vector3(), grown = new Box3()
+  const volume = (v: Vector3) => Math.max(v.x, .03) * Math.max(v.y, .03) * Math.max(v.z, .03)
+  // Two parts clash when a mesh of one takes up more than 15 % of a mesh of the other.
+  const seen = new Map<string, string>()
+  const clashes = () => {
+    const found: string[] = []
+    const pieces = rig.pieces()
+    const near = (box: Box3) => [box.min, box.max].map(v => [v.x, v.y, v.z].map(n => n.toFixed(2)).join(' ')).join(' … ')
+    rig.parts.forEach((a, i) => rig.parts.slice(i + 1).forEach(b => {
+      const hit = pieces.get(a.id)!.some(one => pieces.get(b.id)!.some(two => {
+        // Faces that only touch are fine: the boxes must overlap by more than 2 hundredths of a unit.
+        shared.copy(one).expandByScalar(-.02)
+        if (shared.isEmpty() || !shared.intersectsBox(two)) return false
+        shared.intersect(two).getSize(inner)
+        const clash = volume(inner) > .15 * Math.min(volume(one.getSize(size)), volume(two.getSize(other)))
+        if (clash && !seen.has(a.id + '|' + b.id)) seen.set(a.id + '|' + b.id, near(one) + ' × ' + near(two))
+        return clash
+      }))
+      if (hit) found.push(a.id + '|' + b.id)
+    }))
+    return found
+  }
+  const at = (ms: number) => { rig.restore(); rig.separate(ms); return rig.measure() }
+  const carriers = new Set(rig.parts.filter(part => part.carrier || part.explode.every(v => v === 0)).map(part => part.id))
+  const restBoxes = new Map([...at(0)].map(([id, box]) => [id, box.clone()]))
+  const rest = new Set(clashes())
+  seen.clear()
+  // Support: touching means mesh boxes within a tenth of a unit; the floor is y = 0.
+  const pieces = rig.pieces()
+  const held = new Set<string>()
+  for (const part of rig.parts) {
+    const own = pieces.get(part.id)!
+    if (carriers.has(part.id) || own.some(piece => piece.min.y <= .06)) held.add(part.id)
+  }
+  for (let grew = true; grew;) {
+    grew = false
+    for (const part of rig.parts) {
+      if (held.has(part.id) || !pieces.get(part.id)!.length) continue
+      const touches = pieces.get(part.id)!.some(one => { grown.copy(one).expandByScalar(.1); return [...held].some(id => pieces.get(id)!.some(two => grown.intersectsBox(two))) })
+      if (touches) { held.add(part.id); grew = true }
+    }
+  }
+  const floating = rig.parts.filter(part => !part.annotation && pieces.get(part.id)!.length && !held.has(part.id)).map(part => part.id)
+  // How far each part that rests on nothing is from the nearest part that is held.
+  const gapOf = (a: Box3, b: Box3) => Math.hypot(...(['x', 'y', 'z'] as const).map(axis => Math.max(0, a.min[axis] - b.max[axis], b.min[axis] - a.max[axis])))
+  const gaps = Object.fromEntries(floating.map(id => [id, +Math.min(...pieces.get(id)!.flatMap(one => [...held].flatMap(other => pieces.get(other)!.map(two => gapOf(one, two))))).toFixed(3)]))
+  // A part's size is that of its largest piece (mean of the box sides): a part spread over the scene is not one big block.
+  const sizes = new Map(rig.parts.map(part => [part.id, Math.max(0, ...pieces.get(part.id)!.map(piece => (piece.getSize(size).x + size.y + size.z) / 3))]))
+  // Balance at rest: mass-weighted centre of the part boxes against the convex hull of the floor footprints.
+  const weight = new Vector3()
+  let mass = 0
+  for (const part of rig.parts) {
+    const own = pieces.get(part.id)!
+    if (part.annotation || !own.length) continue
+    const whole = own.reduce((sum, piece) => sum.union(piece), new Box3())
+    weight.addScaledVector(whole.getCenter(size), part.mass)
+    mass += part.mass
+  }
+  weight.multiplyScalar(mass ? 1 / mass : 0)
+  const feet: [number, number][] = []
+  for (const part of rig.parts) for (const piece of pieces.get(part.id)!) {
+    if (part.annotation || piece.min.y > .06) continue
+    feet.push([piece.min.x, piece.min.z], [piece.max.x, piece.min.z], [piece.min.x, piece.max.z], [piece.max.x, piece.max.z])
+  }
+  const hull = convexHull(feet)
+  const balance = { mass: +mass.toFixed(3), centre: [+weight.x.toFixed(2), +weight.y.toFixed(2), +weight.z.toFixed(2)], contacts: hull.length, margin: +inside(hull, weight.x, weight.z).toFixed(2) }
+  const round = (v: Vector3) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]
+  const path = new Set<string>(), floor = new Set<string>()
+  let final: string[] = []
+  const spans = new Map<string, number[][]>()
+  for (let i = 1; i <= 24; i++) {
+    const boxes = at(apartMs * i / 24)
+    for (const pair of clashes()) if (!rest.has(pair)) path.add(pair)
+    // Nothing that leaves goes under the floor, or under where it stood if it already sat below it.
+    boxes.forEach((box, id) => { if (!carriers.has(id) && !box.isEmpty() && box.min.y < Math.min(0, restBoxes.get(id)!.min.y) - .01) floor.add(id) })
+    if (i === 24) boxes.forEach((box, id) => { if (!box.isEmpty()) spans.set(id, [round(box.min), round(box.max)]) })
+    // A carrier (table, ground) holds the others; a box around a whole terrain says nothing about touching it.
+    if (i === 24) final = clashes().filter(pair => pair.split('|').every(id => !carriers.has(id)))
+  }
+  rig.restore()
+  return {
+    parts: rig.parts.map(part => ({ id: part.id, size: +sizes.get(part.id)!.toFixed(2), shift: +Math.hypot(...part.explode).toFixed(2), box: spans.get(part.id), mass: part.mass })),
+    final, path: [...path], floor: [...floor], floating, gaps, stray: rig.stray, balance,
+    annotations: rig.parts.filter(part => part.annotation).map(part => part.id),
+    // Where each clash was first seen: the two mesh boxes.
+    where: Object.fromEntries([...path, ...final].map(pair => [pair, seen.get(pair) ?? ''])),
   }
 }
 

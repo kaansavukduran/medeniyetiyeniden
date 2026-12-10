@@ -14,8 +14,9 @@ self.addEventListener('install', event => {
     const html = await shell.clone().text()
     await cache.put(scope, shell)
     // The page's own scripts, styles and icons, the prefetched 3D scene modules (the guide scenes
-    // and, since 1.9.5, the Kendin dene models live in the same studio chunk) and the display font,
-    // so every page opens offline. The book shows no painted art.
+    // and, since 1.9.5, the Kendin dene models live in the same studio chunk), the Kendin dene
+    // learning data (since 1.9.10 one chunk per chapter, listed as rel="offline-module" links that
+    // only this worker fetches) and the display font, so every page opens offline. The book shows no painted art.
     const urls = new Set(['fonts/source-serif.woff'])
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) urls.add(match[1])
     await Promise.all([...urls].map(async url => {

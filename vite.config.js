@@ -10,8 +10,15 @@ export default defineConfig({
     transformIndexHtml: {
       order: 'post',
       handler(_, { bundle }) {
-        return Object.keys(bundle ?? {}).filter(path => /^assets\/(?:studio|alignment-(?:view|geometry|renderer))-.+\.js$/.test(path))
+        const files = Object.keys(bundle ?? {})
+        const scenes = files.filter(path => /^assets\/(?:studio|alignment-(?:view|geometry|renderer))-.+\.js$/.test(path))
           .map(path => ({ tag: 'link', attrs: { rel: 'prefetch', href: './' + path }, injectTo: 'head' }))
+        // The Kendin dene learning data (one chunk per chapter) is imported only when a learning view opens.
+        // The page never fetches these links (the browser does not know the rel); the service worker reads
+        // their href to keep the chunks for offline use.
+        const learning = files.filter(path => /^assets\/learn-(?:\d\d|kit)-.+\.js$/.test(path))
+          .map(path => ({ tag: 'link', attrs: { rel: 'offline-module', href: './' + path }, injectTo: 'head' }))
+        return [...scenes, ...learning]
       },
     },
   }],
@@ -22,6 +29,11 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/three/')) return id.includes('/three.core.js') ? 'alignment-geometry' : 'alignment-renderer'
+          // A chapter's part lists, build guides and making data travel together (src/exhibits/bench.ts).
+          const learn = /\/src\/benches\/(?:parts|build|make)\/(\d\d)-/.exec(id)
+          if (learn) return 'learn-' + learn[1]
+          // The rig that takes a model apart and the learning panels' markup load with the first chapter's data.
+          if (/\/src\/exhibits\/(?:takeapart|learn)\.ts$/.test(id)) return 'learn-kit'
         },
       },
     },

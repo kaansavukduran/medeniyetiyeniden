@@ -2,14 +2,14 @@
 import { hue, type BenchPart } from '../../exhibits/parts.ts'
 
 const kaide = (detail: string): BenchPart => ({
-  id: 'kaide', name: 'Taban', group: 'Gövde', color: hue.sand[0], explode: [0, 0, 0], stage: 0, carrier: true,
+  id: 'kaide', name: 'Taban', mass: 2, group: 'Gövde', color: hue.sand[0], explode: [0, 0, 0], stage: 0, carrier: true,
   plain: 'Bütün parçaların vidalandığı ağır taban.',
   like: 'Bir oyun tahtasının kendisi gibidir.',
   without: 'Parçalar dağılır, bağlantılar kopar.',
   detail,
 })
 const kablo = (plain: string, detail: string, explode: [number, number, number] = [0, 1, 0], stage = 0): BenchPart => ({
-  id: 'kablo', name: 'Bağlantı telleri', group: 'Bağlantı', color: hue.violet[0], explode, stage,
+  id: 'kablo', name: 'Bağlantı telleri', mass: .02, group: 'Bağlantı', color: hue.violet[0], explode, stage,
   plain,
   like: 'Evdeki elektrik kablosu gibi, akımı bir yerden ötekine taşır.',
   without: 'Parçalar arasında bilgi gitmez, lamba ya da gösterge değişmez.',
@@ -20,21 +20,21 @@ export default {
   'dijital-sistemler/bit': [
     kaide('Kâğıtla yapılan modelde taban bir masadır; kartlar sırasını korumalıdır.'),
     {
-      id: 'taban', name: 'Bit kartları', group: 'Bitler', color: hue.sand[1], explode: [0, 0, 0], stage: 0, carrier: true,
+      id: 'taban', name: 'Bit kartları', mass: .2, group: 'Bitler', color: hue.sand[1], explode: [0, 0, 0], stage: 0, carrier: true,
       plain: 'Her bit için bir kart: soldan sağa 8, 4, 2 ve 1 değerinde dört hane.',
       like: 'Rakamların birler, onlar, yüzler hanesi gibidir.',
       without: 'Bitin değeri yerine göre okunamaz.',
       detail: 'Sağdan başlayarak her hanenin değeri ikiye katlanır: 1, 2, 4, 8.',
     },
     {
-      id: 'anahtar', name: 'Anahtarlar', group: 'Bitler', color: hue.orange[0], explode: [0, 1.2, 0], stage: 1,
+      id: 'anahtar', name: 'Anahtarlar', mass: .05, group: 'Bitler', color: hue.orange[0], explode: [0, 1.2, 0], stage: 1,
       plain: 'Her bitin 1 ya da 0 olduğunu seçen kol.',
       like: 'Kartın açık ya da kapalı yüzünü çevirmek gibidir.',
       without: 'Bit değiştirilemez, hep aynı sayı görünür.',
       detail: 'Bit iki durumdan birini alır. Kâğıt modelde açık yüz 1, kapalı yüz 0 sayılır.',
     },
     {
-      id: 'lamba', name: 'Lambalar', group: 'Bitler', color: hue.yellow[0], explode: [0, 1.2, 0], stage: 1,
+      id: 'lamba', name: 'Lambalar', mass: .05, group: 'Bitler', color: hue.yellow[0], explode: [0, 1.2, 0], stage: 1,
       plain: 'Açık bitin lambası yanar: hangi ağırlıkların toplanacağını gösterir.',
       like: 'Evde hangi odada ışık açık olduğuna bakmak gibidir.',
       without: 'Hangi bitin 1 olduğu bir bakışta görülmez.',
@@ -42,7 +42,7 @@ export default {
     },
     kablo('Her anahtarı kendi lambasına bağlayan tel.', 'Elektronik devrede bitler gerilim aralıklarıyla güvenli biçimde ayrılır; kartlar yalnız temsil gösterir.', [0, .8, 0], 2),
     {
-      id: 'pano', name: 'Toplam panosu', group: 'Okuma', color: hue.blue[0], explode: [0, 0, -1.1], stage: 0,
+      id: 'pano', name: 'Toplam panosu', mass: .1, group: 'Okuma', color: hue.blue[0], explode: [0, 0, -1.1], stage: 0,
       plain: 'Yanan bitlerin ağırlıklarının onluk toplamını gösteren pano.',
       like: 'Kasadaki toplam tutar ekranı gibidir.',
       without: 'Toplam her seferinde elle hesaplanır.',
@@ -52,21 +52,21 @@ export default {
   'dijital-sistemler/mantik': [
     kaide('Kâğıt modelde taban, giriş ve çıkış kartlarının dizildiği masadır.'),
     {
-      id: 'guc', name: 'Güç girişi', group: 'Devre', color: hue.red[0], explode: [-1, 0, 0], stage: 1,
+      id: 'guc', name: 'Güç girişi', mass: .02, group: 'Devre', color: hue.red[0], explode: [-1, 0, 0], stage: 1,
       plain: 'Devreye akımın girdiği uç.',
       like: 'Musluğun bağlı olduğu su borusu gibidir.',
       without: 'Anahtarlar ne olursa olsun lamba yanmaz.',
       detail: 'Bu eğitim modelidir; gerçek bir güvenlik kilidini tasarlamak ve sınamak için yeterli değildir.',
     },
     {
-      id: 'anahtar', name: 'A ve B anahtarları', group: 'Girişler', color: hue.orange[0], explode: [0, 1.1, 0], stage: 1,
+      id: 'anahtar', name: 'A ve B anahtarları', mass: .03, group: 'Girişler', color: hue.orange[0], explode: [0, 1.1, 0], stage: 1,
       plain: 'Arka arkaya bağlı iki giriş: ikisi de kapalıyken akım geçer.',
       like: 'Bir kapının iki kilidi gibi, ikisi de açılmadan kapı açılmaz.',
       without: 'Kapıya giriş gelmez, çıkış hep 0 kalır.',
       detail: 'VE kapısında iki giriş de 1 ise çıkış 1 olur. Birinci giriş 1, ikinci giriş 0 ise çıkış 0 olur.',
     },
     {
-      id: 'lamba', name: 'VE çıkışı', group: 'Çıkış', color: hue.yellow[0], explode: [1, 0, 0], stage: 1,
+      id: 'lamba', name: 'VE çıkışı', mass: .02, group: 'Çıkış', color: hue.yellow[0], explode: [1, 0, 0], stage: 1,
       plain: 'Kapının kararını gösteren lamba: yanıyorsa çıkış 1.',
       like: 'İki anahtar da açıkken yanan koridor lambası gibidir.',
       without: 'Kararın ne olduğu görülmez.',
@@ -74,7 +74,7 @@ export default {
     },
     kablo('Güç girişini anahtarlardan geçirip lambaya götüren tel.', 'Akım işaretleri yalnız iki anahtar da kapalıyken lambaya kadar gider.', [0, 1.6, 0], 0),
     {
-      id: 'tablo', name: 'Doğruluk tablosu', group: 'Kayıt', color: hue.blue[0], explode: [0, 0, -1.1], stage: 0,
+      id: 'tablo', name: 'Doğruluk tablosu', mass: .05, group: 'Kayıt', color: hue.blue[0], explode: [0, 0, -1.1], stage: 0,
       plain: 'Dört giriş çiftinin (00, 01, 10, 11) her biri için çıkışı tutan çevrilir kartlar.',
       like: 'Çarpım tablosu gibi, her olasılığın sonucunu bir arada gösterir.',
       without: 'Kapının bütün durumlarda doğru çalıştığı gösterilemez.',
@@ -84,42 +84,42 @@ export default {
   'dijital-sistemler/toplayici-bellek': [
     kaide('Kâğıt modelde taban, kartların ve tablonun durduğu masadır.'),
     {
-      id: 'girisler', name: 'A ve B girişleri', group: 'Girişler', color: hue.orange[0], explode: [0, 1.1, 0], stage: 0,
+      id: 'girisler', name: 'A ve B girişleri', mass: .03, group: 'Girişler', color: hue.orange[0], explode: [0, 1.1, 0], stage: 0,
       plain: 'Toplanacak iki biti seçen iki anahtar.',
       like: 'Toplanacak iki rakamı söylemek gibidir.',
       without: 'Toplayıcıya sayı gelmez.',
       detail: 'Dört olası çift vardır: 0+0, 0+1, 1+0 ve 1+1.',
     },
     {
-      id: 'toplayici', name: 'Yarım toplayıcı', group: 'Toplama', color: hue.green[0], explode: [0, 1.1, 0], stage: 2,
+      id: 'toplayici', name: 'Yarım toplayıcı', mass: .1, group: 'Toplama', color: hue.green[0], explode: [0, 1.1, 0], stage: 2,
       plain: 'İki biti alıp toplam ve elde bitini üreten blok.',
       like: 'Elde var bir diyerek alt alta toplama yapmak gibidir.',
       without: 'Bitler toplanamaz.',
       detail: 'İçinde XOR toplam bitini, VE elde bitini üretir.',
     },
     {
-      id: 'toplam', name: 'Toplam biti', group: 'Toplama', color: hue.green[1], explode: [0, 0, -.9], stage: 1,
+      id: 'toplam', name: 'Toplam biti', mass: .02, group: 'Toplama', color: hue.green[1], explode: [0, 0, -.9], stage: 1,
       plain: 'Toplamın birler hanesi: girişler farklıysa 1.',
       like: 'Toplamanın sonucunda alta yazılan rakam gibidir.',
       without: 'Sonucun kendisi kaybolur.',
       detail: 'İki 1 toplanınca toplam biti 0 olur.',
     },
     {
-      id: 'elde', name: 'Elde biti', group: 'Toplama', color: hue.teal[0], explode: [0, 0, 1], stage: 1,
+      id: 'elde', name: 'Elde biti', mass: .02, group: 'Toplama', color: hue.teal[0], explode: [0, 0, 1], stage: 1,
       plain: 'Üst haneye taşınan bit: iki giriş de 1 ise yanar.',
       like: 'Toplamada “elde var bir” denen sayı gibidir.',
       without: '1 + 1 yanlışlıkla 0 çıkar.',
       detail: '1 + 1 ikili sayıda 10’dur: toplam 0, elde 1.',
     },
     {
-      id: 'yaz', name: 'Yazma anahtarı', group: 'Bellek', color: hue.red[0], explode: [0, 1.1, 0], stage: 0,
+      id: 'yaz', name: 'Yazma anahtarı', mass: .02, group: 'Bellek', color: hue.red[0], explode: [0, 1.1, 0], stage: 0,
       plain: 'Yeni toplamın belleğe yalnız seçilen adımda yazılmasını sağlayan kol.',
       like: 'Deftere yazmadan önce kalemi kâğıda değdirmek gibidir.',
       without: 'Her değişiklik belleği bozar ya da hiçbir şey yazılmaz.',
       detail: 'Saat sinyali, sıralı bir sistemin durumu hangi adımda güncellediğini belirleyebilir.',
     },
     {
-      id: 'bellek', name: 'Bellek', group: 'Bellek', color: hue.blue[0], explode: [1, 0, 0], stage: 1,
+      id: 'bellek', name: 'Bellek', mass: .02, group: 'Bellek', color: hue.blue[0], explode: [1, 0, 0], stage: 1,
       plain: 'Bir biti saklayan çevrilir kart: yazma kapalıyken eski değer kalır.',
       like: 'Not kâğıdına yazılan ve silinmedikçe duran sayı gibidir.',
       without: 'Toplam bir sonraki adımda kaybolur.',
@@ -130,35 +130,35 @@ export default {
   'dijital-sistemler/program': [
     kaide('Kâğıt modelde taban, kartların ve yazmaç kutusunun durduğu masadır.'),
     {
-      id: 'program', name: 'Program kutusu', group: 'Program', color: hue.green[0], explode: [0, 1.2, 0], stage: 2,
+      id: 'program', name: 'Program kutusu', mass: .2, group: 'Program', color: hue.green[0], explode: [0, 1.2, 0], stage: 2,
       plain: 'Talimat kartlarının sırayla durduğu kutu.',
       like: 'Yemek tarifinin adım adım yazılı olduğu kart kutusu gibidir.',
       without: 'Talimatların sırası kaybolur.',
       detail: 'Program, hangi işlemlerin hangi sırayla yapılacağını belirtir.',
     },
     {
-      id: 'kartlar', name: 'Talimat kartları', group: 'Program', color: hue.green[1], explode: [0, 0, 1.2], stage: 0,
+      id: 'kartlar', name: 'Talimat kartları', mass: .02, group: 'Program', color: hue.green[1], explode: [0, 0, 1.2], stage: 0,
       plain: 'Her biri tek bir işlem yazan kartlar: EKLE 2, EKLE 3, EKLE 4 ya da DUR.',
       like: 'Tarifin “iki kaşık şeker ekle” gibi tek tek satırları gibidir.',
       without: 'İşlemci ne yapacağını bilmez.',
       detail: 'Yürütülen kart kutudan dışarı kayar. Her talimatın kendi renk sekmesi vardır.',
     },
     {
-      id: 'islemci', name: 'İşlemci', group: 'İşlem', color: hue.orange[0], explode: [0, 1.1, 0], stage: 1,
+      id: 'islemci', name: 'İşlemci', mass: .2, group: 'İşlem', color: hue.orange[0], explode: [0, 1.1, 0], stage: 1,
       plain: 'Sıradaki talimatı alan, ne olduğunu çözen ve uygulayan blok.',
       like: 'Tarifi okuyup adımları sırayla yapan aşçı gibidir.',
       without: 'Talimatlar kâğıtta kalır, hiçbir şey hesaplanmaz.',
       detail: 'En basit öğretim işlemcisi talimat adresini tutar: al, çöz ve yürüt adımlarını sırayla yapar.',
     },
     {
-      id: 'adimlar', name: 'Al · Çöz · Yürüt', group: 'İşlem', color: hue.orange[1], explode: [0, 0, 1], stage: 0,
+      id: 'adimlar', name: 'Al · Çöz · Yürüt', mass: .05, group: 'İşlem', color: hue.orange[1], explode: [0, 0, 1], stage: 0,
       plain: 'İşlemcinin o an hangi adımda olduğunu gösteren üç lamba.',
       like: 'Çamaşır makinesinin yıkama, durulama, sıkma ışıkları gibidir.',
       without: 'İşlemcinin nerede olduğu görülmez.',
       detail: 'DUR kartı olmayan programda işlemci son karttan sonra da al, çöz ve yürüt adımlarını yakmayı sürdürür.',
     },
     {
-      id: 'yazmac', name: 'Yazmaç', group: 'Sonuç', color: hue.blue[0], explode: [1, 0, 0], stage: 1,
+      id: 'yazmac', name: 'Yazmaç', mass: .05, group: 'Sonuç', color: hue.blue[0], explode: [1, 0, 0], stage: 1,
       plain: 'Tek bir sayıyı saklayan kutu: her EKLE adımında değeri artar.',
       like: 'Hesap makinesinin ekranındaki sayı gibidir.',
       without: 'Ara sonuç tutulmaz, toplama sürdürülemez.',
@@ -166,7 +166,7 @@ export default {
     },
     kablo('Kartları işlemciye, işlemciyi yazmaca bağlayan teller.', 'Al adımında soldaki, yürüt adımında sağdaki tel akım taşır.', [0, .9, 0], 0),
     {
-      id: 'iz', name: 'Adım kaydı', group: 'Sonuç', color: hue.blue[1], explode: [0, 0, 1.1], stage: 0,
+      id: 'iz', name: 'Adım kaydı', mass: .03, group: 'Sonuç', color: hue.blue[1], explode: [0, 0, 1.1], stage: 0,
       plain: 'Her adımdan sonra yazmaçta ne olduğunu yazan dört plaka.',
       like: 'Maçın her yarısından sonra not edilen skor gibidir.',
       without: 'Hangi adımın sonucu değiştirdiği izlenemez.',
@@ -176,14 +176,14 @@ export default {
   'dijital-sistemler/arsiv': [
     kaide('Kâğıt modelde taban, iki saklama yerinin ve kayıt çizelgesinin durduğu masadır.'),
     {
-      id: 'kaynak', name: 'Kaynak cihaz', group: 'Cihazlar', color: hue.teal[0], explode: [0, 1, 0], stage: 1,
+      id: 'kaynak', name: 'Kaynak cihaz', mass: .5, group: 'Cihazlar', color: hue.teal[0], explode: [0, 1, 0], stage: 1,
       plain: 'Asıl dosyanın son sürümünü tutan cihaz: EL-KİTABI 3.',
       like: 'Evdeki asıl fotoğraf albümü gibidir.',
       without: 'Yedeğin doğru sürüm olup olmadığı karşılaştırılamaz.',
       detail: 'Asıl veriye dokunmadan yedek ayrı bir yerde sınanır.',
     },
     {
-      id: 'cihaz', name: 'İkinci cihaz', group: 'Cihazlar', color: hue.teal[1], explode: [0, 1, 0], stage: 1,
+      id: 'cihaz', name: 'İkinci cihaz', mass: .5, group: 'Cihazlar', color: hue.teal[1], explode: [0, 1, 0], stage: 1,
       plain: 'Yedeğin açılıp okunduğu ayrı cihaz.',
       like: 'Albümün kopyasına komşunun evinde bakmak gibidir.',
       without: 'Yedeğin başka yerde açılabildiği hiç sınanmaz.',
@@ -191,21 +191,21 @@ export default {
     },
     kablo('İki cihaz arasında kopyayı taşıyan bağlantı.', 'Çevrimdışı arşiv ağ kesildiğinde de çalışabilir; burada bağlantı yalnız kopya taşınırken akar.', [0, .8, 0], 0),
     {
-      id: 'raf', name: 'Yedek rafı', group: 'Yedekler', color: hue.sand[1], explode: [0, 0, 1], stage: 1,
+      id: 'raf', name: 'Yedek rafı', mass: .2, group: 'Yedekler', color: hue.sand[1], explode: [0, 0, 1], stage: 1,
       plain: 'Üç yedek kartuşun beklediği raf.',
       like: 'Kitaplıktaki yedek defterler gibidir.',
       without: 'Yedekler karışır, hangisinin denendiği izlenemez.',
       detail: 'Yedeği oluşturan ve kontrol eden kişi ve tarih kaydedilir.',
     },
     {
-      id: 'yedekler', name: 'Yedek kartuşlar', group: 'Yedekler', color: hue.orange[0], explode: [0, 1, 0], stage: 0,
+      id: 'yedekler', name: 'Yedek kartuşlar', mass: .05, group: 'Yedekler', color: hue.orange[0], explode: [0, 1, 0], stage: 0,
       plain: 'A, B ve C adlı üç kopya; yalnız biri hem açılır hem son sürümü taşır.',
       like: 'Aynı belgenin üç fotokopisi gibidir; biri eski, biri bozuk olabilir.',
       without: 'Kaynak bozulunca geri getirilecek bir şey kalmaz.',
       detail: 'Kopya açılıp son kayıt beklenen sürümle karşılaştırılır. Gerçek kişisel dosyalarla silme veya kurtarma denemesi yapılmaz.',
     },
     {
-      id: 'kontrol', name: 'Eşleşme lambası', group: 'Kayıt', color: hue.green[0], explode: [0, 0, 1], stage: 0,
+      id: 'kontrol', name: 'Eşleşme lambası', mass: .02, group: 'Kayıt', color: hue.green[0], explode: [0, 0, 1], stage: 0,
       plain: 'Açılan kopyanın sürümü kaynakla aynıysa yanan lamba.',
       like: 'Kasada fişle ürünün tutması gibidir.',
       without: 'Yanlış sürümün açıldığı fark edilmez.',

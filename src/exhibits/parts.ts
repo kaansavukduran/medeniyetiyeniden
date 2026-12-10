@@ -19,8 +19,14 @@ export interface BenchPart {
   stage: number
   /** The part that holds the others (table, ground, frame) stays put: explode [0, 0, 0]. */
   carrier?: boolean
-  /** A drawn mark that rests on nothing (an arrow between two readings, a light path) or a tool held up by hand: exempt from the support check. */
-  floating?: boolean
+  /**
+   * A drawing, not a thing: an arrow between two readings, a line that links a record to its summary.
+   * It is exempt from the support and balance checks (it is drawn, nothing holds it up) but still
+   * must not run into a part. Every use carries a comment that says why it is a drawing.
+   */
+  annotation?: boolean
+  /** Mass of the part as the bench's tabletop version builds it, in kg (an estimate); the balance check weighs the model with it. */
+  mass: number
   /** One plain sentence: what it is and what it does. */
   plain: string
   /** An everyday comparison. */
@@ -31,6 +37,59 @@ export interface BenchPart {
   detail: string
 }
 
+/** How a part is had: made at home (Kendin yap), a ready core adapted (Uyarla) or bought ready (Hazır al). */
+export type MakeMode = 'diy' | 'mod' | 'buy'
+
+/** Where a bought or adapted part is found. Never a store name, a price or an unverified link. */
+export interface MakeSource {
+  /** Its market names: Turkish, then English; a model code only as "Örnek: …". */
+  names: string[]
+  /** Alırken bak: what to check so the wrong part is not bought (size, voltage, range, fit). */
+  spec?: string
+  /** Search terms; the card shows them as copyable chips. */
+  search?: string[]
+  /** Seller types, never store names. */
+  where: string[]
+  /** Another way to have it. */
+  alt?: string
+  /** Only official pages that were checked. */
+  links?: { t: string; url: string }[]
+  /** Required whenever a price is written (prices are not written by default). */
+  priceDate?: string
+}
+
+/** "Yapılabilir mi": how to make the part, or where to find it, and how it joins the rest (exploded-3d-q). */
+export interface Make {
+  mode: MakeMode
+  /** 1: hands and a pen are enough · 3: measuring, cutting, tying · 5: needs a trained person. */
+  difficulty: 1 | 2 | 3 | 4 | 5
+  /** A realistic time, a range is fine. */
+  time: string
+  /** How many, when more than one. */
+  qty?: string
+  /** Why this way; required for a bought part, with what the bench's version cannot do. */
+  why?: string
+  /** diy and mod: materials with sizes. */
+  materials?: string[]
+  /** diy and mod: tools. */
+  tools?: string[]
+  /** diy and mod: at least three imperative steps, one job each, units written out. */
+  steps?: string[]
+  /** "Doğru oldu mu": a test by eye or by measuring. */
+  check?: string
+  /** How it is joined to the rest, written as an assembly instruction (the Montaj steps show it). */
+  joins: string
+  /** Ids of the parts it joins; the card shows them as buttons. */
+  connects: string[]
+  /** buy and mod: required. */
+  source?: MakeSource
+  /** Shown in a red box. Required for fire, heat, cutting, turning parts, water, electricity, lithium, chemicals, optics and loads. */
+  safety?: string
+}
+
+/** A part with its making data: what the Parçalar, Malzeme listesi and Montaj sırası views read. */
+export type LearnPart = BenchPart & { make?: Make }
+
 /** One step of a build guide: a plain sentence and the parts that are put in place in it. */
 export interface BuildStep {
   text: string
@@ -38,7 +97,7 @@ export interface BuildStep {
   parts: string[]
 }
 
-/** "Nasıl yapılır": how to make the real tool or setup the bench shows, step by step. */
+/** "Montaj sırası": how to put the real tool or setup the bench shows together, step by step. */
 export interface BuildGuide {
   /** Gerekenler: what a reader needs, each a short noun phrase. */
   needs: string[]

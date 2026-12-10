@@ -8,24 +8,50 @@
  * has not asked for reduced motion. A device that cannot draw it cheaply keeps a still frame. Without
  * a live state, idle, it is a still frame. Offscreen or in a hidden tab it does not render at all.
  *
- * The stage has three views, chosen in its bar: "Görev" (the quest, as above), "Parçalar" (take the
- * model apart, colour code it, tap a part to read its card) and "Nasıl yapılır" (the build guide: step
- * by step, the parts of each step fly into place). Parts and build steps: src/benches/parts and
- * src/benches/build, contract in README.md, "Kendin dene sahneleri".
+ * The stage has four views, chosen in its bar: "Görev" (the quest, as above), "Parçalar" (take the
+ * model apart, colour code it, tap a part to read its card: what it does, how to make or adapt it, where
+ * to find it, how it joins, safety), "Malzeme listesi" (every part in one table, then the tools) and
+ * "Montaj sırası" (the build guide: step by step, the parts placed so far, the latest lit). The part
+ * lists, build guides and making data (src/benches/parts, build, make; contract in README.md, "Kendin
+ * dene sahneleri") load per chapter the first time a learning view opens, so the quest never waits.
  */
 import { Box3, type Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit, type BenchExhibit, type BenchView, type Sign } from './kit'
-import { disposeTree, legibleText, lightScene, makeCanvas } from './stage'
+import { disposeTree, drawn, legibleText, lightScene, makeCanvas } from './stage'
 import { liveBudgetMs, liveFrameMs } from './motion'
-import { buildMs, ease, explodeMs, stageOrder, type BenchPart, type BuildGuide } from './parts'
-import { drawn, takeApart } from './takeapart'
+import { buildMs, ease, explodeMs, stageOrder, type BenchPart, type BuildGuide, type LearnPart, type Make } from './parts'
+import type { PartRig } from './takeapart'
 
 const chapters = import.meta.glob<Record<string, BenchExhibit>>('../benches/*.ts', { eager: true, import: 'default' })
 const scenes: Record<string, BenchExhibit> = Object.assign({}, ...Object.values(chapters))
-const partLists = import.meta.glob<Record<string, BenchPart[]>>('../benches/parts/*.ts', { eager: true, import: 'default' })
-const sceneParts: Record<string, BenchPart[]> = Object.assign({}, ...Object.values(partLists))
-const buildLists = import.meta.glob<Record<string, BuildGuide>>('../benches/build/*.ts', { eager: true, import: 'default' })
-const sceneBuilds: Record<string, BuildGuide> = Object.assign({}, ...Object.values(buildLists))
+// The learning data is not part of this module: each chapter's parts, build guide and making data are
+// one small chunk (vite.config.ts), imported the first time one of its benches opens a learning view.
+const partLists = import.meta.glob<Record<string, BenchPart[]>>('../benches/parts/*.ts', { import: 'default' })
+const buildLists = import.meta.glob<Record<string, BuildGuide>>('../benches/build/*.ts', { import: 'default' })
+const makeLists = import.meta.glob<Record<string, Record<string, Make>>>('../benches/make/*.ts', { import: 'default' })
+// The rig that takes a model apart and the panels' markup are only needed with that data, so they come with it.
+interface Learning { parts: LearnPart[]; guide?: BuildGuide; rig: typeof import('./takeapart'); ui: typeof import('./learn') }
+const learning = new Map<string, Promise<Learning>>()
+function loadLearning(key: string) {
+  let loading = learning.get(key)
+  if (loading) return loading
+  const path = Object.keys(chapters).find(name => key in chapters[name]) ?? ''
+  const file = path.slice(path.lastIndexOf('/') + 1)
+  const pick = <T>(lists: Record<string, () => Promise<T>>, folder: string) => {
+    const load = lists['../benches/' + folder + '/' + file]
+    return load ? load() : Promise.resolve(undefined)
+  }
+  loading = Promise.all([pick(partLists, 'parts'), pick(buildLists, 'build'), pick(makeLists, 'make'), import('./takeapart'), import('./learn')])
+    .then(([parts, builds, makes, rig, ui]) => {
+      const list = parts?.[key] ?? []
+      const made = makes?.[key] ?? {}
+      return { parts: list.map(part => ({ ...part, make: made[part.id] })), guide: list.length ? builds?.[key] : undefined, rig, ui }
+    })
+  // A failed load (offline, first visit) may be tried again.
+  loading.catch(() => learning.delete(key))
+  learning.set(key, loading)
+  return loading
+}
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
 /** A press that moves less than this many pixels is a tap that selects; a longer one turns the model. */
 const tapPx = 6
@@ -38,11 +64,12 @@ const slowGapMs = 66
 const maxPaceMs = 110
 const warmup = 5
 
-type Mode = 'quest' | 'parts' | 'build'
-const modes: { id: Mode; name: string; long: string; short: string }[] = [
-  { id: 'quest', name: 'Görev', long: 'Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür', short: 'Sürükleyerek döndür' },
-  { id: 'parts', name: 'Parçalar', long: 'Dokun: parçayı seç · sürükle: döndür', short: 'Dokun: seç · sürükle: döndür' },
-  { id: 'build', name: 'Nasıl yapılır', long: 'Adımlar aşağıda · sürükle: döndür', short: 'Adımlar aşağıda' },
+type Mode = 'quest' | 'parts' | 'bom' | 'build'
+const modes: { id: Mode; name: string; tab: string; long: string; short: string }[] = [
+  { id: 'quest', name: 'Görev', tab: 'Görev', long: 'Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür', short: 'Sürükleyerek döndür' },
+  { id: 'parts', name: 'Parçalar', tab: 'Parçalar', long: 'Dokun: parçayı seç · sürükle: döndür', short: 'Dokun: seç · sürükle: döndür' },
+  { id: 'bom', name: 'Malzeme listesi', tab: 'Malzeme', long: 'Satıra dokun: parçanın kartı açılır · sürükle: döndür', short: 'Satıra dokun: kart açılır' },
+  { id: 'build', name: 'Montaj sırası', tab: 'Montaj', long: 'Montaj adımları aşağıda · sürükle: döndür', short: 'Adımlar aşağıda' },
 ]
 
 export function openBench(surface: HTMLElement, key: string, initial: number[], onFailure: () => void) {
@@ -60,23 +87,20 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   pose(view)
   kit.claim()
   scene.add(kit.root)
-  const rig = takeApart(kit, sceneParts[key] ?? [])
-  const guide = rig.parts.length ? sceneBuilds[key] : undefined
+  // The parts, their rig and the build guide arrive with the chapter's learning data (`learn`).
+  let rig: PartRig | undefined
+  let ui: Learning['ui'] | undefined
+  let guide: BuildGuide | undefined
+  let list: LearnPart[] = []
   const labels = new Map<string, Sign>()
-  for (const part of rig.parts) {
-    const sign = kit.sign(0, 0, 0, .34)
-    sign.sprite.userData.part = ''
-    labels.set(part.id, sign)
-  }
-  // The scene's own signs and plates tell the quest; the parts and build views name the parts instead.
-  const partLabels = new Set([...labels.values()].map(sign => sign.sprite))
-  const questTexts = kit.texts.map(text => text.sprite).filter(sprite => !partLabels.has(sprite))
+  // The scene's own signs and plates tell the quest; the learning views name the parts instead.
+  let questTexts: Object3D[] = []
   const muted: Object3D[] = []
   const sun = lightScene(scene)
   const camera = new OrthographicCamera(-6, 6, 4, -4, .1, 80)
   const { canvas, gpu, cpu } = makeCanvas('Döndürülebilir üç boyutlu düzenek')
   canvas.classList.add('bench-canvas')
-  canvas.dataset.parts = String(rig.built().length)
+  canvas.dataset.learn = 'idle'
   canvas.dataset.colour = 'off'
   canvas.dataset.selected = ''
   canvas.dataset.mode = 'quest'
@@ -88,13 +112,12 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const viewSize = Math.max(4.4, Math.min(5.9, (size.max.x - size.min.x) * .5 + .4))
   const text = legibleText(kit)
   // Taking apart: the separation clock runs from 0 (assembled) to `apartMs` (every stage out).
-  const apartMs = explodeMs(stageOrder(rig.parts).length)
+  let apartMs = 0
   let mode: Mode = 'quest'
   let apart = false, clock = 0, clockAt = 0
   let selected = '', hover = '', colour = false
   // Building: the step shown (0-based), when it began, and the frame that holds every step of it.
   const stepOf = new Map<string, number>()
-  guide?.steps.forEach((step, i) => step.parts.forEach(id => stepOf.set(id, i)))
   let step = 0, stepAt = -1e9, buildBox: Box3 | undefined
   const lit = new Set<string>(), hidden = new Set<string>()
   const ray = new Raycaster(), pointer = new Vector2()
@@ -171,12 +194,13 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     const begun = performance.now()
     step1(now)
     text.restore()
-    rig.restore()
+    rig?.restore()
     view.live = false
     pose(view)
     lit.clear()
     hidden.clear()
-    if (mode === 'build' && guide) {
+    if (!rig) { /* the quest before any learning view was opened */ }
+    else if (mode === 'build' && guide) {
       if (!buildBox) {
         // The build view keeps one frame: the model and every part's way in.
         rig.separate(apartMs)
@@ -193,7 +217,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
       }
     } else rig.separate(clock)
     const spread = apartMs ? smooth(clock / apartMs) : 0
-    const boxes = rig.measure()
+    const boxes = rig ? rig.measure() : new Map<string, Box3>()
     markAbsent(boxes)
     if (mode === 'build' && buildBox) frame3d(buildBox, 1)
     else {
@@ -214,10 +238,10 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     canvas.dataset.textOverlaps = String(fit.overlaps)
     canvas.dataset.explode = spread.toFixed(2)
     canvas.dataset.outside = String(outside(boxes))
-    rig.paint({ selected, hover, colour, lit, hidden })
+    rig?.paint({ selected, hover, colour, lit, hidden })
     if (gpu) gpu.render(scene, camera)
     else cpu!.draw(scene, camera)
-    rig.unpaint()
+    rig?.unpaint()
     for (const sprite of muted.splice(0)) sprite.visible = true
     const spent = performance.now() - begun
     const interval = now - drawnAt
@@ -285,7 +309,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   // list and the steps, with a note that the quest controls bring it in.
   let absentNow = ''
   function markAbsent(boxes: Map<string, Box3>) {
-    if (mode === 'quest') return
+    if (mode === 'quest' || !rig) return
     const absent = rig.parts.filter(part => boxes.get(part.id)!.isEmpty()).map(part => part.id)
     const key = absent.join(' ') + '|' + step
     if (key === absentNow) return
@@ -301,9 +325,10 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   }
   function labelParts(boxes: Map<string, Box3>, spread: number) {
     const show = (all: boolean) => {
-      for (const part of rig.parts) {
+      for (const part of list) {
         const sign = labels.get(part.id)!, box = boxes.get(part.id)!
-        const wanted = mode === 'parts' ? all || part.id === hover || part.id === selected : mode === 'build' && lit.has(part.id) && (all || part.id === [...lit][0])
+        const wanted = mode === 'parts' ? all || part.id === hover || part.id === selected : mode === 'bom' ? part.id === hover :
+          mode === 'build' && lit.has(part.id) && (all || part.id === [...lit][0])
         const on = !box.isEmpty() && wanted
         sign.set(on ? part.name : '', 'plain', part.color)
         if (on) sign.sprite.position.set((box.min.x + box.max.x) / 2 - kit.root.position.x, box.max.y + .28, (box.min.z + box.max.z) / 2)
@@ -337,7 +362,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     if (!box.width || !box.height) return ''
     pointer.set((x - box.left) / box.width * 2 - 1, -(y - box.top) / box.height * 2 + 1)
     ray.setFromCamera(pointer, camera)
-    return rig.pick(ray)
+    return rig ? rig.pick(ray) : ''
   }
   function select(id: string) {
     if (id === selected) return
@@ -345,6 +370,13 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     panel.show()
     canvas.dataset.selected = id
     schedule()
+  }
+  /** The part before or after the selected one in the list (`by` −1 or 1); the first one when none is selected. */
+  function step1Part(by: number) {
+    if (!list.length) return
+    const at = list.findIndex(part => part.id === selected)
+    const next = at < 0 ? list[by > 0 ? 0 : list.length - 1] : list[clamp(at + by, 0, list.length - 1)]
+    select(next.id)
   }
   function separate(on: boolean) {
     if (!apartMs || on === apart) return
@@ -368,8 +400,53 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     panel.show()
     schedule()
   }
+  /**
+   * The chapter's learning data: loaded the first time a learning view opens, then the rig takes the
+   * model apart by it and the panels are written. The quest never waits for it.
+   */
+  let learn: Promise<boolean> | undefined
+  function ensureLearning() {
+    if (!learn) {
+      canvas.dataset.learn = 'loading'
+      learn = loadLearning(key).then(data => {
+        if (disposed) return false
+        list = data.parts
+        ui = data.ui
+        rig = data.rig.takeApart(kit, list)
+        guide = data.guide
+        apartMs = explodeMs(stageOrder(list).length)
+        guide?.steps.forEach((item, i) => item.parts.forEach(id => stepOf.set(id, i)))
+        for (const part of list) {
+          const sign = kit.sign(0, 0, 0, .34)
+          sign.sprite.userData.part = ''
+          labels.set(part.id, sign)
+        }
+        const partLabels = new Set([...labels.values()].map(sign => sign.sprite))
+        questTexts = kit.texts.map(item => item.sprite).filter(sprite => !partLabels.has(sprite))
+        canvas.dataset.parts = String(rig.built().length)
+        canvas.dataset.learn = list.length ? 'ready' : 'none'
+        panel.fill()
+        return list.length > 0
+      }, () => {
+        learn = undefined
+        canvas.dataset.learn = 'failed'
+        panel.failed()
+        return false
+      })
+    }
+    return learn
+  }
+  // The view last asked for: a learning view asked for while its data loads opens when it arrives, unless another was asked for since.
+  let wanted: Mode = 'quest'
   function choose(next: Mode) {
-    if (next === mode || (next !== 'quest' && !rig.parts.length) || (next === 'build' && !guide)) return
+    wanted = next
+    if (next === mode) { panel.show(); return }
+    if (next !== 'quest' && !rig) {
+      panel.waiting(next)
+      void ensureLearning().then(ready => { if (ready && !disposed && wanted === next) choose(next) })
+      return
+    }
+    if ((next !== 'quest' && !list.length) || (next === 'build' && !guide)) return
     mode = next
     canvas.dataset.mode = next
     // Each view starts from the assembled model; building starts at its first step.
@@ -388,93 +465,148 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     panel.show()
     schedule()
   }
+  /** Copies a search term; where the clipboard is not offered (an old WebView) the term is selected for a long press. */
+  function copyTerm(button: HTMLElement) {
+    const term = button.dataset.copy ?? ''
+    const done = () => {
+      button.dataset.copied = ''
+      button.title = 'Kopyalandı'
+      window.setTimeout(() => { delete button.dataset.copied; button.title = 'Kopyala' }, 1400)
+    }
+    const fallback = () => {
+      const range = document.createRange()
+      range.selectNodeContents(button.querySelector('span') ?? button)
+      const chosen = getSelection()
+      chosen?.removeAllRanges()
+      chosen?.addRange(range)
+      try { if (document.execCommand('copy')) done() } catch { /* the selected term can be copied by hand */ }
+    }
+    const clip = navigator.clipboard
+    if (clip && typeof clip.writeText === 'function') clip.writeText(term).then(done, fallback)
+    else fallback()
+  }
   /**
-   * The stage's views and their tools. The view switch sits in the stage's bar; the part tools, the
-   * part card and the build steps open under the model, never over it.
+   * The stage's views and their panels. The view switch sits in the stage's bar; the part tools and
+   * card, the bill of materials and the assembly steps open under the model, never over it.
    */
   function partPanel() {
     const figure = surface.closest('figure') ?? surface.parentElement
     const bar = figure?.querySelector<HTMLElement>('figcaption')
-    const list = rig.parts
     const switcher = document.createElement('div')
     switcher.className = 'bench-modes'
     switcher.setAttribute('role', 'group')
     switcher.setAttribute('aria-label', 'Düzenek görünümü')
-    switcher.innerHTML = modes.filter(item => item.id !== 'build' || guide).map(item =>
-      '<button type="button" data-view="' + item.id + '" aria-pressed="' + (item.id === 'quest') + '">' + item.name + '</button>').join('')
+    switcher.innerHTML = modes.map(item => '<button type="button" data-view="' + item.id + '" aria-pressed="' + (item.id === 'quest') + '"' +
+      (item.tab !== item.name ? ' aria-label="' + item.name + '"' : '') + '><span class="mode-long">' + item.name + '</span><span class="mode-short">' + item.tab + '</span></button>').join('')
+    // Parçalar: the tools, the part list (each row with its path tag) and the card.
     const box = document.createElement('div')
     box.className = 'bench-parts'
     box.hidden = true
     box.innerHTML = '<div class="part-tools" role="group" aria-label="Parça görünümü">' +
       '<button type="button" class="part-explode" aria-pressed="false" aria-keyshortcuts="E">Parçalara ayır</button>' +
       '<button type="button" class="part-colour" aria-pressed="false" aria-keyshortcuts="C">Renk kodu</button></div>' +
-      '<div class="part-list" role="group" aria-label="Parçalar">' + list.map(part => '<button type="button" class="part-chip" data-part="' + part.id +
-        '" aria-pressed="false"><span class="part-swatch" style="background:' + part.color + '"></span>' + escapeHtml(part.name) + '</button>').join('') + '</div>' +
+      '<div class="part-list" role="group" aria-label="Parçalar · sol ve sağ ok önceki ve sonraki parçayı seçer"></div>' +
       '<p class="part-empty">Bir parçaya dokun ya da listeden seç.</p>' +
-      '<section class="part-card" hidden aria-live="polite"><div class="part-head"><span class="part-swatch"></span>' +
-      '<p class="part-name"><strong></strong> <span class="part-group"></span></p>' +
-      '<button type="button" class="part-close" aria-label="Seçimi kaldır" title="Seçimi kaldır (Esc)">×</button></div>' +
-      '<p class="part-plain"></p><p class="part-like"><b>Benzetme · </b><span></span></p><p class="part-without"><b>Olmasaydı · </b><span></span></p>' +
-      '<details class="part-detail"><summary>Ayrıntı</summary><p></p></details></section>'
-    const named = new Map(list.map(part => [part.id, part]))
+      '<section class="part-card" hidden aria-live="polite"></section>'
+    const bom = document.createElement('section')
+    bom.className = 'bench-bom'
+    bom.hidden = true
+    bom.setAttribute('aria-label', 'Malzeme listesi')
     const how = document.createElement('section')
     how.className = 'bench-build'
     how.hidden = true
-    how.setAttribute('aria-label', 'Nasıl yapılır')
-    if (guide) how.innerHTML = '<p class="build-needs"><strong>Gerekenler</strong> ' + escapeHtml(guide.needs.join(', ')) + '</p>' +
-      '<div class="build-nav" role="group" aria-label="Yapım adımı">' +
-      '<button type="button" class="build-prev" aria-label="Önceki adım">‹ Önceki</button>' +
-      '<p class="build-progress"><span class="build-count" aria-live="polite"></span><span class="build-line"><span></span></span></p>' +
-      '<button type="button" class="build-next" aria-label="Sonraki adım">Sonraki ›</button></div>' +
-      '<ol class="build-steps">' + guide.steps.map((item, i) => '<li data-step="' + i + '"><button type="button" class="build-step">' +
-        '<span class="build-text">' + escapeHtml(item.text) + '</span><span class="build-parts">' + item.parts.map(id => named.get(id)).filter(part => part).map(part =>
-          '<span class="build-part" data-part="' + part!.id + '"><span class="part-swatch" style="background:' + part!.color + '"></span>' + escapeHtml(part!.name) + '</span>').join('') +
-        '</span></button></li>').join('') + '</ol>' +
-      '<p class="build-absent" hidden>Soluk adlı parça şu anki görev durumunda sahnede görünmüyor. Görev görünümündeki kumandalar onu sahneye getirir.</p>' +
-      '<p class="build-check"><strong>Kontrol</strong> ' + escapeHtml(guide.check) + '</p>' +
-      '<p class="build-stop"><strong>Durma koşulu</strong> ' + escapeHtml(guide.stop) + '</p>'
+    how.setAttribute('aria-label', 'Montaj sırası')
+    const note = document.createElement('p')
+    note.className = 'bench-loading'
+    note.hidden = true
+    note.setAttribute('role', 'status')
     const tip = document.createElement('span')
     tip.className = 'part-tip'
     tip.hidden = true
     surface.append(tip)
-    if (list.length) {
-      const cueSlot = bar?.querySelector('.bench-cue')
-      if (bar) bar.insertBefore(switcher, cueSlot ?? null)
-      else figure?.append(switcher)
-      figure?.append(box, how)
-      figure?.classList.add('has-views')
-    }
+    const cueSlot = bar?.querySelector('.bench-cue')
+    if (bar) bar.insertBefore(switcher, cueSlot ?? null)
+    else figure?.append(switcher)
+    figure?.append(note, box, bom, how)
+    figure?.classList.add('has-views')
     const hintLong = bar?.querySelector<HTMLElement>('.hint-long'), hintShort = bar?.querySelector<HTMLElement>('.hint-short')
     const views = [...switcher.querySelectorAll<HTMLButtonElement>('button')]
     views.forEach(button => { button.onclick = () => choose(button.dataset.view as Mode) })
     const explode = box.querySelector<HTMLButtonElement>('.part-explode')!
     const paint = box.querySelector<HTMLButtonElement>('.part-colour')!
-    const chips = [...box.querySelectorAll<HTMLButtonElement>('.part-chip')]
+    const listBox = box.querySelector<HTMLElement>('.part-list')!
     const card = box.querySelector<HTMLElement>('.part-card')!
     const empty = box.querySelector<HTMLElement>('.part-empty')!
+    let chips: HTMLButtonElement[] = []
+    let items: HTMLElement[] = []
+    let shownCard = ''
     explode.onclick = () => separate(!apart)
     paint.onclick = () => code(!colour)
-    box.querySelector<HTMLButtonElement>('.part-close')!.onclick = () => { select(''); chips[0]?.focus({ preventScroll: true }) }
-    chips.forEach(chip => { chip.onclick = () => select(chip.dataset.part === selected ? '' : chip.dataset.part!) })
-    const prev = how.querySelector<HTMLButtonElement>('.build-prev'), next = how.querySelector<HTMLButtonElement>('.build-next')
-    const items = [...how.querySelectorAll<HTMLElement>('.build-steps li')]
-    if (prev && next) {
-      prev.onclick = () => goTo(step - 1)
-      next.onclick = () => goTo(step + 1)
+    listBox.onclick = e => {
+      const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('.part-chip')
+      if (chip) select(chip.dataset.part === selected ? '' : chip.dataset.part!)
     }
-    items.forEach((item, i) => { item.querySelector('button')!.onclick = () => goTo(i) })
-    // On the step control the arrows move between steps; they never reach the page turn.
-    const stepKeys = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      goTo(step + (e.key === 'ArrowLeft' ? -1 : 1))
-      e.preventDefault()
-      e.stopPropagation()
+    // The card's own buttons: close, previous and next part, a joined part, a search term to copy.
+    card.onclick = e => {
+      const target = e.target as HTMLElement
+      const button = target.closest<HTMLButtonElement>('button')
+      if (!button) return
+      if (button.classList.contains('part-close')) { select(''); chips[0]?.focus({ preventScroll: true }); return }
+      if (button.classList.contains('copy-chip')) { copyTerm(button); return }
+      const id = button.dataset.part
+      if (id) {
+        select(id)
+        chips.find(chip => chip.dataset.part === id)?.focus({ preventScroll: true })
+      }
     }
-    how.querySelector<HTMLElement>('.build-nav')?.addEventListener('keydown', stepKeys)
-    how.querySelector<HTMLElement>('.build-steps')?.addEventListener('keydown', stepKeys)
+    // Malzeme listesi: a row opens its part's card in the Parçalar view; pointing at one lights it in the model.
+    bom.onclick = e => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('tr[data-part]')
+      if (!row) return
+      const id = row.dataset.part!
+      choose('parts')
+      select(id)
+      chips.find(chip => chip.dataset.part === id)?.focus({ preventScroll: true })
+      card.scrollIntoView({ block: 'nearest' })
+    }
+    const point = (e: Event) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('tr[data-part]')
+      const id = row?.dataset.part ?? ''
+      if (mode === 'bom' && id !== hover) { hover = id; schedule() }
+    }
+    bom.addEventListener('mouseover', point)
+    bom.addEventListener('focusin', point)
+    bom.addEventListener('mouseleave', () => { if (mode === 'bom' && hover) { hover = ''; schedule() } })
+    how.onclick = e => {
+      const target = e.target as HTMLElement
+      if (target.closest('.build-prev')) goTo(step - 1)
+      else if (target.closest('.build-next')) goTo(step + 1)
+      else {
+        const item = target.closest<HTMLElement>('.build-steps > li')
+        if (item && target.closest('.build-step')) goTo(Number(item.dataset.step))
+      }
+    }
+    // In the learning panels the side arrows move through parts or steps; they never reach the page turn.
     const keys = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || mode !== 'parts') return
-      if ((e.target as HTMLElement | null)?.closest('input, select, textarea, summary')) return
+      if (e.altKey || e.ctrlKey || e.metaKey || mode === 'quest') return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, select, textarea')) return
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const by = e.key === 'ArrowLeft' ? -1 : 1
+        if (mode === 'build' && target && how.contains(target)) goTo(step + by)
+        else if (mode === 'parts' && target && box.contains(target)) {
+          step1Part(by)
+          chips.find(chip => chip.dataset.part === selected)?.focus({ preventScroll: true })
+        } else if (mode === 'bom' && target && bom.contains(target)) {
+          const rows = [...bom.querySelectorAll<HTMLButtonElement>('.bom-open')]
+          const at = rows.indexOf(target.closest<HTMLButtonElement>('.bom-open')!)
+          rows[clamp(at + by, 0, rows.length - 1)]?.focus()
+        } else return
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
+      if (mode !== 'parts' || target?.closest('summary')) return
       const key = e.key.toLowerCase()
       if (key === 'e') separate(!apart)
       else if (key === 'c') code(!colour)
@@ -485,16 +617,45 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     }
     figure?.addEventListener('keydown', keys)
     return {
+      /** A learning view was asked for before its data came: say so under the model. */
+      waiting(next: Mode) {
+        views.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === next)))
+        note.hidden = false
+        note.textContent = 'Parça bilgileri yükleniyor…'
+      },
+      failed() {
+        views.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)))
+        note.hidden = false
+        note.textContent = 'Parça bilgileri yüklenemedi. Bağlantını denetleyip görünüm düğmesine yeniden dokun.'
+      },
+      /** Writes the part list, the bill of materials and the steps once the data is here. */
+      fill() {
+        note.hidden = true
+        if (!list.length) {
+          views.forEach(button => { if (button.dataset.view !== 'quest') button.remove() })
+          return
+        }
+        if (!guide) views.find(button => button.dataset.view === 'build')?.remove()
+        listBox.innerHTML = list.map(part => '<button type="button" class="part-chip" data-part="' + part.id + '" aria-pressed="false">' +
+          '<span class="part-swatch" style="background:' + part.color + '"></span>' + escapeHtml(part.name) + ui!.pathTag(part) + '</button>').join('')
+        chips = [...listBox.querySelectorAll<HTMLButtonElement>('.part-chip')]
+        bom.innerHTML = ui!.bomMarkup(list)
+        if (guide) how.innerHTML = ui!.stepsMarkup(guide, list)
+        items = [...how.querySelectorAll<HTMLElement>('.build-steps > li')]
+      },
       show() {
         views.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)))
         const about = modes.find(item => item.id === mode)!
-        if (hintLong && hintShort && list.length) { hintLong.textContent = about.long; hintShort.textContent = about.short }
+        if (hintLong && hintShort) { hintLong.textContent = about.long; hintShort.textContent = about.short }
+        note.hidden = true
         box.hidden = mode !== 'parts'
+        bom.hidden = mode !== 'bom'
         how.hidden = mode !== 'build'
         explode.setAttribute('aria-pressed', String(apart))
         explode.textContent = apart ? 'Birleştir' : 'Parçalara ayır'
         paint.setAttribute('aria-pressed', String(colour))
         chips.forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.part === selected)))
+        const prev = how.querySelector<HTMLButtonElement>('.build-prev'), next = how.querySelector<HTMLButtonElement>('.build-next')
         if (guide && prev && next) {
           prev.disabled = step <= 0
           next.disabled = step >= guide.steps.length - 1
@@ -510,16 +671,11 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
         const part = list.find(item => item.id === selected)
         card.hidden = !part
         empty.hidden = !!part
-        if (!part) return
-        card.querySelectorAll<HTMLElement>('.part-swatch').forEach(swatch => { swatch.style.background = part.color })
+        if (!part) { shownCard = ''; return }
+        if (shownCard === part.id) return
+        shownCard = part.id
         card.style.borderLeftColor = part.color
-        card.querySelector('.part-name strong')!.textContent = part.name
-        card.querySelector('.part-group')!.textContent = part.group
-        card.querySelector('.part-plain')!.textContent = part.plain
-        card.querySelector('.part-like span')!.textContent = part.like
-        card.querySelector('.part-without span')!.textContent = part.without
-        card.querySelector('.part-detail p')!.textContent = part.detail
-        card.querySelector('details')!.open = false
+        card.innerHTML = ui!.cardMarkup(part, list)
       },
       tip(id: string, x: number, y: number) {
         const part = list.find(item => item.id === id)
@@ -536,7 +692,9 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
         const first = modes[0]
         if (hintLong && hintShort) { hintLong.textContent = first.long; hintShort.textContent = first.short }
         switcher.remove()
+        note.remove()
         box.remove()
+        bom.remove()
         how.remove()
         tip.remove()
       },
@@ -619,13 +777,19 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   }
   // Test hooks: where each part can be tapped, and how the parts separate and stand.
   canvas.addEventListener('bench-part-anchors', () => { canvas.dataset.anchors = JSON.stringify(anchors()) })
-  canvas.addEventListener('bench-part-metrics', () => { canvas.dataset.metrics = JSON.stringify(metrics()) })
+  canvas.addEventListener('bench-part-metrics', () => {
+    if (!rig) return
+    canvas.dataset.metrics = JSON.stringify(rig.audit(apartMs))
+    schedule()
+  })
   function anchors() {
+    const rig1 = rig
+    if (!rig1) return {}
     const box = canvas.getBoundingClientRect()
     const found: Record<string, [number, number]> = {}
-    const boxes = rig.measure()
+    const boxes = rig1.measure()
     const spots = new Vector3()
-    for (const part of rig.parts) {
+    for (const part of rig1.parts) {
       const candidates: Vector3[] = []
       const own = boxes.get(part.id)!
       if (own.isEmpty()) continue
@@ -642,85 +806,6 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     }
     return found
   }
-  /**
-   * The physics audit of the parts, for the tests (the exploded-3d checks on mesh boxes): each part's
-   * size (mean of its box sides) and how far it goes; the pairs whose boxes still overlap at full
-   * separation; the pairs that run into each other on the way (24 steps; overlaps already there when
-   * assembled, a part sitting in another's hollow, are excepted); parts that dip under the floor; and,
-   * assembled, the parts that rest on nothing: not on the floor and not, through a chain of touching
-   * parts, on the carrier.
-   */
-  function metrics() {
-    const size = new Vector3(), shared = new Box3(), inner = new Vector3(), other = new Vector3(), grown = new Box3()
-    const volume = (v: Vector3) => Math.max(v.x, .03) * Math.max(v.y, .03) * Math.max(v.z, .03)
-    // Two parts clash when a mesh of one takes up more than 15 % of a mesh of the other.
-    const seen = new Map<string, string>()
-    const clashes = () => {
-      const found: string[] = []
-      const pieces = rig.pieces()
-      const near = (box: Box3) => [box.min, box.max].map(v => [v.x, v.y, v.z].map(n => n.toFixed(2)).join(' ')).join(' … ')
-      rig.parts.forEach((a, i) => rig.parts.slice(i + 1).forEach(b => {
-        const hit = pieces.get(a.id)!.some(one => pieces.get(b.id)!.some(two => {
-          // Faces that only touch are fine: the boxes must overlap by more than 2 hundredths of a unit.
-          shared.copy(one).expandByScalar(-.02)
-          if (shared.isEmpty() || !shared.intersectsBox(two)) return false
-          shared.intersect(two).getSize(inner)
-          const clash = volume(inner) > .15 * Math.min(volume(one.getSize(size)), volume(two.getSize(other)))
-          if (clash && !seen.has(a.id + '|' + b.id)) seen.set(a.id + '|' + b.id, near(one) + ' × ' + near(two))
-          return clash
-        }))
-        if (hit) found.push(a.id + '|' + b.id)
-      }))
-      return found
-    }
-    const at = (ms: number) => { rig.restore(); rig.separate(ms); return rig.measure() }
-    const carriers = new Set(rig.parts.filter(part => part.carrier || part.explode.every(v => v === 0)).map(part => part.id))
-    const restBoxes = new Map([...at(0)].map(([id, box]) => [id, box.clone()]))
-    const rest = new Set(clashes())
-    seen.clear()
-    // Support: touching means mesh boxes within a tenth of a unit; the floor is y = 0.
-    const pieces = rig.pieces()
-    const held = new Set<string>()
-    for (const part of rig.parts) {
-      const own = pieces.get(part.id)!
-      if (carriers.has(part.id) || own.some(piece => piece.min.y <= .06)) held.add(part.id)
-    }
-    for (let grew = true; grew;) {
-      grew = false
-      for (const part of rig.parts) {
-        if (held.has(part.id) || !pieces.get(part.id)!.length) continue
-        const touches = pieces.get(part.id)!.some(one => { grown.copy(one).expandByScalar(.1); return [...held].some(id => pieces.get(id)!.some(two => grown.intersectsBox(two))) })
-        if (touches) { held.add(part.id); grew = true }
-      }
-    }
-    const floating = rig.parts.filter(part => !part.floating && pieces.get(part.id)!.length && !held.has(part.id)).map(part => part.id)
-    // How far each part that rests on nothing is from the nearest part that is held.
-    const gapOf = (a: Box3, b: Box3) => Math.hypot(...(['x', 'y', 'z'] as const).map(axis => Math.max(0, a.min[axis] - b.max[axis], b.min[axis] - a.max[axis])))
-    const gaps = Object.fromEntries(floating.map(id => [id, +Math.min(...pieces.get(id)!.flatMap(one => [...held].flatMap(other => pieces.get(other)!.map(two => gapOf(one, two))))).toFixed(3)]))
-    // A part's size is that of its largest piece (mean of the box sides): a part spread over the scene is not one big block.
-    const sizes = new Map(rig.parts.map(part => [part.id, Math.max(0, ...pieces.get(part.id)!.map(piece => (piece.getSize(size).x + size.y + size.z) / 3))]))
-    const round = (v: Vector3) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]
-    const path = new Set<string>(), floor = new Set<string>()
-    let final: string[] = []
-    const spans = new Map<string, number[][]>()
-    for (let i = 1; i <= 24; i++) {
-      const boxes = at(apartMs * i / 24)
-      for (const pair of clashes()) if (!rest.has(pair)) path.add(pair)
-      // Nothing that leaves goes under the floor, or under where it stood if it already sat below it.
-      boxes.forEach((box, id) => { if (!carriers.has(id) && !box.isEmpty() && box.min.y < Math.min(0, restBoxes.get(id)!.min.y) - .01) floor.add(id) })
-      if (i === 24) boxes.forEach((box, id) => { if (!box.isEmpty()) spans.set(id, [round(box.min), round(box.max)]) })
-      // A carrier (table, ground) holds the others; a box around a whole terrain says nothing about touching it.
-      if (i === 24) final = clashes().filter(pair => pair.split('|').every(id => !carriers.has(id)))
-    }
-    rig.restore()
-    schedule()
-    return {
-      parts: rig.parts.map(part => ({ id: part.id, size: +sizes.get(part.id)!.toFixed(2), shift: +Math.hypot(...part.explode).toFixed(2), box: spans.get(part.id) })),
-      final, path: [...path], floor: [...floor], floating, gaps, stray: rig.stray,
-      // Where each clash was first seen: the two mesh boxes.
-      where: Object.fromEntries([...path, ...final].map(pair => [pair, seen.get(pair) ?? ''])),
-    }
-  }
   const lost = (e: Event) => { e.preventDefault(); if (!disposed) onFailure() }
   canvas.addEventListener('webglcontextlost', lost)
   const reduced = () => schedule()
@@ -728,7 +813,8 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   resize()
   return {
     get renderer() { return gpu ? 'webgl2' : 'canvas2d' },
-    get parts() { return rig.built() },
+    /** Parts that have meshes; empty until a learning view has loaded them. */
+    get parts() { return rig ? rig.built() : [] },
     /** New control values (and page extras); `solved` is true while a checked quest is met. */
     set(values: number[], extra: number[], solved: boolean) {
       const now = performance.now()
@@ -759,7 +845,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
       canvas.removeEventListener('webglcontextlost', lost)
       cancelAnimationFrame(hoverFrame)
       panel.remove()
-      rig.unpaint(); rig.dispose()
+      rig?.unpaint(); rig?.dispose()
       disposeTree(scene); sun.shadow.dispose(); gpu?.dispose(); gpu?.forceContextLoss(); canvas.remove()
       if (own) cue.remove()
       else { cue.textContent = ''; cue.dataset.tone = '' }

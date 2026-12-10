@@ -134,3 +134,12 @@ export function legibleText(kit: Kit) {
     },
   }
 }
+
+/** Is the object drawn: it and every parent up to the root visible. */
+export function drawn(object: Object3D, root: Object3D) {
+  for (let node: Object3D | null = object; node; node = node.parent) {
+    if (!node.visible) return false
+    if (node === root) return true
+  }
+  return false
+}
