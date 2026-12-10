@@ -3,13 +3,14 @@
  * to group values. Pure and DOM-free: the build samples it for poses, the page imports it lazily.
  */
 export const SLOT = 11
+const step = (value: number | undefined) => Math.max(0, Math.min(2, Math.round(Number(value) || 0)))
 
 /** Bench states the build samples (every pair is also sampled in between). */
 export const states: number[][] = [[0, 0, 0], [1, 1, 0], [1, 1, 1], [2, 2, 1], [0, 2, 1], [2, 0, 0]]
 
 export function follow(values: number[]) {
-  const [seen = 0, meaning = 0, other = 0] = values
-  return { seen: SLOT * seen, meaning: SLOT * meaning, gauge: other ? 0 : 88 }
+  const [seen, meaning, other] = [0, 1, 2].map((i) => step(values[i]))
+  return { seen: SLOT * seen, meaning: SLOT * meaning, gauge: other ? 88 : 0 }
 }
 
 const seenWords = ['açıklama', 'görülen', 'tarih']
@@ -21,6 +22,6 @@ export function readout(values: number[]) {
 
 /** Parts the reader can press in the figure: the two staff gauges (rest-world points). */
 export const targets: Record<string, [number, number, number]> = {
-  branch1: [-26, -14, 30],
-  branch2: [14, -13, 14],
+  branch1: [-22, -14, 30],
+  branch2: [12, -24, 13],
 }
