@@ -354,7 +354,8 @@ const processor: Exhibit = k => {
   }
 }
 
-function drive(k: Kit, x: number, name: string, target: number) {
+function drive(k: Kit, x: number, name: string, target: number,
+  screens: readonly string[] = ['—', 'Dosya yok', 'V3 aktarılıyor', 'stok.csv', 'V3 · 26 adet']) {
   const unit = k.group(x, .58, -.43)
   unit.userData.step = target
   k.box(0, .16, 0, 3.48, .32, 2.01, iron, unit)
@@ -375,7 +376,7 @@ function drive(k: Kit, x: number, name: string, target: number) {
   k.box(0, .16, 1.008, 2.76, .135, .024, dark, unit)
   for (const [i, cx] of [-.91, -.72, -.53].entries()) k.box(cx, .20, 1.029, .068, .044, .020, i ? seam : lens, unit)
   engraving(k, name, .54, .24, 1.032, 1.45, unit)
-  const screen = numberPanel(k, x, 2.03, -1.32, 3.36, name, ['—', 'Dosya yok', 'V3 aktarılıyor', 'stok.csv', 'V3 · 26 adet'])
+  const screen = numberPanel(k, x, 2.03, -1.32, 3.36, name, screens)
   k.box(x, 1.16, -1.36, .48, .85, .46, seam)
   screen.face.userData.step = target
   return {
@@ -427,4 +428,10 @@ export const digitalExhibits: Record<string, Exhibit> = {
   'dijital-sistemler/toplayici-bellek': latchMemory,
   'dijital-sistemler/program': processor,
   'dijital-sistemler/arsiv': storageTransfer,
+}
+
+// Parts shared with the "Kendin dene" bench scenes in src/benches/.
+export {
+  iron, steel, seam, ox, base as baseColor, bakelite, brass, gold, cream, off, lens, dark,
+  engraving, energized, plinth, plate, numberPanel, lamp, rocker, terminal as post, cable, knife, flipFlag, card, drive,
 }

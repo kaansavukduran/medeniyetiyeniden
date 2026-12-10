@@ -586,3 +586,6 @@ export const scienceExhibits: Record<string, Exhibit> = {
   'ileri-uretim/model-dogrulama': modelSource,
   'ileri-uretim/devir': handover,
 }
+
+// Parts shared with the "Kendin dene" bench scenes in src/benches/.
+export { iron, frame, brass, steel, paper, teal, plum, red, base, bolts, ring, glassLens, ray, canvasPanel, terminal, stand, opticalRails, sampleCup, witnessCross, folder }

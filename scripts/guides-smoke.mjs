@@ -13,7 +13,7 @@ const files = (await readdir(chapterPath)).filter(name => name.endsWith('.ts')).
 const chapters = await Promise.all(files.map(async name => (await import(new URL(name, chapterPath))).default))
 const pages = chapters.flatMap(chapter => chapter.pages.map(page => ({ key: chapter.id + '/' + page.id, title: page.title, lab: page.lab })))
 // Chapters whose "Kendin dene" pages have a 3D bench scene (tests/benches.test.ts keeps the same list).
-const benchPages = chapters.flatMap((chapter, index) => index < 4 ? chapter.pages.filter(page => page.lab !== 'alignment').map(page => ({ key: chapter.id + '/' + page.id, lab: page.lab })) : [])
+const benchPages = chapters.flatMap(chapter => chapter.pages.filter(page => page.lab !== 'alignment').map(page => ({ key: chapter.id + '/' + page.id, lab: page.lab })))
 assert.equal(pages.length, 41, 'Kitabın kayıtlı sayfaları')
 assert.equal(new Set(pages.map(page => page.key)).size, pages.length, 'Sayfa adresleri benzersiz olmalı')
 
