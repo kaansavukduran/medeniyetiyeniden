@@ -42,7 +42,8 @@ export function blend(view: BenchView, index: number, place: (value: number) => 
 /** A sign whose text can change: a fixed canvas redrawn in place, so WebGL and Canvas 2D share it. */
 export interface Sign {
   sprite: Sprite
-  set(text: string, tone?: 'plain' | 'good' | 'bad' | 'note'): void
+  /** `edge`: a colour strip down the sign's left side, as on the part labels. */
+  set(text: string, tone?: 'plain' | 'good' | 'bad' | 'note', edge?: string): void
 }
 const tones = { plain: ['#192f2c', '#fff1ca'], good: ['#2f6b47', '#f3fbe8'], bad: ['#8f3424', '#fff0e2'], note: ['#e9d9ae', '#2a2a1c'] }
 
@@ -57,6 +58,25 @@ export class Kit {
   /** Scale numbers and axis marks: they keep their size and place, so they stay on their ticks. */
   keep(...sprites: Sprite[]) {
     for (const text of this.texts) if (sprites.indexOf(text.sprite) >= 0) text.fixed = true
+  }
+  private current = ''
+  /**
+   * Starts the meshes of a learnable part (src/exhibits/parts.ts). Everything added to the scene since
+   * the previous call, wherever it hangs, belongs to the previous part; what follows belongs to `id`.
+   */
+  part(id: string) {
+    this.claim()
+    this.current = id
+  }
+  /** Gives `objects` and everything under them to part `id`, whichever part was current when they were built. */
+  assign(id: string, ...objects: Object3D[]) {
+    for (const object of objects) object.traverse(node => { node.userData.part = id })
+  }
+  /** Gives every object not yet claimed to the current part. The stage calls it once after building. */
+  claim() {
+    const id = this.current
+    if (!id) return
+    this.root.traverse(object => { if (object !== this.root && object.userData.part === undefined) object.userData.part = id })
   }
   private readonly cube = new BoxGeometry(1, 1, 1)
   private readonly globe = new SphereGeometry(1, 18, 12)
@@ -150,21 +170,26 @@ export class Kit {
     parent.add(sprite)
     this.texts.push({sprite,ink:48/canvas.height})
     let shown = ''
-    return { sprite, set(text, tone = 'plain') {
-      const key = tone + '|' + text
+    return { sprite, set(text, tone = 'plain', edge = '') {
+      const key = tone + '|' + edge + '|' + text
       if (key === shown || !ctx) return
       shown = key
       sprite.visible = !!text
       if (!text) return
       ctx.clearRect(0,0,canvas.width,canvas.height)
       ctx.font = '600 48px sans-serif'
-      const w = Math.min(canvas.width, Math.ceil(ctx.measureText(text).width) + 30)
+      const strip = edge ? 16 : 0
+      const w = Math.min(canvas.width, Math.ceil(ctx.measureText(text).width) + 30 + strip)
       const [back, ink] = tones[tone]
       ctx.fillStyle = back
       ctx.fillRect(0,0,w,canvas.height)
+      if (edge) {
+        ctx.fillStyle = edge
+        ctx.fillRect(0,0,strip,canvas.height)
+      }
       ctx.fillStyle = ink
       ctx.textBaseline = 'middle'
-      ctx.fillText(text,15,canvas.height/2+1,canvas.width-30)
+      ctx.fillText(text,15+strip,canvas.height/2+1,canvas.width-30-strip)
       // Only the drawn part of the canvas is shown: the same crop is read by the Canvas 2D painter.
       texture.repeat.set(w/canvas.width,1)
       texture.needsUpdate = true

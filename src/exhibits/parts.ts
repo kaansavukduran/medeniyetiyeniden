@@ -1,0 +1,86 @@
+/*
+ * Learnable parts of the "Kendin dene" bench scenes (README.md, "Kendin dene sahneleri").
+ * No imports, so the unit tests can load this file and the part lists on their own.
+ */
+type Point = [number, number, number]
+
+/** One part a reader can name, take apart, colour code and select. */
+export interface BenchPart {
+  /** Unique within its scene; the scene marks its meshes with `kit.part(id)`. */
+  id: string
+  name: string
+  /** Parts of one group share a hue family in the colour code. */
+  group: string
+  /** Flat colour of the colour code, also the list swatch and the label edge. */
+  color: string
+  /** Where the part goes at full separation, in scene units, along the way it really comes off. */
+  explode: Point
+  /** Order of separation: 0 leaves first. Each stage starts when the one before is half way. */
+  stage: number
+  /** The part that holds the others (table, ground, frame) stays put: explode [0, 0, 0]. */
+  carrier?: boolean
+  /** One plain sentence: what it is and what it does. */
+  plain: string
+  /** An everyday comparison. */
+  like: string
+  /** What happens without it. */
+  without: string
+  /** A short extra, shown when the card is opened further. */
+  detail: string
+}
+
+/**
+ * Colour families for the colour code. Light enough to read on the dark stage; within a family the
+ * shades differ in lightness so neighbouring parts of one group stay apart.
+ */
+export const hue = {
+  red: ['#f0715f', '#f7a08c', '#d9574a'],
+  orange: ['#f28d3c', '#f8b673', '#dd7a2a'],
+  yellow: ['#f2c94c', '#f8e08a', '#d8ae33'],
+  green: ['#72cf7f', '#a8e6a0', '#4fb066'],
+  teal: ['#4cc3b6', '#8ddfd2', '#33a598'],
+  blue: ['#5eaaf2', '#97c9f8', '#4a8fdc'],
+  violet: ['#ab8df0', '#cab6f8', '#9070e2'],
+  pink: ['#ef82ba', '#f6add2', '#d8649f'],
+  sand: ['#d9c8a2', '#bcae92', '#e9dcc0'],
+} as const
+
+/** Relative luminance (WCAG) of a #rrggbb colour. */
+export function luminance(hex: string) {
+  const channel = (at: number) => {
+    const v = parseInt(hex.slice(at, at + 2), 16) / 255
+    return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
+  }
+  return .2126 * channel(1) + .7152 * channel(3) + .0722 * channel(5)
+}
+
+/** Distance between two #rrggbb colours, 0..441. */
+export function colorDistance(a: string, b: string) {
+  let sum = 0
+  for (const at of [1, 3, 5]) sum += (parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16)) ** 2
+  return Math.sqrt(sum)
+}
+
+/** Time one stage takes to separate, in milliseconds. */
+export const stageMs = 620
+
+/** The distinct stages of a part list in order, so stage numbers may skip. */
+export function stageOrder(parts: BenchPart[]) {
+  return [...new Set(parts.map(part => part.stage))].sort((a, b) => a - b)
+}
+
+/** Length of a full separation with `stages` stages, each starting when the one before is half done. */
+export function explodeMs(stages: number) {
+  return stages ? stageMs * (stages + 1) / 2 : 0
+}
+
+const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+
+/**
+ * Eased separation of the stage at position `rank` (0 = first to leave) when the separation clock
+ * reads `ms`. Stage r runs from r × half a stage for one stage length.
+ */
+export function stageProgress(ms: number, rank: number) {
+  const t = (ms - rank * stageMs / 2) / stageMs
+  return ease(Math.max(0, Math.min(1, t)))
+}

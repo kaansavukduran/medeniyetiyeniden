@@ -48,3 +48,39 @@
   .hint-long { display: none; }
   .hint-short { display: inline; }
 }
+
+/* Taking the bench apart (src/exhibits/bench.ts): tools, part list and the selected part's card under the model. */
+.bench-parts { padding: 6px 10px 8px; background: #1b332e; border-top: 1px solid #6b82724d; color: #f0e9d4; }
+.part-tools { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -3px 4px; }
+.part-tools button, .part-chip {
+  margin: 3px; padding: 5px 10px; min-height: 34px; border: 1px solid #6f8b80; border-radius: 4px;
+  background: #24403a; color: #f3ead2; font: 600 .82rem/1.2 var(--body); cursor: pointer;
+}
+.part-tools button[aria-pressed="true"] { background: #e7c780; border-color: #e7c780; color: #1c2a26; }
+.part-tools button:focus-visible, .part-chip:focus-visible, .part-close:focus-visible { outline: 3px solid #e7c780; outline-offset: 1px; }
+.part-list { display: flex; flex-wrap: wrap; margin: 0 -3px; }
+.part-chip { display: inline-flex; align-items: center; padding: 4px 9px 4px 6px; min-height: 32px; font-weight: 560; }
+.part-chip[aria-pressed="true"] { background: #f3ead2; color: #1c2a26; border-color: #f3ead2; }
+.part-swatch { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px #0000004d; }
+.part-card { margin: 8px 0 2px; padding: 9px 11px; border-radius: 4px; background: #f8f1df; color: #1f2b27; border-left: 5px solid #e7c780; }
+.part-card[hidden] { display: none; }
+.part-head { display: flex; align-items: flex-start; }
+.part-head .part-swatch { width: 16px; height: 16px; margin-top: 2px; }
+.part-name { flex: 1 1 auto; margin: 0; font-size: .95rem; }
+.part-group { color: #5c665f; font-size: .8rem; font-weight: 500; margin-left: 4px; }
+.part-close { flex: none; width: 32px; height: 32px; margin: -5px -6px 0 6px; border: 0; border-radius: 4px; background: transparent; color: #33423c; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.part-card p { margin: 6px 0 0; font-size: .88rem; line-height: 1.42; }
+.part-card b { color: #3f5a4c; }
+.part-detail { margin-top: 6px; font-size: .86rem; }
+.part-detail summary { cursor: pointer; color: #3f5a4c; font-weight: 650; }
+.part-tip { position: absolute; z-index: 2; padding: 3px 8px; border-radius: 4px; background: #192f2c; color: #fff1ca;
+  font: 600 .8rem/1.3 var(--body); pointer-events: none; white-space: nowrap; box-shadow: 0 2px 6px #0006; }
+.part-tip[hidden] { display: none; }
+@media (max-width: 560px) {
+  /* Phones: one row of tools, the list scrolls sideways instead of stacking over the controls. */
+  .bench-parts { padding: 4px 8px 6px; }
+  .part-tools { margin-bottom: 2px; }
+  .part-tools button { min-height: 36px; }
+  .part-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .part-chip { flex: none; white-space: nowrap; }
+}

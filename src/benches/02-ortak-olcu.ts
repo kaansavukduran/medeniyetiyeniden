@@ -9,24 +9,34 @@ function own(mesh: Mesh) {
 }
 
 const straightedge: BenchExhibit = k => {
+  k.part('tezgah')
   table(k)
   mount(k, -.65, -.2, 6.65, 2.71)
+  k.part('kagit')
   k.box(-.65, .589, -.2, 6.46, .075, 2.47, c.cream)
+  k.part('dayanak')
   rail(k, -.65, -1.62, 6.62, .62)
+  k.part('pim')
   for (const x of [-3.52, 2.27]) {
     k.cylinder(x, .754, -.18, .088, .12, .34, c.brass, undefined, 16)
     bolt(k, x, .70, -1.36)
   }
+  k.part('cita')
   const board = k.group(-.625, .76, -.18)
   const slices = Array.from({ length: 23 }, (_, i) => k.box(i * .25 - 2.75, 0, -.24, .269, .18, .54, i % 5 ? c.wood : c.edge, board))
   const trace = (color: string) => Array.from({ length: 22 }, () => k.box(0, .636, 0, 1, .017, .045, color))
+  k.part('iz-1')
   const first = trace(c.green)
+  k.part('iz-2')
   const second = trace(c.red)
   // The gap between the two traces at mid-length, read on the dial; the notebook shows what was written.
+  k.part('gosterge')
   const gauge = dial(k, 3.42, 1.71, -.12, 'mm')
   mount(k, 3.42, -.26, 1.28, 1.27)
+  k.part('aralik')
   const gapMark = k.group(-.625, .66, -.18)
   const gapBar = k.box(0, 0, 0, .06, .09, 1, c.copper, gapMark)
+  k.part('defter')
   const notebook = k.group(1.25, .62, 1.45)
   k.box(0, 0, 0, 2.2, .06, .85, c.oak, notebook)
   k.box(0, .04, 0, 2.05, .03, .72, c.cream, notebook)
@@ -64,22 +74,29 @@ const straightedge: BenchExhibit = k => {
 }
 
 const ruler: BenchExhibit = k => {
+  k.part('tezgah')
   table(k, c.walnut)
   mount(k, 0, -.15, 7.6, 3.06)
   for (const z of [-1.86, 1.39]) rail(k, 0, z, 7.66)
+  k.part('ana')
   rulerModel(k, -3.17, -.85, c.greenLight)
+  k.part('kopya')
   const copy = rulerModel(k, -3.17, .1, c.bright)
   // Two guide lines through the reference's 0 and 50 mm marks.
+  k.part('hiza')
   const zeroLine = k.box(-3.17, .78, -.35, .03, .03, 1.2, c.green)
   const fiftyLine = k.box(1.83, .78, -.35, .03, .03, 1.2, c.green)
   own(zeroLine); own(fiftyLine)
+  k.part('isaret')
   const zeroDot = k.sphere(-3.17, .8, .38, .07, c.red)
   const fiveDot = k.sphere(1.83, .8, .38, .07, c.red)
+  k.part('tutamak')
   const handle = k.group(-2.41, .88, .72)
   k.box(0, -.11, 0, .56, .18, .36, c.steel, handle)
   k.cylinder(0, .03, 0, .21, .19, .24, c.brass, handle, 13)
-  k.label('ANA CETVEL', -.66, 1.22, -1.45, 1.92)
-  k.label('KOPYA', -.78, .79, 1.65, 1.2)
+  k.assign('ana', k.label('ANA CETVEL', -.66, 1.22, -1.45, 1.92))
+  k.assign('kopya', k.label('KOPYA', -.78, .79, 1.65, 1.2))
+  k.part('tezgah')
   const notebook = k.sign(2.45, 1.35, 1.75, .4)
   const records = ['Hata yok', 'Sıfır kayması', 'Aralık hatası', 'İkisi de']
   return view => {
@@ -103,25 +120,33 @@ const ruler: BenchExhibit = k => {
 }
 
 const area: BenchExhibit = k => {
+  k.part('tezgah')
   table(k, c.wood)
   const pitch = .48
   const x0 = -3.2, z0 = -1.95
   mount(k, x0 + 4 * pitch - .1, z0 + 4 * pitch - .1, 8 * pitch + .55, 8 * pitch + .55)
   // Faint outline of every square metre the dials can reach.
+  k.part('izgara')
   for (let i = 0; i <= 8; i++) {
     k.box(x0 + i * pitch, .69, z0 + 4 * pitch, .012, .01, 8 * pitch, c.greenDark)
     k.box(x0 + 4 * pitch, .69, z0 + i * pitch, 8 * pitch, .01, .012, c.greenDark)
   }
+  k.part('uzunluk')
   const base = k.group(x0, .72, z0)
   // The carpenter's square along the two measured edges.
   const armX = k.box(0, 0, -.2, 1, .14, .26, c.brass, base)
+  k.part('genislik')
   const armZ = k.box(-.2, 0, 0, .26, .14, 1, c.brass, base)
+  k.part('karolar')
   const tiles = Array.from({ length: 64 }, (_, i) => {
     const tile = k.box((i % 8 + .5) * pitch, -.02, (Math.floor(i / 8) + .5) * pitch, pitch - .05, .06, pitch - .05, c.greenLight, base)
     return { tile, x: i % 8, z: Math.floor(i / 8), color: own(tile) }
   })
+  k.part('uzunluk')
   const lengthSign = k.sign(0, 0, 0, .34)
+  k.part('genislik')
   const widthSign = k.sign(0, 0, 0, .34)
+  k.part('karolar')
   const total = k.sign(2.45, 1.6, .3, .46)
   return view => {
     const [length, width] = view.shown
@@ -145,10 +170,13 @@ const area: BenchExhibit = k => {
 }
 
 const fit: BenchExhibit = k => {
+  k.part('tezgah')
   table(k, c.wood)
   mount(k, .1, 0, 7.91, 3.32)
+  k.part('kizak')
   rail(k, .08, -1.26, 7.4)
   rail(k, .08, 1.22, 7.4)
+  k.part('mastar')
   const unit = .071
   const gap = 22 * unit
   for (const side of [-1, 1]) {
@@ -158,7 +186,9 @@ const fit: BenchExhibit = k => {
     k.box(1.18, .9, z, 2.61, .06, .46, c.steel)
     for (const x of [.09, .70, 1.54, 2.18]) bolt(k, x, .94, z)
   }
+  k.part('dayama')
   k.box(2.64, .76, 0, .26, .36, 2.46, c.greenDark)
+  k.part('mastar')
   k.label('MASTAR · 22 mm', 2.75, 1.45, 1.05, 1.9)
   // Each piece waits in front of the gauge, enters it when narrow enough and is marked by the result.
   const piece = (tint: string, name: string) => {
@@ -169,9 +199,13 @@ const fit: BenchExhibit = k => {
     const state = own(flag)
     return { group, body, flag: state, marker: flag }
   }
-  const pieces = [piece(c.edge, '1'), piece(c.greenLight, '2')]
+  k.part('parca-1')
+  const first = piece(c.edge, '1')
+  const firstSign = k.sign(0, 1.2, 1.6, .4)
+  k.part('parca-2')
+  const pieces = [first, piece(c.greenLight, '2')]
   // The first sign stands in front of the gauge and the second behind it, so they never cover each other.
-  const signs = [k.sign(0, 1.2, 1.6, .4), k.sign(0, 1.2, -1.75, .4)]
+  const signs = [firstSign, k.sign(0, 1.2, -1.75, .4)]
   return view => {
     pieces.forEach(({ group, body, flag, marker }, index) => {
       const width = view.shown[index]

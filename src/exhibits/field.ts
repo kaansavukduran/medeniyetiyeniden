@@ -116,6 +116,8 @@ function terrainSection(k: Kit, sides: P[][]) {
   k.root.add(new Mesh(geometry,new MeshStandardMaterial({vertexColors:true,roughness:.92,side:DoubleSide})))
 }
 function shore(k: Kit, dry = false, lush = true) {
+  // Bench scenes (src/benches) name the bank and the creek as two learnable parts.
+  k.part('kiyi')
   terrainMaterial(k)
   const nx = 48
   const nz = 34
@@ -178,6 +180,7 @@ function shore(k: Kit, dry = false, lush = true) {
       }
     }
   }
+  k.part('dere')
   const surface = new BufferGeometry()
   const count = 43
   const stream = new Float32Array(count * 6)

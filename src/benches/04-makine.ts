@@ -8,15 +8,19 @@ type Group = ReturnType<Parameters<BenchExhibit>[0]['group']>
 const turn = Math.PI * 2
 
 const lever: BenchExhibit = k => {
+  k.part('tezgah')
   table(k, c.walnut)
   mount(k, 0, 0, 2.2, 2.57)
   const pivotY = 1.72
+  k.part('ayak')
   for (const side of [-1, 1]) {
     const z = side * .77
     k.rod([-.71, .58, z], [0, pivotY, z], .184, c.greenDark)
     k.rod([.71, .58, z], [0, pivotY, z], .184, c.greenDark)
   }
+  k.part('pim')
   k.rod([0, pivotY, -1.05], [0, pivotY, 1.06], .16, c.brass)
+  k.part('kol')
   const beam = k.group(0, pivotY, 0)
   k.box(0, 0, 0, 7.1, .16, .49, c.oak, beam)
   k.box(0, .093, 0, 7.05, .056, .43, c.wood, beam)
@@ -30,10 +34,13 @@ const lever: BenchExhibit = k => {
     k.cylinder(0, -.25, 0, .3, .32, .5, tint, weight, 16)
     return { group, weight }
   }
+  k.part('yuk')
   const load = hanger(c.copper)
-  const effort = hanger(c.greenLight)
   const loadSign = k.sign(0, 0, 0, .4)
+  k.part('kuvvet')
+  const effort = hanger(c.greenLight)
   const effortSign = k.sign(0, 0, 0, .4)
+  k.part('gosterge')
   const gauge = dial(k, 3.6, 1.8, -1.35, 'N·cm')
   mount(k, 3.6, -1.35, 1.16, 1.05)
   return view => {
@@ -56,6 +63,7 @@ const lever: BenchExhibit = k => {
 }
 
 const gears: BenchExhibit = k => {
+  k.part('tezgah')
   table(k, c.walnut)
   mount(k, -.3, 0, 7.6, 4.17)
   const leftX = -2.45
@@ -67,18 +75,25 @@ const gears: BenchExhibit = k => {
     k.cylinder(0, .94, 0, .22, .26, .27, c.steel, group, 20)
     return group
   }
+  k.part('giris-yatak')
   pedestal(leftX)
+  k.part('cikis-yatak')
   const rightPost = pedestal(0)
   // Every wheel the dials offer, made once; the chosen pair is shown.
   const inputs = new Map<number, Group>()
   const outputs = new Map<number, Group>()
+  k.part('giris-disli')
   for (let teeth = 8; teeth <= 24; teeth += 2) inputs.set(teeth, gear(k, leftX, teeth, c.brass))
+  k.part('cikis-disli')
   for (let teeth = 12; teeth <= 32; teeth += 2) outputs.set(teeth, gear(k, 0, teeth, c.greenLight))
   for (const wheel of [...inputs.values(), ...outputs.values()]) wheel.scale.setScalar(size)
+  k.part('kol')
   const crank = k.group(leftX, 0, 0)
   k.rod([0, 1.5, 0], [.5, 1.5, 0], .06, c.steel, crank)
   k.cylinder(.5, 1.62, 0, .09, .12, .24, c.walnut, crank, 14)
+  k.part('giris-disli')
   const inputSign = k.sign(leftX, 2.45, .4, .4)
+  k.part('cikis-disli')
   const outputSign = k.sign(0, 2.75, .4, .4)
   // The crank keeps turning the input slowly, one turn in about eight seconds; the pair stays in mesh.
   const drive = phase()
@@ -107,26 +122,35 @@ const gears: BenchExhibit = k => {
 const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('tr-TR')
 
 const maintenance: BenchExhibit = k => {
+  k.part('tezgah')
   table(k)
   mount(k, -2, -.14, 3.86, 2.09)
   rail(k, -2, -.77, 3.66)
   rail(k, -2, .48, 3.68)
+  k.part('dayanak')
   for (const x of [-3.45, -.57]) k.box(x, .976, -.14, .44, .69, .91, c.greenDark)
+  k.part('yatak')
   const lifted = k.group(-.57, 1.32, -.14)
   openCollar(0, 0, 0, .237, .078, c.greenLight, lifted)
   openCollar(-3.45, 1.32, -.14, .237, .078, c.greenLight, k.root)
+  k.part('altlik')
   const shim = k.box(-.57, 1.251, -.14, .55, .055, .93, c.bright)
+  k.part('mil')
   const shaft = axisMesh(k, .105, c.brass)
+  k.part('rotor')
   const rotor = k.group(-2.43, 1.32, -.14)
   const disk = k.cylinder(0, 0, 0, .41, .41, .235, c.copper, rotor, 26)
   disk.rotation.z = Math.PI / 2
   k.box(.132, .25, 0, .043, .23, .11, c.bright, rotor)
   // The cover that rubs on the rotor: removed when the reader takes it off.
+  k.part('kapak')
   const cover = k.group(-2.43, 1.32, -.14)
   openCollar(0, 0, 0, .577, .11, c.steel, cover, Math.PI)
   k.box(0, .59, 0, .37, .08, .32, c.green, cover)
   bolt(k, 0, .64, 0, cover)
+  k.part('yag')
   const oil = Array.from({ length: 6 }, (_, i) => k.sphere(-3.3 + i * .48, 1.44, -.06, .06, '#d6a43a'))
+  k.part('cizelge')
   const chart = k.group(2.34, 1.99, -.33)
   k.box(0, 0, 0, 2.72, 2.03, .14, c.oak, chart)
   k.box(0, .011, .086, 2.5, 1.85, .051, c.cream, chart)
