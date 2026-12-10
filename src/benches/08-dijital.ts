@@ -115,6 +115,8 @@ const memory: BenchExhibit = k => {
   const memoryPath = cable(k, [[2.43, 1.01, -.25], [2.87, 1.01, -.25], [2.87, .85, -.25], [3.07, .85, -.25]], lens)
   const carryPath = cable(k, [[-.62, .82, .18], [-.12, .82, .18], [-.12, .82, .96], [2.15, .82, .96]])
   const kept = k.sign(3.67, 2.95, -.16, .4)
+  // The panels' digits are small on a phone; the sign repeats them.
+  const sumSign = k.sign(.12, 3.05, -.82, .38)
   return view => {
     const [x, y, w, stored] = view.values
     a.set(view.shown[0]); b.set(view.shown[1]); write.set(view.shown[2])
@@ -126,6 +128,7 @@ const memory: BenchExhibit = k => {
     inputA(!!x, t); inputB(!!y, t + .3)
     sumPath(!!(x ^ y), t); carryPath(!!(x & y), t + .22)
     memoryPath(!!(w && x ^ y), t + .18)
+    sumSign.set('Toplam ' + (x ^ y) + ' · elde ' + (x & y), 'note')
     kept.set('Bellek · ' + stored + (w ? ' · yazılıyor' : ' · korunuyor'), view.solved > .5 ? 'good' : 'plain')
   }
 }

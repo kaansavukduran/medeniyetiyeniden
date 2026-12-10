@@ -228,7 +228,66 @@ try {
     phoneTabs.moves.map(move => move.tab + ' ' + move.top + '/' + move.scroll).join(', '))
   const tapTarget = await phone.page.evaluate(() => Math.min(...[...document.querySelectorAll('.manual-tab')].map(tab => tab.getBoundingClientRect().height)))
   check('390x844 tabs are at least 44 px tall', tapTarget >= 44, String(tapTarget))
+  // Kendin dene on a phone: the model runs almost edge to edge, its signs stay legible and apart, the cue sits in the bar.
+  await phone.page.click('[data-mode="free"]')
+  const phoneBench = phone.page.locator('.lesson-free .bench-canvas[data-renderer]')
+  await phoneBench.waitFor({ state: 'visible', timeout: 8000 })
+  await phoneBench.scrollIntoViewIfNeeded()
+  await phone.page.waitForTimeout(400)
+  const wide = await phone.page.evaluate(() => {
+    const canvas = document.querySelector('.lesson-free .bench-canvas')
+    return { width: Math.round(canvas.closest('.bench-stage').getBoundingClientRect().width), font: Number(canvas.dataset.textPx), overlaps: Number(canvas.dataset.textOverlaps) }
+  })
+  check('390x844 the Kendin dene model is at least 340 px wide', wide.width >= 340, wide.width + ' px')
+  check('390x844 the model\'s signs have letters of at least 11 px and do not cover each other', wide.font >= 11 && wide.overlaps === 0, JSON.stringify(wide))
+  await phone.page.click('.lesson-free .quest-check')
+  await phone.page.waitForTimeout(150)
+  const cue = await phone.page.evaluate(() => {
+    const note = document.querySelector('.lesson-free .bench-cue').getBoundingClientRect()
+    const model = document.querySelector('.lesson-free .bench-canvas').getBoundingClientRect()
+    return { tone: document.querySelector('.lesson-free .bench-cue').dataset.tone, apart: note.top >= model.bottom - .5 || note.bottom <= model.top + .5 }
+  })
+  check('390x844 the task cue shows in the stage bar, outside the model', cue.tone === 'bad' && cue.apart, JSON.stringify(cue))
   await phone.context.close()
+
+  // Phone page curl: the turning sheet is the visible part of the page and carries the live 3D frame;
+  // the page underneath shows its own model's first frame instead of an empty stage.
+  const curler = await open(browser, '#/ilk-72-saat/su', { view: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } })
+  await curler.page.waitForSelector('.guide-stage .exhibit-canvas[data-renderer]')
+  await curler.page.locator('.guide-stage').evaluate(stage => stage.scrollIntoView({ block: 'center' }))
+  await curler.page.waitForTimeout(2200)
+  const stageBox = await curler.page.locator('.guide-stage').boundingBox()
+  const edge = await curler.page.locator('.flip-zone-next').boundingBox()
+  const touch = await curler.context.newCDPSession(curler.page)
+  const from = { x: edge.x + edge.width - 4, y: stageBox.y + stageBox.height * .55 }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+  for (let step = 1; step <= 6; step++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x - step * 14, y: from.y }] })
+  await curler.page.waitForTimeout(150)
+  const leaf = await curler.page.evaluate(() => {
+    const painted = canvas => {
+      if (!canvas || !canvas.width) return 0
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let count = 0
+      for (let i = 3; i < data.length; i += 4 * 97) if (data[i]) count++
+      return count
+    }
+    const front = document.querySelector('.flip-front canvas.exhibit-canvas')
+    const page = document.querySelector('.flip-page').getBoundingClientRect()
+    const box = front.getBoundingClientRect()
+    const centre = { x: box.left + box.width / 2 - page.left, y: box.top + box.height / 2 - page.top }
+    const points = [...document.querySelector('.flip-front').style.clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map(m => ({ x: +m[1], y: +m[2] }))
+    let inside = false
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const a = points[i], b = points[j]
+      if ((a.y > centre.y) !== (b.y > centre.y) && centre.x < (b.x - a.x) * (centre.y - a.y) / (b.y - a.y) + a.x) inside = !inside
+    }
+    return { front: painted(front), shown: inside, under: painted(document.querySelector('.flip-under .exhibit-surface canvas')), wide: document.documentElement.scrollWidth - innerWidth, scroll: Math.round(scrollY) }
+  })
+  check('390x844 the turning sheet carries the live 3D frame where the reader sees it', leaf.front > 50 && leaf.shown && leaf.wide <= 0, JSON.stringify(leaf))
+  check('390x844 the page under the curl shows its model\'s first frame', leaf.under > 50, JSON.stringify(leaf))
+  await shot(curler.page, 'mobile-mid-curl')
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await curler.context.close()
 
   // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
   const night = await open(browser, '#/ilk-72-saat/ilk-gece')

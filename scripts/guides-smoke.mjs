@@ -217,6 +217,10 @@ async function freeActivities(context) {
   assert(!(await canvas.screenshot()).equals(lifted), 'Yatak yüksekliği 3B modeli değiştirmeli')
   assert.match(await mill.locator('.orbit-feedback .bench-reading').innerText(), /Yükseklik farkı · 0 mm/)
   assert.equal(await mill.locator('[data-atlas-view], .anatomy-svg').count(), 0, 'Teknik levha kaldırıldı')
+  // The shaft model carries the same task cue as the benches, in its title bar.
+  await mill.locator('.lesson-free .quest-check').click()
+  assert.equal(await mill.locator('.alignment-orbit .orbit-title .bench-cue').getAttribute('data-tone'), 'good', 'Mil modelinde Görev tamam işareti')
+  assert.equal(await mill.locator('.alignment-orbit .orbit-title .bench-cue').innerText(), '✓ Görev tamam')
   await mill.close()
   console.log('Dört serbest uygulama başarılı: saha gözlemi, kaplin, ikilik sayı ve kumandalarla değişen döndürülebilir mil.')
 }
@@ -267,6 +271,8 @@ async function benches(context) {
       await page.waitForTimeout(650)
       const after = await painted(canvas)
       assert(!after.equals(before), 'Kumanda 3B düzeneği değiştirmeli')
+      const text = await canvas.evaluate(el => ({ font: Number(el.dataset.textPx), overlaps: Number(el.dataset.textOverlaps) }))
+      assert(text.font >= 11 && text.overlaps === 0, 'Tabelalar en az 11 px harfle ve üst üste binmeden çizilmeli · ' + JSON.stringify(text))
       const box = await canvas.boundingBox()
       const x = box.x + box.width / 2, y = box.y + box.height / 2
       await page.mouse.move(x, y)
@@ -475,6 +481,14 @@ async function phone() {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
   const canvas = await openModel(page)
   assert((await canvas.boundingBox()).y < 844, 'Telefonun ilk ekranında 3B sahne olmalı')
+  assert((await canvas.boundingBox()).width >= 340, 'Telefonda 3B sahne en az 340 px genişlikte olmalı')
+  await canvas.scrollIntoViewIfNeeded()
+  // Every label left on the scene (most of this one are engraved plates) is drawn with letters of at least 11 px.
+  await page.waitForFunction(() => {
+    const font = document.querySelector('.guide-stage canvas').dataset.textPx
+    return font !== undefined && (Number(font) === 0 || Number(font) >= 11)
+  })
+  await page.evaluate(() => scrollTo(0, 0))
   const initial = await painted(canvas)
   const bounds = await canvas.boundingBox()
   const client = await context.newCDPSession(page)

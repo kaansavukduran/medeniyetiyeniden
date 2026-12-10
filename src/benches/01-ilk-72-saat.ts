@@ -128,7 +128,38 @@ const sitePlaces: Record<CampMapId, [number, number][]> = (() => {
     transfer: [ridge, stoneTerrace, bed, upperFlat, crossing, lowTerrace],
   }
 })()
-const pieceOffset: [number, number][] = [[-.08, -.05], [.2, .26], [-.24, .24], [.26, -.2]]
+/** Width of each piece across the reader's view at full size: shelter, water can, waste point, exit. */
+const pieceWidth = [1.08, .5, .52, .52]
+const pieceScale = [1, 1.3, 1.3, 1.3]
+// Across and toward the reader at the scene's opening camera angle.
+const across: [number, number] = [Math.cos(.37), -Math.sin(.37)]
+const toward: [number, number] = [Math.sin(.37), Math.cos(.37)]
+
+/**
+ * Where each piece stands on its site, as [dx, dz, size]. A piece alone stands in the middle. Pieces
+ * that share a site stand side by side across the view, a little smaller; from three pieces on, the
+ * shelter stands behind the row.
+ */
+function arrange(sites: number[]) {
+  const spots = sites.map((): [number, number, number] => [0, 0, 1])
+  for (const site of new Set(sites)) {
+    const here = sites.map((at, role) => at === site ? role : -1).filter(role => role >= 0)
+    if (here.length < 2) continue
+    const size = [1, 1, .8, .7, .62][here.length]
+    const behind = here.length >= 3 && here[0] === 0 ? [0] : []
+    const row = here.filter(role => behind.indexOf(role) < 0)
+    const span = row.reduce((sum, role) => sum + pieceWidth[role] * size, 0) + .08 * (row.length - 1)
+    let at = -span / 2
+    const depth = behind.length ? .34 : 0
+    for (const role of row) {
+      const middle = at + pieceWidth[role] * size / 2
+      at += pieceWidth[role] * size + .08
+      spots[role] = [across[0] * middle + toward[0] * depth, across[1] * middle + toward[1] * depth, size]
+    }
+    for (const role of behind) spots[role] = [-toward[0] * .42, -toward[1] * .42, size]
+  }
+  return spots
+}
 
 function campScene(map: CampMapId): BenchExhibit {
   return k => {
@@ -178,7 +209,6 @@ function campScene(map: CampMapId): BenchExhibit {
     k.box(.19, .78, 0, .36, .2, .04, red, exit)
     k.label('ÇIKIŞ', 0, 1.12, 0, .62, exit)
     const pieces = [shelter, can, waste, exit]
-    for (const piece of [can, waste, exit]) piece.scale.setScalar(1.3)
     const trouble = k.sign(0, 0, 0, .4)
     const pick = ring(.34, .03, brass, [0, .03, 0], k.root)
     pick.rotation.x = Math.PI / 2
@@ -211,14 +241,25 @@ function campScene(map: CampMapId): BenchExhibit {
         trouble.sprite.position.set(where[0], Math.max(ground(...where), flood) + 1.55, where[1])
         trouble.set(['BARINAK', 'İÇME SUYU', 'ATIK', 'ÇIKIŞ'][issue] + ' · SORUN', 'bad')
       } else trouble.set('')
+      // Pieces sharing a site make room for each other as the moved piece arrives.
+      const moving = view.progress.slice(0, 4)
+      const step = Math.min(...moving)
+      const before = arrange(sites.map((site, role) => moving[role] < 1 ? Math.round(view.from[role]) : site))
+      const after = arrange(sites)
+      const spot = (role: number, spots: [number, number, number][], site: number): [number, number, number] => {
+        const [px, pz] = places[site]
+        const [dx, dz] = spots[role]
+        return [px + dx, ground(px + dx, pz + dz), pz + dz]
+      }
       pieces.forEach((piece, role) => {
-        const [dx, dz] = pieceOffset[role]
-        const [x, y, z] = blend(view, role, site => {
-          const [px, pz] = places[Math.round(site)]
-          return [px + dx, ground(px + dx, pz + dz), pz + dz]
-        })
+        const from = spot(role, before, moving[role] < 1 ? Math.round(view.from[role]) : sites[role])
+        const to = spot(role, after, sites[role])
+        const t = moving[role] < 1 ? view.progress[role] : step
+        const [x, y, z] = from.map((value, axis) => value + (to[axis] - value) * t)
+        const size = before[role][2] + (after[role][2] - before[role][2]) * t
         const hop = view.from[role] !== view.values[role] ? Math.sin(Math.PI * view.progress[role]) * .55 : 0
         piece.position.set(x, y + hop + (tool === role ? .14 : 0), z)
+        piece.scale.setScalar(pieceScale[role] * size)
         piece.rotation.y = role === 0 ? -.32 : 0
       })
       pick.visible = tool >= 0

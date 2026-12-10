@@ -58,7 +58,7 @@ export function makeCanvas(label: string) {
 
 /** Smallest letter size, in CSS pixels, a label or sign is drawn with. */
 export const legibleFontPx = 11.5
-const maxGrowth = 2.6
+const maxGrowth = 3
 const gap = 2
 
 interface Placed { x: number; y: number; w: number; h: number }
@@ -95,8 +95,8 @@ export function legibleText(kit: Kit) {
       up.setFromMatrixColumn(camera.matrixWorld, 1)
       const items: (Placed & { sprite: Object3D; center: Vector3 })[] = []
       let font = Infinity
-      for (const { sprite, ink } of kit.texts) {
-        if (!shown(sprite, kit.root)) continue
+      for (const { sprite, ink, fixed } of kit.texts) {
+        if (fixed || !shown(sprite, kit.root)) continue
         sprite.getWorldScale(size)
         const letters = size.y * perUnit * ink
         if (!(letters > 0)) continue

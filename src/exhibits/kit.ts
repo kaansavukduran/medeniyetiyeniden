@@ -39,13 +39,17 @@ export interface Sign {
 const tones = { plain: ['#192f2c', '#fff1ca'], good: ['#2f6b47', '#f3fbe8'], bad: ['#8f3424', '#fff0e2'], note: ['#e9d9ae', '#2a2a1c'] }
 
 /** A sprite that carries text, and the share of its height the letters take up. */
-export interface TextSprite { sprite: Sprite; ink: number }
+export interface TextSprite { sprite: Sprite; ink: number; fixed?: boolean }
 
 /** The rail runs along X, heights are measured on Y, the reader stands on the +Z side. */
 export class Kit {
   readonly root = new Group()
   /** Every label and sign, so the stage can keep their letters legible on a small screen (stage.ts `legibleText`). */
   readonly texts: TextSprite[] = []
+  /** Scale numbers and axis marks: they keep their size and place, so they stay on their ticks. */
+  keep(...sprites: Sprite[]) {
+    for (const text of this.texts) if (sprites.indexOf(text.sprite) >= 0) text.fixed = true
+  }
   private readonly cube = new BoxGeometry(1, 1, 1)
   private readonly globe = new SphereGeometry(1, 18, 12)
   private readonly cylinders = new Map<string, CylinderGeometry>()
@@ -115,7 +119,8 @@ export class Kit {
     ctx.fillText(value,canvas.width/2,canvas.height/2+1)
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
-    const label = new Sprite(new SpriteMaterial({map:texture,depthWrite:false,toneMapped:false}))
+    const label = new Sprite(new SpriteMaterial({map:texture,depthWrite:false,depthTest:false,toneMapped:false}))
+    label.renderOrder = 2
     label.scale.set(width,width*canvas.height/canvas.width,1)
     label.position.set(x,y,z)
     parent.add(label)
@@ -130,7 +135,8 @@ export class Kit {
     const ctx = canvas.getContext('2d')
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
-    const sprite = new Sprite(new SpriteMaterial({map:texture,depthWrite:false,toneMapped:false,transparent:true}))
+    const sprite = new Sprite(new SpriteMaterial({map:texture,depthWrite:false,depthTest:false,toneMapped:false,transparent:true}))
+    sprite.renderOrder = 3
     sprite.position.set(x,y,z)
     sprite.visible = false
     parent.add(sprite)

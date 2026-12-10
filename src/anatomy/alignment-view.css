@@ -18,7 +18,11 @@
 .orbit-title strong {
   font: 700 clamp(1.04rem, 2.3vw, 1.38rem)/1.15 var(--display);
 }
+.orbit-title { position: relative; }
 .orbit-title span { color: #e6c58c; font-variant-numeric: tabular-nums; }
+/* The quest cue takes the place of the turn mark in the title bar, never over the model. */
+.orbit-title .bench-cue { position: absolute; right: 10px; top: 50%; margin: 0; transform: translateY(-50%); min-width: 0; }
+.orbit-title .bench-cue[data-tone="good"] ~ .orbit-turns, .orbit-title .bench-cue[data-tone="bad"] ~ .orbit-turns { visibility: hidden; }
 .orbit-loading { display: none; position: absolute; z-index: 1; inset: 80px 12px auto; margin: 0; text-align: center; color: #fff2d4; }
 .alignment-orbit[aria-busy="true"] .orbit-loading { display: block; }
 .alignment-orbit[aria-busy="true"] :is(.orbit-canvas, .orbit-tools) { visibility: hidden; }

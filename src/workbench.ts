@@ -80,7 +80,7 @@ export function connectBenchStage(figure: HTMLElement, key: string, values: () =
 
 // The shaft alignment bench is the one bench whose apparatus is a rotatable 3D model driven by its dials.
 const alignmentViewMarkup = '<figure class="alignment-orbit" aria-busy="true">' +
-  '<div class="orbit-title"><strong>Mil hizalama düzeneği</strong><span>360°</span></div>' +
+  '<div class="orbit-title"><strong>Mil hizalama düzeneği</strong><span class="bench-cue" aria-hidden="true"></span><span class="orbit-turns">360°</span></div>' +
   '<p class="orbit-loading" role="status">3B model yükleniyor…</p>' +
   '<canvas class="orbit-canvas" tabindex="0" role="img" aria-label="Döndürülebilir mil ve rulman modeli" aria-describedby="orbit-instructions"></canvas>' +
   '<div class="orbit-tools" role="group" aria-label="Üç boyutlu model kontrolleri">' +
@@ -208,9 +208,22 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     })
   }
 
+  // The shaft model has no bench scene of its own; its cue sits in the model's title bar, like the benches' bar.
+  const orbitCue = orbit?.querySelector<HTMLElement>('.bench-cue')
+  let missUntil = 0
+  let missTimer = 0
+  function cueOrbit() {
+    if (!orbitCue) return
+    const tone = solved && quest.met(full()) ? 'good' : performance.now() < missUntil ? 'bad' : ''
+    if (orbitCue.dataset.tone === tone) return
+    orbitCue.dataset.tone = tone
+    orbitCue.textContent = tone === 'good' ? '✓ Görev tamam' : tone === 'bad' ? 'Henüz değil' : ''
+  }
+
   function paint() {
     if (orbitVisible()) viewer?.update(full())
     scene?.update()
+    cueOrbit()
   }
 
   function update() {
@@ -282,6 +295,12 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     } else {
       say(hintText(), 'hint')
       scene?.miss()
+      if (orbitCue) {
+        missUntil = performance.now() + 1100
+        window.clearTimeout(missTimer)
+        missTimer = window.setTimeout(cueOrbit, 1130)
+        cueOrbit()
+      }
     }
   }
 
@@ -370,6 +389,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     },
     dispose() {
       disposed = true
+      window.clearTimeout(missTimer)
       viewer?.dispose()
       scene?.dispose()
     },

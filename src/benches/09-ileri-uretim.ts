@@ -72,6 +72,8 @@ const wafer: BenchExhibit = k => {
   k.rod([0, 0, 0], [0, .9, 0], .03, steel, flag)
   k.box(.22, .78, 0, .42, .26, .03, red, flag)
   const sent = k.sign(0, 0, 0, .38)
+  // The report screen is small on a phone; the sign repeats where the plate is and what was measured.
+  const reading = k.sign(stations[3], 3.55, -.62, .38)
   return view => {
     const [at, back, faulty] = view.shown
     const [stage, returned, result] = view.values
@@ -91,6 +93,7 @@ const wafer: BenchExhibit = k => {
     probes[1]([stations[3] + .3, head, .35], [stations[3] + .3, .76 + (result ? .025 : 0), .35], measured > .9 ? .8 : 0)
     report(stage === 3 ? 'ÖLÇÜM RAPORU' : 'P-07', stage === 3 ? (result ? 'Kalınlık farklı' : 'Uygun') : ['Malzeme', 'Plaka', 'Desen', 'Ölçüm'][stage],
       stage === 3 && result ? '#f4ce93' : '#cff2ca', stage === 3 ? 'Desen işaretleri referansta' : 'Plaka bu istasyonda')
+    reading.set(stage === 3 ? 'Ölçüm · ' + (result ? 'kalınlık farklı' : 'uygun') : 'P-07 · ' + ['Malzeme', 'Plaka', 'Desen', 'Ölçüm'][stage], stage === 3 && result ? 'bad' : 'note')
     lamps.forEach((lamp, i) => glow(lamp, i === returned - 1, view.solved > .5 ? '#9cf29a' : '#f08a5d'))
     flag.visible = back > .02
     flag.position.set(along(Math.max(0, back - 1), stations) + .62, .64, 1.0)
@@ -186,7 +189,7 @@ const source: BenchExhibit = k => {
     const from: Point = [file.position.x + .5, file.position.y + .25, file.position.z + .2]
     const mid: Point = [.2, from[1], 1.0], to: Point = [1.2, 1.35, -.1]
     links[0](from, mid, empty ? 0 : .85); links[1](mid, to, empty ? 0 : .85)
-    tag.set(empty ? 'Kaynaksız sayı' : chosen === 2 ? 'Kaynak · model tahmini' : 'Kaynak · ' + ['dünkü sayım', 'sabah sayımı', '', 'öğleden sonra sayımı'][chosen] + (dated ? '' : ' · tarihsiz'),
+    tag.set(empty ? 'Kaynaksız sayı' : count + ' adet · ' + (chosen === 2 ? 'model tahmini' : ['dünkü sayım', 'sabah sayımı', '', 'öğleden sonra sayımı'][chosen] + (dated ? '' : ' · tarihsiz')),
       view.solved > .5 ? 'good' : chosen === 2 || empty ? 'bad' : 'plain')
   }
 }

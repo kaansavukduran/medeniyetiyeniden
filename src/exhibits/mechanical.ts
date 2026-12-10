@@ -153,6 +153,8 @@ function ruler(k: Kit, x: number, z: number, tint: string) {
     return mark
   })
   const labels = Array.from({ length: 6 }, (_, i) => k.label(String(i * 10), i, .222, -.17, .33, group))
+  // Scale numbers stay on their ticks at their own size; the notebook sign carries the reading.
+  k.keep(...labels)
   return { group, ticks, labels }
 }
 

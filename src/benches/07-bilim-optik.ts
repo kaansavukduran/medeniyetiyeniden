@@ -56,6 +56,8 @@ const experiment: BenchExhibit = k => {
   for (const x of [-2.45, .9]) k.box(x - .62, .5, 1.25, .3, .1, .3, iron)
   const data = terminal(k, 3.14, 1.08, .86, 1.88, .95)
   const verdict = k.sign(-.75, 3.05, -.45, .4)
+  // The screen's figures are small on a phone; the sign repeats the measured difference.
+  const difference = k.sign(3.14, 1.95, .86, .38)
   return view => {
     const [cover, hotter, shorter] = view.shown
     right.wrap.visible = cover > .01
@@ -78,6 +80,7 @@ const experiment: BenchExhibit = k => {
     left.meter('İLK KAP', '40 → 30 °C', '#daf3c2', 'Açık · tam süre')
     right.meter('İKİNCİ KAP', (40 + h * 10) + ' → ' + end + ' °C', '#f3d6a0', (c ? 'Yalıtımlı' : 'Açık') + ' · ' + (s ? 'kısa süre' : 'tam süre'))
     data('SON ÖLÇÜM FARKI', signed(end - 30) + ' °C', '#f3d6a0', 'İkinci kap − ilk kap')
+    difference.set('Son fark ' + signed(end - 30) + ' °C', 'note')
     const names = [c && 'yalıtım', h && 'başlangıç', s && 'süre'].filter(Boolean) as string[]
     verdict.set(!names.length ? 'Fark yok · karşılaştırma kaydı' : (names.length === 1 ? 'Tek fark · ' : 'Fark · ') + names.join(' + '),
       view.solved > .5 ? 'good' : names.length > 1 ? 'bad' : 'plain')

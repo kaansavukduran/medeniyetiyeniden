@@ -22,6 +22,9 @@
  *                its left), backward turns the left half (spine on its right).
  *   !double() -> the whole spread is one page; forward folds toward the left edge, backward is
  *                the mirror image (folds toward the right edge).
+ *   A single page taller than the window turns as its visible part: the sheet is the strip of the
+ *   page between the window's top and bottom edges, the outgoing page keeps its place on screen and
+ *   the page underneath shows its top, where the reader lands.
  * Sizes are read once when a turn starts (spread.clientWidth / clientHeight), never during a drag.
  *
  * Faces. faces(direction) is called once per turn, when the turn starts (pointerdown on a grab
@@ -162,13 +165,30 @@ export function connectFlip(host: FlipHost): Flip {
   function begin(direction: FlipDirection, localY: number | null): Turn | null {
     const double = host.double()
     const w = pageWidth()
-    const h = spread.clientHeight
-    if (!(w > 0 && h > 0)) return null
+    const full = spread.clientHeight
+    if (!(w > 0 && full > 0)) return null
+    // A single page taller than the window turns as the part the reader sees. A sheet the height of
+    // the whole page would fold along a line from one end of it to the other, and its blank reverse
+    // would cover what the reader was looking at.
+    let top = 0
+    let h = full
+    if (!double) {
+      const box = spread.getBoundingClientRect()
+      const from = Math.min(full, Math.max(0, -box.top))
+      const to = Math.min(full, Math.max(0, window.innerHeight - box.top))
+      if (to - from >= 160 && to - from < full - 1) {
+        top = from
+        h = to - from
+      }
+    }
     const faces = host.faces(direction)
     const spineX = direction > 0 ? 0 : w
     const pageX = double && direction > 0 ? w : 0
-    let y = localY
-    if (y === null) {
+    let y = localY === null ? null : localY - top
+    if (top || h < full) {
+      // The visible part's own corner, or the edge where the reader pressed.
+      if (y === null) y = h
+    } else if (y === null) {
       // Automatic turns lift the bottom corner, or the lowest visible part of a very tall page.
       const box = spread.getBoundingClientRect()
       const visibleBottom = Math.min(h, window.innerHeight - box.top)
@@ -181,10 +201,15 @@ export function connectFlip(host: FlipHost): Flip {
     layer.setAttribute('aria-hidden', 'true')
     if (supportsInert) (layer as HTMLElement & { inert: boolean }).inert = true
     const page = div('flip-page', layer)
-    page.style.cssText = 'left:' + pageX + 'px;width:' + w + 'px;height:' + h + 'px'
-    const box = (name: string, face: HTMLElement) => {
+    page.style.cssText = 'left:' + pageX + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px'
+    const box = (name: string, face: HTMLElement, shift = 0) => {
       const element = div('flip-box ' + name, page)
       div('flip-face', element).append(face)
+      if (h < full) {
+        // The outgoing page stays exactly where it is on screen; the page underneath shows its top.
+        face.style.height = full + 'px'
+        if (shift) face.style.transform = 'translateY(' + -shift + 'px)'
+      }
       face.querySelectorAll<HTMLElement>(FOCUSABLE).forEach(node => node.setAttribute('tabindex', '-1'))
       face.removeAttribute('id')
       return element
@@ -198,7 +223,7 @@ export function connectFlip(host: FlipHost): Flip {
     const under = box('flip-under', faces.under)
     const underShade = strip('flip-under-shade', under)
     const spines = [div('flip-spine', under)]
-    const front = box('flip-front', faces.front)
+    const front = box('flip-front', faces.front, top)
     spines.push(div('flip-spine', front))
     const cast = div('flip-cast', page)
     const castShade = strip('flip-cast-shade', cast)
