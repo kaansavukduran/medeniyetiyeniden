@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Chapter } from '../src/content.ts'
 
 // Chapters whose every "Kendin dene" page has a 3D bench scene. Add a chapter's number when it is done.
-const converted = ['01', '02', '03', '04']
+const converted = ['01', '02', '03', '04', '07', '08', '09']
 // Pages that keep their own driven model instead of a bench scene.
 const ownModel = new Set(['alignment'])
 
