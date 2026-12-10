@@ -79,25 +79,70 @@ Açılır bölümlerin yerini sekmeler alır. Sol yaprakta durma koşulunun alt�
 
 Doğrulama: `npm run check` 31 sınama (Aion paftasının 4 sınaması kalktı), `node scripts/smoke.mjs http://localhost:4179/` 26 denetim. Belge 1440×900, 1366×768 ve 1280×720 boyutunda 41 sayfanın hiçbirinde kaymaz. APK denetimi gece notunu açmadan okur.
 
-## v1.8.0 · Döndürülebilir 3B düzenekler
+### v1.7.2 · İzometrik teknik levhalar
 
-İlk 72 Saat bölümünün yedi sayfasında sahne şeridi ve düz model kalktı. Yerlerinde döner bir tabla üstünde tek bir gerçek nesne durur. Okur nesneyi sürükleyerek veya odaklayıp `←`, `→` ve `Home` ile çevirir. Bu tuşlar ve sürükleme düzenekteyken sayfa çevirmez. Görev kontrolleri nesnenin parçalarını kaydırır, kartın sağ altındaki satır durumu yazar. Başarıda nesne bir kez yavaşça döner, yanlış denemede kısa sarsılır. Hareket azaltıldığında kendiliğinden dönme, sarsılma ve geçiş yoktur.
+39 düzenek ve iki kamp kesiti, resimli sahneyle aynı sayfa durumundan çizilir. Mil yatağının komparatörü ölçülen yükseklik farkını gösterir. Optik rayda görüntü düzlemi hem mercekten nesneye uzaklığa hem de ekranın konumuna bağlıdır. Su çarkıyla çıkış mili kaplin ayrılınca birbirinden bağımsız davranır. Görev ayarları, serbest deneme, kayıt ve kılavuz sekmeleri v1.7.1 tabanından gelir.
 
-- `gozlem` saha gözlem istasyonu: üç ayaklı yatay kayıt tahtası, iki satırda pirinç sürgüler, kıyıda iki taşkın direği. İkinci dal incelenince pirinç işaret direğin birikinti hizasına çıkar. Direklere dokunmak dal düğmesine basar.
-- `su` su istasyonu: raylı kapaklı içme suyu kabı, ayrı işlem kabı, üç duraklı kova rayı, yakıt izinde yükselen uyarı bayrağı.
-- `barinak` ve `ilk-gece` kamp maketleri: altı düzlük sitelerin yüksekliğinde. Parçalar tepsiden kalkar, maketin üstünden geçip seçilen düzlüğe iner. Yağmurda ölçer yükselir, alçak düzlükler su rengine döner. Düzlüklere dokunmak yer düğmesine basar.
-- `ates` ateş güvenliği standı: kayar söndürme kapağı, sedire kayan kuru minder, raylı rüzgâr siperi, kuvvetli rüzgârda direğe çıkan bayrak.
-- `surtnme` köz tezgâhı: yay matkabı, merceğin altına örnek kaydıran tepsi (A toz, B alev, C köz), döner ibreli defter.
-- `stok` su defteri masası: başlangıç, eklenen, kullanılan ve kalan için dört çubukta pirinç sürgüler, kalan çubuğunda 10 L çentiği.
+Anatomy’nin çizim ve hareket ilkeleri, kitin kaynak dosyalarına erişilemediği için projedeki SVG motoruyla uygulanır. `tests/anatomy.test.ts` bütün katıların varsayılan, uç değer ve görev ayarlarında çizildiğini, sayısal koordinatların sonlu ve görünüm sınırları içinde olduğunu denetler. Proje Android duman testi teknik levhada dalı inceler, gece nöbeti kaydını çevrimdışı okur.
 
-Şekiller derleme anında `figures/` altında kurulur (Anatomy kiti, `vendor/anatomy`, MIT). `npm run figures` JSON dosyalarını, `src/figures-index.ts` dizinini ve Chrome 83 yedekli kit CSS'ini yazar, ikinci çalıştırma bayt bayt aynıdır. Sözleşme ve yeni şekil ekleme `figures/README.md` içindedir. Diğer bölümler 2B plaka ve modelle aynen kalır. Sayfa kıvrılırken komşu yüzde şeklin dinlenme karesi görünür, canlı şekil durur. Servis çalışanı şekilleri `public/figures/manifest.json` listesinden çevrimdışı önbelleğe alır.
+v1.7.3 komparatörün ibre ve taksimatını kadranın ön yüzüne taşır. Teknik levha aynı anda ikinci ve birinci yatak arasındaki işaretli yükseklik farkını milimetre olarak gösterir.
 
-### Doğrulama
+### v1.7.4 · Döndürülebilir mil hizalama düzeneği
 
-`npm run check` 36 sınama (5 yeni: şekil arayüzü, her sayfanın şekli, `follow` aralıkların uçlarında ve ortasında sonlu, kamp yükseklikleri `camp.ts` ile aynı, dosya bütçesi ve belirlenimcilik). `node scripts/smoke.mjs` 33 denetim: gözlem şekli yüklenir ve 2B plaka ile model yoktur, sürükleme nesneyi çevirir sayfayı çevirmez, odaktaki şekilde `→` nesneyi çevirir, görev önce ipucu sonra başarı verir ve şekil tezgâhı izler, kıvrılma, 390×844 ilk ekranda görev ve yatay kaydırma yok, hareket azaltmada şekil durur, şekilsiz sayfada plaka ve model durur.
+Mil yatağı dersi doğrudan 3B modelle açılır. Kullanıcı modeli döndürebilir ve sağ rulmanın kapağıyla bileziklerini mil boyunca ayırabilir. Milin eğimi ve kadranın ibresi mevcut yükseklik kontrollerini izler. 3B çizici yalnızca ilgili derste başlatılır. Çizicinin modülleri web sürümünün çevrimdışı kopyasına dahildir. WebGL 2 bulunmuyorsa teknik levha açılır.
 
-Her şekil için kit denetimi ve hızlı tur denetimi (`--audit --quick`) sorunsuz biter. Tam tur denetimi (`--audit`) `su` (751 s) ve `barinak` (674 s) için geçti. Bu çalıştırmadan sonra yalnız tabla çentiklerine `free` işareti eklendi, geometri aynı. Diğer beş şekilde yalnız hızlı tur denetimi vardır. `turn-check --order` ile `su` ve `barinak` 360 durumda sırası bozuk çift vermez, `--lines` ile boşta uç yoktur.
+### v1.8.0 · İlk 72 Saat
 
-### Sınırlar
+İki dal üzerindeki taşkın izini karşılaştır, yağmurda kampın çıkışını takip et. Açıklamalı örnek 1 bölümde toplam 7 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/ilk-gece)
 
-3B motor Anatomy kitinin beta motorudur. Dönüş yalnız dikey eksen etrafındadır, yükseklik açısı sabittir. Bölüm 2 ile 9 hâlâ 2B'dir. Kamp maketinin kıvrılma karesinde parçalar tepside görünür, canlı şekil yerleşimi açılınca gösterir. 390 piksel ve 4 kat yavaşlatılmış işlemcide bir kare görevi yaklaşık 21 ms sürer, 16 ms hedefinin üstündedir.
+### v1.8.1 · İlk Araçlar ve Ortak Ölçü
+
+Bir çıtayı ters çevir ve kopya cetvelde sıfır kayması ile aralık hatasının izini gör. Açıklamalı örnek 2 bölümde toplam 11 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/malzeme) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ortak-olcu/cetvel)
+
+### v1.8.2 · Gıda Üretimi ve Depolama
+
+Aynı tarlanın fidelerini say, tohumluk ve tüketim payının tartımdaki değişimini izle. Açıklamalı örnek 3 bölümde toplam 15 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/toprak) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/gida-depo/cikis-orani)
+
+### v1.8.3 · Çark ve Makine Yapımı
+
+Mil yataklarını 22 mm ve 15 mm ile karşılaştır. İkinci yatağı yükselt ve kesitteki merkezlerle kadranı birlikte izle. Açıklamalı örnek 4 bölümde toplam 19 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/kaldirac) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/cark-makine/mil-yatak)
+
+### v1.8.4 · Atölye, Su Gücü ve Altyapı
+
+Şablonu aynı referansa oturt. Su çarkında kaplini ayırınca çıkış milinin sayacı yerinde kalır. Açıklamalı örnek 5 bölümde toplam 24 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/delme-kilavuzu) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/atolye-su-gucu/devir)
+
+### v1.8.5 · Elektrik ve Haberleşme
+
+On watt gücündeki yükün iki saatte tükettiği 20 Wh enerjiyi güç-zaman grafiğinde izle. Açıklamalı örnek 6 bölümde toplam 28 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/elektrik-haberlesme/donusum) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/elektrik-haberlesme/watt-saat)
+
+### v1.8.6 · Bilim, Optik, Sağlık ve Endüstri
+
+Optik ray üzerinde nesneyi uzaklaştır. Gerçek görüntünün yönünü ve hangi konumda netleştiğini iki ışınla takip et. Açıklamalı örnek 7 bölümde toplam 32 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/deney) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/odak)
+
+### v1.8.7 · Dijital Sistemler
+
+Tek adımda talimatı yürüt. Zamanı geri aldığında yazmaç, sinyal ve program sayacı birlikte geri gelir. Açıklamalı örnek 8 bölümde toplam 37 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/bit) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/dijital-sistemler/program)
+
+### v1.8.8 · Çipler, Yapay Zekâ ve İleri Üretim
+
+Aynı plaka üzerindeki iki işareti incele. Üst katmanı döndürdüğünde uzak bağlantının neden kaydığını gör. Açıklamalı örnek 9 bölümde toplam 41 sayfada açılır. [Bölüm](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/malzeme-den-desene) · [Örnek](https://kaansavukduran.github.io/medeniyetiyeniden/#/ileri-uretim/katmanlar)
+
+## v1.9.0 · Hareketli üç boyutlu sahneler
+
+Dokuz bölümün 41 sayfasında açıklamalı örnek, sayfaya özgü bir üç boyutlu düzenekle açılır. İlk sayfada suyun yükselişi ile kıyıda bıraktığı izi aynı kesitte izle. Dişlileri yandan çevirip iki çarkın hareketini karşılaştır. Optik tezgâhta alıcı ekranı sürükleyerek ters görüntünün hangi uzaklıkta netleştiğini incele.
+
+Sahne görünür olduğunda anlatım bir defa oynar. Sahneye dokunmak hareketi durdurur. Yüzeyi sürüklemek veya odaktayken ok tuşlarına basmak bakış açısını değiştirir. Zaman çubuğu, ileri ve geri düğmeleri ile teknik çizim aynı evreyi gösterir. Hareketi azaltma tercihiyle açılış sabittir ve evreler elle ilerletilebilir.
+
+Modeller `src/exhibits/` içinde derse göre tanımlıdır. WebGL 2 desteği bulunmayan cihazlarda aynı parçalar yazılımla çizilir. `scripts/guides-smoke.mjs` dersleri, hareketi, kamera ve çizim geçişlerini tarayıcıda sınar. [Dere kıyısı](https://kaansavukduran.github.io/medeniyetiyeniden/#/ilk-72-saat/gozlem) · [Optik tezgâh](https://kaansavukduran.github.io/medeniyetiyeniden/#/bilim-optik/odak)
+
+### v1.9.1 · Dere kesiti
+
+Dere yatağının dört kenarında toprak katmanları görünür. Zeminin üzerinde duran su kesitinin yüksekliği, anlatımda su yükseldikçe değişir. Sahneyi döndürüp taşkın izleriyle suyun ulaştığı seviyeyi karşılaştırabilirsiniz.
+
+### v1.9.2 · Teknik çizimde dokunarak seçim
+
+Telefonda üç boyutlu sahneyi döndürdükten sonra teknik çizime geçip bir parçaya dokunarak ilgili evreyi açabilirsiniz. Sürükleyerek kaydırmak seçimi değiştirmez. 390 × 844 telefon görünümünde bit ağırlığına dokunma, evreyi ilerletme ve sayfayı köşeden çevirme birlikte sınandı.
+
+### v1.9.3 · Sahne kumandaları
+
+Kamerayı parmakla çevirdikten sonra ilk dokunuşla görünümü değiştirme, ileri ve geri alma aynı dokunma davranışını kullanır. Serbest kaydırma ile kontrol seçimi ayrı tutulur. Dar ekranda kumandaların kağıt kenarına uzaklığı eski Android WebView sürümlerinin de anlayabileceği CSS özellikleriyle belirlenir.

@@ -1,4 +1,5 @@
 import type { Chapter } from '../content.ts'
+import { note } from '../lessons.ts'
 
 const water = { label: 'CDC · Acil durumda su güvenliği', url: 'https://www.cdc.gov/water-emergency/about/' }
 const sanitation = { label: 'DSÖ · Acil durumda su ve sanitasyon', url: 'https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies' }
@@ -26,7 +27,7 @@ export default {
         troubleshoot: '“Burası güvenli” gibi bir sonuç yazdıysan onu destekleyen görülebilir işareti ayrı alana taşı.',
         stop: 'Taşkın suyuna girme. Kıyıya yaklaşmak tehlikeliyse güvenli görüş noktasından kaydet.',
       },
-      history: { text: 'Mezopotamya’da kil tabletler, tahıl dağıtımı gibi gündelik işlerin kaydını taşıdı. Bir bilgiyi bir yüzeye aktarmak, onu başkasına devretmeyi mümkün kıldı.', source: { label: 'Metropolitan Museum · Tahıl dağıtım tableti', url: 'https://www.metmuseum.org/art/collection/search/327384' } },
+      history: note('Mısır’da Kahire’nin Ravda Adası’ndaki Nil ölçeği 861’de inşa edildi. Taşkın seviyesi bu sabit noktadan okunuyordu. Dallardaki izleri karşılaştırırken sen de iki yüksekliği aynı yer çizgisinden ölçebilirsin.', 'Mısır Turizm ve Eski Eserler Bakanlığı · Ravda Nil ölçeği', 'https://egymonuments.gov.eg/en/monuments/rawda-island-nilometer/'),
       sources: [flood],
       example: 'Defterde iki satır var. Gözlem · Dalda çamur ve kuru ot birikmiş. Yorum · Su bu yüksekliğe ulaşmış olabilir. Başka dalda benzer bir iz aramak yorumu sınamaya yardım eder.',
       lab: 'observation',
@@ -47,6 +48,7 @@ export default {
         troubleshoot: 'Etiket düştüyse suyun durumunu tahmin etme. Kabı ayır, kaydı kontrol et ve gerekirse yeniden değerlendir.',
         stop: 'Yakıt, toksik kimyasal veya radyoaktif kirlenme şüphesinde alternatif su kullan. Kaynatma bu kirleticileri gidermez.',
       },
+      history: note('1854’te Londra’da John Snow, koleraya yakalanan kişilerin suyu nereden aldığını araştırdı. Broad Street pompası birçok kayıtta ortaktı. Bir kaba kaynağını yazmak, sonradan aynı suyu kullananları bulmayı sağlar.', 'CDC · John Snow ve Broad Street pompası', 'https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5334a1.htm'),
       sources: [water, sanitation],
       example: 'Kapalı içme suyu ile dere suyu farklı kaplara konur. İkisinin de kaynak ve saat etiketi vardır. Dere kıyısında yakıt izi görülürse su ayrı tutulur ve güvenilir kaynak kullanılır.',
       lab: 'water',
@@ -68,6 +70,7 @@ export default {
         troubleshoot: 'Eğim suyu barınağa taşıyorsa zemini zorlamak yerine daha uygun yer seç.',
         stop: 'Sel suyu veya düşme tehlikesi olan bölgeye girme. Zemin ya da yapı güvenliğinden emin değilsen güvenli alternatifi kullan.',
       },
+      history: note('ABD’deki Grand Canyon Ulusal Parkı, kampçılara kuru dere yataklarının dışında konaklamalarını söyler. Uzakta yağan yağmur kampın üzerinde hiç bulut görünmeden yatağı doldurabilir.', 'ABD Ulusal Park Servisi · Grand Canyon’da hava tehlikeleri', 'https://www.nps.gov/grca/planyourvisit/weather-dangers.htm'),
       sources: [flood, sanitation],
       example: 'Üst düzlükteki barınak ve taş terastaki su kabı taşkın hattının dışında. Atık aşağıdaki ayrı sekide, çıkış kuru sırt yolunda.',
       lab: 'camp',
@@ -109,6 +112,7 @@ export default {
         troubleshoot: 'Yalnız açık renk odun tozu oluşuyorsa malzemenin kuruluğunu, milin temasını ve düzenin sabitliğini kontrol et. Koşullar uygun değilse bırak.',
         stop: 'Yerel yasak, rüzgâr, yanıcı çevre, uygun gözetim veya söndürme suyu eksikliğinde ateş yakma. Kapalı alanda deneme.',
       },
+      history: note('Tutankhamun’un mezarında bulunan ahşap düzeneğin oyuklarına küçük bir mil oturuyordu. Harry Burton’ın 1927 ile 1930 arasında çektiği fotoğrafta oyuklar hâlâ seçiliyor. Modelde parlayan odun tozunu o temas noktasında izle.', 'Metropolitan Museum · Ateş yakma düzeneğinin arşiv fotoğrafı', 'https://www.metmuseum.org/art/collection/search/893199'),
       sources: [fire],
       example: 'Sürtünme durduktan sonra kızarmaya devam eden küçük bölge közdür. Alevden önce görülen bu aşamayı renk ve süreyle ayırt edebilirsin.',
       lab: 'ember',
@@ -129,6 +133,7 @@ export default {
         troubleshoot: 'Fark varsa saat, birim, eksik giriş veya sızıntı gibi olasılıkları kontrol et. Sebebi doğrulanmadan kesin yazma.',
         stop: 'İçilebilirliği belirsiz kapları güvenli stok sayımına katma.',
       },
+      history: note('Mezopotamya’dan kalan bir kil tablette arpa ve bir buğday türünün dağıtımı ayrı kaydedilmiş. Bugün su nöbetini devrederken de aynı ilke işe yarar. Hangi maldan ne kadar çıktığını yazan ikinci kişi kalanı yeniden hesaplayabilir.', 'Metropolitan Museum · Tahıl dağıtım tableti', 'https://www.metmuseum.org/art/collection/search/327384'),
       example: 'Deftere başlangıç, eklenen ve kullanılan su aynı birimle girilir. Kalan miktar otomatik hesaplanır ve fiziksel sayımla karşılaştırılır.',
       lab: 'stock',
     },
@@ -149,6 +154,7 @@ export default {
         troubleshoot: 'Plan değiştiği halde eski iş tahtası duruyorsa üzerindeki geçersiz kararları işaretle ve ekibe güncel kaydı göster.',
         stop: 'Yükselen suya, kuvvetli rüzgârda ateşe veya güvenliği belirsiz bir barınağa dönme.',
       },
+      history: note('ABD’de Zion Ulusal Parkı, dar kanyonlara gireceklerin taşkın tahminini kontrol etmesini ister. Debinin aniden yükselmesi veya yukarıdan gelen uğultu, yüksek yere çıkma işaretlerindendir. Nöbet notunda kuru çıkışın yerini önceden tarif et.', 'ABD Ulusal Park Servisi · Zion’da ani taşkınlar', 'https://www.nps.gov/zion/planyourvisit/flash-flood.htm'),
       sources: [flood, water, fire],
       example: 'Taş sırttaki yerleşimin çıkışı kuzey patikasına alınır. Nöbet kaydına yeni kroki, içme suyu miktarı ve yağmur sonrası kontrol girilir.',
       lab: 'night',

@@ -1,6 +1,6 @@
 {
   "name": "medeniyetiyeniden",
-  "version": "1.8.0",
+  "version": "1.9.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,12 +8,15 @@
     "check": "tsc --noEmit && node --experimental-strip-types --test tests/*.test.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "figures": "node --experimental-strip-types scripts/figures.mjs",
     "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",
+    "@types/three": "0.187.0",
     "typescript": "5.9.3",
     "vite": "7.3.1"
+  },
+  "dependencies": {
+    "three": "0.187.0"
   }
 }

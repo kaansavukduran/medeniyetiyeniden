@@ -6,12 +6,16 @@ on:
         description: Published version to install and launch
         required: true
         type: string
+      upgrade_from:
+        description: Optional earlier signed release to open and update in place
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
       APP_ID: com.fragariainteractive.medeniyetiyeniden
@@ -68,6 +72,7 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
       - name: Install exact release and open the book offline
+        id: open_book
         run: |
           set -euo pipefail
           adb install "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
@@ -86,51 +91,298 @@ jobs:
           if [[ "$shown" != true ]]; then adb logcat -d -s AndroidRuntime chromium; exit 1; fi
           adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
           echo 'Signed ARM64 release installed and showed the first lesson while offline.'
-      - name: Inspect a branch and read the night handoff
+      - name: Inspect the 3D lesson, guided stages and night handoff
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import struct
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+
+          def snapshot():
+              subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/book.xml'], capture_output=True, check=True)
+              data = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/book.xml'], text=True)
+              return ET.fromstring(data)
+
+          def bounds(node):
+              return tuple(map(int, re.findall(r'-?\d+', node.attrib['bounds'])))
+
+          def locate(tree, text, allow_edge):
+              left, top, right, bottom = bounds(tree.find('node'))
+              safe_top = top if allow_edge else top + (bottom - top) // 12
+              safe_bottom = bottom if allow_edge else bottom - (bottom - top) // 8
+              for node in tree.iter('node'):
+                  if text in (node.get('text'), node.get('content-desc')):
+                      x1, y1, x2, y2 = bounds(node)
+                      x1, y1 = max(x1, left), max(y1, safe_top)
+                      x2, y2 = min(x2, right), min(y2, safe_bottom)
+                      if x1 < x2 and y1 < y2:
+                          return (x1 + x2) // 2, (y1 + y2) // 2
+
+          def scroll(tree, down):
+              left, top, right, bottom = bounds(tree.find('node'))
+              # The book corners turn the page, and a drag starting on the 3D model orbits it.
+              # Start vertical swipes on another part of the page, just as a reader would.
+              x = (left + right) // 2
+              height = bottom - top
+              surfaces = [bounds(n) for n in tree.iter('node')
+                          if 'Döndürülebilir üç boyutlu sahne' in (n.get('text'), n.get('content-desc'))]
+              candidates = (.73, .83, .57, .45) if down else (.43, .30, .54, .63)
+              for fraction in candidates:
+                  start = round(top + height * fraction)
+                  if all(not (l <= x <= r and t <= start <= b) for l, t, r, b in surfaces):
+                      break
+              end = round(start + height * (-.29 if down else .29))
+              subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(start), str(x), str(end), '500'], check=True)
+              time.sleep(0.4)
+
+          def visible(text, down, allow_edge):
+              for _ in range(9):
+                  tree = snapshot()
+                  point = locate(tree, text, allow_edge)
+                  if point:
+                      return point
+                  scroll(tree, down)
+              print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
+              raise SystemExit('Missing control: ' + text)
+
+          def tap(text, down=True, allow_edge=False):
+              point = visible(text, down, allow_edge)
+              print('Tap:', text, point, flush=True)
+              subprocess.run(['adb', 'shell', 'input', 'tap', *map(str, point)], check=True)
+              time.sleep(0.5)
+
+          def contains(text):
+              tree = snapshot()
+              if not any(text in (node.get('text'), node.get('content-desc')) for node in tree.iter('node')):
+                  print('Node labels and bounds:', [(node.get('text') or node.get('content-desc'), node.get('bounds')) for node in tree.iter('node') if node.get('text') or node.get('content-desc')])
+                  raise SystemExit('Missing result: ' + text)
+
+          def page_title():
+              return next((node.get('text') for node in snapshot().iter('node')
+                           if node.get('text', '').endswith(' · Medeniyeti Yeniden İnşa')), '')
+
+          def expect_observation():
+              title = page_title()
+              if title != 'Önce gözle, sonra yorumla · Medeniyeti Yeniden İnşa':
+                  raise SystemExit('An observation control changed the active page: ' + title)
+
+          def scene_pixels(region):
+              raw = subprocess.check_output(['adb', 'exec-out', 'screencap'])
+              width, height, pixel_format = struct.unpack_from('<III', raw)
+              # RGBX/RGBA surfaces on the API 30 emulator use four bytes per pixel.
+              offset = len(raw) - width * height * 4
+              if pixel_format not in (1, 2) or offset not in (12, 16):
+                  raise SystemExit('Unexpected Android screenshot format: ' + str((width, height, pixel_format, offset)))
+              left, top, right, bottom = region
+              colors = []
+              for y in range(max(0, top), min(height, bottom), 5):
+                  for x in range(max(0, left), min(width, right), 5):
+                      index = offset + 4 * (y * width + x)
+                      colors.append(raw[index:index + 3])
+              return colors
+
+          model_label = 'Döndürülebilir üç boyutlu sahne'
+          missing_3d = 'Teknik çizim gösteriliyor'
+          for _ in range(12):
+              tree = snapshot()
+              model = next((n for n in tree.iter('node') if model_label in (n.get('text'), n.get('content-desc'))), None)
+              if model is not None and locate(tree, model_label, False):
+                  left, top, right, bottom = bounds(model)
+                  _, view_top, _, view_bottom = bounds(tree.find('node'))
+                  top, bottom = max(top, view_top + 95), min(bottom, view_bottom - 60)
+                  if bottom-top >= 190 and right-left >= 160:
+                      # Crop to the actual canvas. Toolbar, caption and changing clock cannot satisfy this check.
+                      region = (left+12, top+12, right-12, bottom-12)
+                      # A tap stops narration before measuring the effect of camera movement.
+                      # The canvas overlaps the book's page-turn strips at its extreme edges.
+                      # Use the interior for orbit input, as the page corners intentionally turn leaves.
+                      expect_observation()
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str((left+right)//2), str((top+bottom)//2)], check=True)
+                      time.sleep(.4)
+                      expect_observation()
+                      before = scene_pixels(region)
+                      if len(set(before)) < 8:
+                          raise SystemExit('The 3D canvas is visibly empty')
+                      x, y = (left+right)//2, (top+bottom)//2
+                      subprocess.run(['adb', 'shell', 'input', 'swipe', str(x), str(y), str(x+(right-left)//5), str(y), '420'], check=True)
+                      time.sleep(.7)
+                      after = scene_pixels(region)
+                      changed = sum(first != second for first, second in zip(before, after))
+                      if changed < max(12, len(before)//1000):
+                          raise SystemExit('Dragging left the rendered model unchanged')
+                      print('Observed a rendered 3D model and camera rotation:', changed, 'changed sample pixels', flush=True)
+                      with (Path(os.environ['RUNNER_TEMP']) / 'lesson-model.png').open('wb') as screenshot:
+                          subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
+                      expect_observation()
+                      tap('Teknik çizim')
+                      expect_observation()
+                      tap('3B sahne', down=False)
+                      expect_observation()
+                      visible(model_label, False, False)
+                      break
+              if locate(tree, missing_3d, False):
+                  # The product keeps the real SVG plate available when both renderers are unsupported.
+                  print('Technical drawing fallback shown on this WebView', flush=True)
+                  tap('İkinci dalı incele', down=False)
+                  visible('Evre 2 / 4', False, False)
+                  tap('Önceki evre')
+                  break
+              scroll(tree, True)
+          else:
+              raise SystemExit('Neither the rendered 3D scene nor the technical fallback appeared')
+          def current_stage(tree):
+              for node in tree.iter('node'):
+                  match = re.fullmatch(r'Evre (\d+) / (\d+)', node.get('text', ''))
+                  if match:
+                      return int(match[1]), int(match[2])
+              raise SystemExit('No stage counter in Android accessibility tree')
+
+          def press_stage(text, direction):
+              # Keep the counter and transport in the same viewport. Scrolling back to a clipped
+              # counter can reposition the toolbar between accessibility inspection and a touch.
+              visible(text, True, False)
+              time.sleep(.5)
+              last = None
+              for _ in range(4):
+                  tree = snapshot()
+                  stage, total = current_stage(tree)
+                  node = next(n for n in tree.iter('node') if text in (n.get('text'), n.get('content-desc')))
+                  box = bounds(node)
+                  if box == last:
+                      break
+                  last = box
+              else:
+                  raise SystemExit('Stage button moved while reading layout')
+              target = min(total, max(1, stage + direction))
+              if stage == target:
+                  if node.get('enabled') == 'true':
+                      print('Rounded stage is at endpoint, completing the fractional step')
+                  else:
+                      return stage
+              x1, y1, x2, y2 = box
+              # The center belongs to the actual button, away from the page's paper corner.
+              x, y = (x1+x2)//2, (y1+y2)//2
+              print('Stage touch', text, 'stage', stage, 'target', target, 'enabled', node.get('enabled'),
+                    'button bounds', box, 'WebView bounds', bounds(tree.find('node')), 'tap', (x, y), flush=True)
+              subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)], check=True)
+              time.sleep(.4)
+              after = snapshot()
+              result, _ = current_stage(after)
+              print('Stage after the touch:', result, flush=True)
+              if result != target:
+                  raise SystemExit(f'{text}: expected stage {target}, saw {result}')
+              return result
+
+          size = subprocess.check_output(['adb', 'shell', 'wm', 'size'], text=True)
+          rgba = subprocess.check_output(['adb', 'exec-out', 'screencap'])
+          print('Android display:', size.strip(), 'raw screen:', struct.unpack_from('<II', rgba),
+                'WebView:', bounds(snapshot().find('node')), flush=True)
+          for _ in range(4):
+              if press_stage('Önceki evre', -1) == 1:
+                  break
+          else:
+              raise SystemExit('The guide did not rewind to the opening stage')
+          press_stage('Sonraki evre', 1)
+          press_stage('Önceki evre', -1)
+          expect_observation()
+          tap('Kendin dene', down=False)
+          expect_observation()
+          tap('Teknik levha')
+          expect_observation()
+          with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
+              subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
+          contains('Saha defteri · İzometrik düzenek')
+          tap('İkinci dalı incele')
+          contains('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
+          # Follow the six page corners to the night lesson. The emulator's Android status bar
+          # can intercept touches on the top toolbar even when UIAutomator reports it as visible.
+          for _ in range(6):
+              page_before = page_title()
+              if not page_before:
+                  raise SystemExit('Missing book title in the WebView')
+              tap('Sonraki sayfa', allow_edge=True)
+              for _ in range(3):
+                  page_after = page_title()
+                  if page_after and page_after != page_before:
+                      print('Turned page:', page_after, flush=True)
+                      break
+              else:
+                  raise SystemExit('Page did not turn: ' + str(page_before))
+          contains('Yağmur gelmeden planı değiştir')
+          tap('Kendin dene')
+          contains('Gece nöbetine bırakılan not')
+          # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
+          contains('Çıkış · Güney sahanlığı')
+          PY
+      - name: Check that an in-place update reopens the reader’s saved page
+        if: ${{ !cancelled() && steps.open_book.outcome == 'success' && inputs.upgrade_from != '' }}
+        env:
+          PREVIOUS_TAG: ${{ inputs.upgrade_from }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIOUS_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$PREVIOUS_TAG" != "$RELEASE_TAG" ]]
+          gh release download "$PREVIOUS_TAG" --pattern "medeniyeti-yeniden-android-arm64-$PREVIOUS_TAG.apk" --dir "$RUNNER_TEMP"
+          adb uninstall "$APP_ID"
+          adb install "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$PREVIOUS_TAG.apk"
+          adb shell am start -W -n "$APP_ID/.MainActivity"
+          wait_for_page() {
+            local expected="$1 · Medeniyeti Yeniden İnşa"
+            for ((attempt=0; attempt<${2:-12}; attempt++)); do
+              if adb shell uiautomator dump /sdcard/saved-page.xml >/dev/null 2>&1 &&
+                adb shell cat /sdcard/saved-page.xml | grep -F "text=\"$expected\"" >/dev/null; then return 0; fi
+              sleep 1
+            done
+            echo "Expected active lesson: $expected"
+            return 1
+          }
+          wait_for_page 'Önce gözle, sonra yorumla'
+          adb shell input keyevent KEYCODE_DPAD_RIGHT
+          if ! wait_for_page 'Suyu kaynaktan kaba kadar koru' 2; then
+            # On Android WebViews which consume the D-pad for focus, use the visible page corner.
+            python3 - <<'PY_TAP'
           import re
           import subprocess
           import time
           import xml.etree.ElementTree as ET
 
-          def locate(text):
-              subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/book.xml'], capture_output=True, check=True)
-              data = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/book.xml'], text=True)
-              for node in ET.fromstring(data).iter('node'):
-                  if text in (node.get('text'), node.get('content-desc')):
-                      x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.attrib['bounds']))
-                      if x1 < x2 and y1 < y2:
-                          return (x1 + x2) // 2, (y1 + y2) // 2
-
-          def visible(text):
-              for _ in range(5):
-                  point = locate(text)
-                  if point:
-                      return point
-                  subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1510', '450', '640', '350'], check=True)
-              raise SystemExit('Missing control: ' + text)
-
-          def tap(text):
-              subprocess.run(['adb', 'shell', 'input', 'tap', *map(str, visible(text))], check=True)
-              time.sleep(0.5)
-
-          tap('Birinci dalı incele')
-          visible('Birinci dalda çamur çizgisi ve kuru ot var.')
-          subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '300', '450', '1550', '320'], check=True)
-          tap('İçindekiler')
-          tap('Yağmur gelmeden planı değiştir')
-          visible('Gece nöbetine bırakılan not')
-          # A fresh install opens the night quest with the river plan carried over, so the exit is still the south ledge.
-          visible('Çıkış · Güney sahanlığı')
-          PY
+          for _ in range(12):
+              subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/corner.xml'], stdout=subprocess.DEVNULL, check=True)
+              xml = subprocess.check_output(['adb', 'shell', 'cat', '/sdcard/corner.xml'])
+              tree = ET.fromstring(xml)
+              for node in tree.iter('node'):
+                  if 'Sonraki sayfa' not in (node.get('text'), node.get('content-desc')):
+                      continue
+                  x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.attrib['bounds']))
+                  if x2 > x1 and y2 > y1:
+                      subprocess.run(['adb', 'shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2)], check=True)
+                      raise SystemExit(0)
+              subprocess.run(['adb', 'shell', 'input', 'swipe', '450', '1250', '450', '650', '400'], check=True)
+              time.sleep(.4)
+          raise SystemExit('Cannot find the next page corner in the old release')
+          PY_TAP
+            wait_for_page 'Suyu kaynaktan kaba kadar koru'
+          fi
+          adb shell am force-stop "$APP_ID"
+          adb install -r "$RUNNER_TEMP/medeniyeti-yeniden-android-arm64-$RELEASE_TAG.apk"
+          adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
+          adb shell am start -W -n "$APP_ID/.MainActivity"
+          wait_for_page 'Suyu kaynaktan kaba kadar koru'
+          echo "Upgraded $PREVIOUS_TAG in place to $RELEASE_TAG with the saved lesson intact."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-installed-book
           path: |
             ${{ runner.temp }}/installed-book.png
+            ${{ runner.temp }}/branch-plate.png
+            ${{ runner.temp }}/lesson-model.png
             ${{ runner.temp }}/book.xml
             ${{ runner.temp }}/emulator.log
           if-no-files-found: ignore

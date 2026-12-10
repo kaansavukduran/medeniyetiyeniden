@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 1.7.1
+Sürüm 1.9.3
 
 İnteraktif kitaba eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -33,9 +33,9 @@ Gözlem, gördüğün veya ölçtüğün bilgidir. Yorum, buna getirdiğin açı
 
 **Durma koşulu** Taşkın suyuna girme. Kıyıya yaklaşmak tehlikeliyse güvenli görüş noktasından kaydet.
 
-**Tarihten bir not** Mezopotamya’da kil tabletler, tahıl dağıtımı gibi gündelik işlerin kaydını taşıdı. Bir bilgiyi bir yüzeye aktarmak, onu başkasına devretmeyi mümkün kıldı.
+**Tarihten bir not** Mısır’da Kahire’nin Ravda Adası’ndaki Nil ölçeği 861’de inşa edildi. Taşkın seviyesi bu sabit noktadan okunuyordu. Dallardaki izleri karşılaştırırken sen de iki yüksekliği aynı yer çizgisinden ölçebilirsin.
 
-[Metropolitan Museum · Tahıl dağıtım tableti](https://www.metmuseum.org/art/collection/search/327384)
+[Mısır Turizm ve Eski Eserler Bakanlığı · Ravda Nil ölçeği](https://egymonuments.gov.eg/en/monuments/rawda-island-nilometer/)
 
 [Ready.gov · Sel güvenliği](https://www.ready.gov/floods)
 
@@ -57,6 +57,10 @@ Suyun görünüşünden güvenli olup olmadığını anlayamazsın. Temiz su da 
 **Sorun çıkarsa** Etiket düştüyse suyun durumunu tahmin etme. Kabı ayır, kaydı kontrol et ve gerekirse yeniden değerlendir.
 
 **Durma koşulu** Yakıt, toksik kimyasal veya radyoaktif kirlenme şüphesinde alternatif su kullan. Kaynatma bu kirleticileri gidermez.
+
+**Tarihten bir not** 1854’te Londra’da John Snow, koleraya yakalanan kişilerin suyu nereden aldığını araştırdı. Broad Street pompası birçok kayıtta ortaktı. Bir kaba kaynağını yazmak, sonradan aynı suyu kullananları bulmayı sağlar.
+
+[CDC · John Snow ve Broad Street pompası](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5334a1.htm)
 
 [CDC · Acil durumda su güvenliği](https://www.cdc.gov/water-emergency/about/)
 
@@ -81,6 +85,10 @@ Barınak kuru kalma, rüzgârı azaltma ve güvenli çıkış içindir. Taşkın
 **Sorun çıkarsa** Eğim suyu barınağa taşıyorsa zemini zorlamak yerine daha uygun yer seç.
 
 **Durma koşulu** Sel suyu veya düşme tehlikesi olan bölgeye girme. Zemin ya da yapı güvenliğinden emin değilsen güvenli alternatifi kullan.
+
+**Tarihten bir not** ABD’deki Grand Canyon Ulusal Parkı, kampçılara kuru dere yataklarının dışında konaklamalarını söyler. Uzakta yağan yağmur kampın üzerinde hiç bulut görünmeden yatağı doldurabilir.
+
+[ABD Ulusal Park Servisi · Grand Canyon’da hava tehlikeleri](https://www.nps.gov/grca/planyourvisit/weather-dangers.htm)
 
 [Ready.gov · Sel güvenliği](https://www.ready.gov/floods)
 
@@ -134,6 +142,10 @@ Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşt
 
 **Durma koşulu** Yerel yasak, rüzgâr, yanıcı çevre, uygun gözetim veya söndürme suyu eksikliğinde ateş yakma. Kapalı alanda deneme.
 
+**Tarihten bir not** Tutankhamun’un mezarında bulunan ahşap düzeneğin oyuklarına küçük bir mil oturuyordu. Harry Burton’ın 1927 ile 1930 arasında çektiği fotoğrafta oyuklar hâlâ seçiliyor. Modelde parlayan odun tozunu o temas noktasında izle.
+
+[Metropolitan Museum · Ateş yakma düzeneğinin arşiv fotoğrafı](https://www.metmuseum.org/art/collection/search/893199)
+
 [NPS · Açık alanda ateş güvenliği](https://www.nps.gov/glac/learn/nature/fire-safety.htm)
 
 ### Stoku say ve görevi devret
@@ -155,6 +167,10 @@ Stok hesabı başlangıç + giriş − çıkıştır. Ölçülen miktar hesapla 
 
 **Durma koşulu** İçilebilirliği belirsiz kapları güvenli stok sayımına katma.
 
+**Tarihten bir not** Mezopotamya’dan kalan bir kil tablette arpa ve bir buğday türünün dağıtımı ayrı kaydedilmiş. Bugün su nöbetini devrederken de aynı ilke işe yarar. Hangi maldan ne kadar çıktığını yazan ikinci kişi kalanı yeniden hesaplayabilir.
+
+[Metropolitan Museum · Tahıl dağıtım tableti](https://www.metmuseum.org/art/collection/search/327384)
+
 ### Yağmur gelmeden planı değiştir
 
 Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli kaynağı ayır ve ısıyı bulunduğun ortama göre düzenle. Sonraki görevli kararın nedenini bilsin.
@@ -174,6 +190,10 @@ Bir plan koşul değiştiğinde yeniden sınanır. Acil riski azalt, güvenli ka
 **Sorun çıkarsa** Plan değiştiği halde eski iş tahtası duruyorsa üzerindeki geçersiz kararları işaretle ve ekibe güncel kaydı göster.
 
 **Durma koşulu** Yükselen suya, kuvvetli rüzgârda ateşe veya güvenliği belirsiz bir barınağa dönme.
+
+**Tarihten bir not** ABD’de Zion Ulusal Parkı, dar kanyonlara gireceklerin taşkın tahminini kontrol etmesini ister. Debinin aniden yükselmesi veya yukarıdan gelen uğultu, yüksek yere çıkma işaretlerindendir. Nöbet notunda kuru çıkışın yerini önceden tarif et.
+
+[ABD Ulusal Park Servisi · Zion’da ani taşkınlar](https://www.nps.gov/zion/planyourvisit/flash-flood.htm)
 
 [Ready.gov · Sel güvenliği](https://www.ready.gov/floods)
 
@@ -235,6 +255,10 @@ Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel b
 
 **Durma koşulu** Yerel birimi doğrulanmış SI ölçümü gibi etiketleme.
 
+**Tarihten bir not** ABD’ye gönderilen 27 numaralı metre çubuğu 1890’da teslim alındı. Çubuğun görevi ülke içindeki ölçülere ortak bir dayanak sağlamaktı. İki cetvel kopyalanırken bunun küçük bir örneğini görürsün.
+
+[NIST · 27 numaralı metre çubuğu](https://www.nist.gov/image/meter-bar-27)
+
 [NIST · Ölçüm izlenebilirliği](https://www.nist.gov/metrology/metrological-traceability)
 
 ### Açıyı ve alanı ölç
@@ -256,9 +280,9 @@ Ortak birim, ölçülerin başka atölyelerde anlaşılmasını sağlar. Yerel b
 
 **Durma koşulu** Geometri deneyi taşıyıcı yapı güvenliğini doğrulamaz.
 
-**Tarihten bir not** Eski Mezopotamya ve Mısır’da yazılı hesaplar tarla, hacim ve paylaşım gibi sorunları çözmek için kullanılıyordu.
+**Tarihten bir not** Eski Mısır’dan Rhind Matematik Papirüsü, alan ve hacim hesabını örnek problemlerle öğretiyordu. Hesaplama yöntemi kırmızı, işlemler siyah yazılmıştı. Bu sayfadaki 12 birim karenin her biri de hesaplanan alanı gözle kontrol etmeye yarar.
 
-[Metropolitan Museum · Ürün dağıtım tableti](https://www.metmuseum.org/art/collection/search/327384)
+[British Museum · Rhind Matematik Papirüsü, s. 73](https://www.britishmuseum.org/sites/default/files/2022-10/Hieroglyphs_unlocking_ancient_Egypt_large_print_guide_The_British_Museum.pdf#page=73)
 
 ### Aynı bağlantıya iki parça yap
 
@@ -278,6 +302,10 @@ Bir parçayı tekrarlayabilmek için referans, ölçü ve kabul aralığı gerek
 **Sorun çıkarsa** Kopya uymuyorsa çizim birimini, sıfırı ve okuma yönünü kontrol et. Hizalamayı her ölçümde aynı taraftan yap.
 
 **Durma koşulu** Karton uyum testi gerçek makinede yük taşıma ve güvenliğin kanıtı değildir.
+
+**Tarihten bir not** Joseph Whitworth’un 1855 tarihli karşılaştırma makinesinde bir parçanın boyutu standart inç çubuklarına göre sınanıyordu. Buradaki mastar daha basit bir soruyu yanıtlar. İkinci parça da aynı yuvaya girebiliyor mu?
+
+[Science Museum Group · Whitworth’un karşılaştırma makinesi](https://collection.sciencemuseumgroup.org.uk/objects/co59326/micrometer-type-mechanical-comparator-comparator)
 
 ## Gıda Üretimi ve Depolama
 
@@ -308,9 +336,11 @@ Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlen
 
 **Durma koşulu** Kirlenme kuşkusunda toprağı yetkin değerlendirme olmadan gıda üretiminde kullanma.
 
-**Tarihten bir not** Avustralya’daki Gunditjmara topluluğunun Budj Bim su sistemi, su yollarını düzenleyerek su ürünleri üretimini destekledi. Üretim biçimi coğrafyaya bağlıdır.
+**Tarihten bir not** İngiltere’de Broadbalk buğday deneyi 1843’te başladı. Ayrı parsellerde gübre uygulamaları ve hasat sonuçları kayda alındı. Kendi denemende iki parsele aynı gün bakarsan gün farkı sonucu karıştırmaz.
 
-[UNESCO · Budj Bim](https://whc.unesco.org/en/list/1577/)
+[Rothamsted Research · Broadbalk deney arşivi](https://www.era.rothamsted.ac.uk/Broadbalk)
+
+[UNESCO · Budj Bim su ürünleri sistemi](https://whc.unesco.org/en/list/1577/)
 
 ### Çıkış oranını hesapla
 
@@ -330,6 +360,10 @@ Tarlayı güneş, su, drenaj ve toprağın önceki kullanımına göre değerlen
 **Sorun çıkarsa** Beklenenden düşükse sayım günü, nem ve partinin güvenilirliğini kontrol et.
 
 **Durma koşulu** Küf ve tanımlanamayan bitkileri yemeyi deneme.
+
+**Tarihten bir not** Friedrich Nobbe 1869’da Saksonya’nın Tharandt kentinde tohum inceleme istasyonu kurdu. Tohum kalitesini karşılaştırmak için ortak deneme yöntemleri gelişti. Tarlada saydığın çıkış oranıysa o partinin o ekim koşullarındaki sonucudur.
+
+[Uluslararası Tohum Test Birliği · Tohum denetiminin tarihi](https://www.seedtest.org/en/informations-footer/about-us/history-of-ista.html)
 
 [FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
 
@@ -351,6 +385,10 @@ Bir parti aynı işlemi görmüş, kaynağı belli bir grup üründür. Gıda, t
 **Sorun çıkarsa** Farklı torbalardaki kayıtlar uyuşmuyorsa ayrı tutup kaynağı doğrula.
 
 **Durma koşulu** Küflenmiş partiyi öğüterek veya pişirerek güvenli sayma. Çiğ un ve hamur tüketme.
+
+**Tarihten bir not** Gen bankasında tohum örneğinin geldiği ülke, toplayıcı numarası ve varsa çeşidi örnekle birlikte saklanır. Torba değiştirilse bile yeni etikette aynı kayıt numarası kalırsa tohumun geçmişini bulabilirsin.
+
+[Bioversity International · Gen bankasında tohum örneklerinin kaydı](https://alliancebioversityciat.org/publications-data/manual-seed-handling-genebanks)
 
 [DSÖ · Güvenli gıdanın beş anahtarı](https://www.who.int/publications/i/item/9789241594639)
 
@@ -376,6 +414,10 @@ Tüketilecek stokla tohumluk farklı görevlere ayrılır. Kayıp, gelecek ay i�
 **Sorun çıkarsa** Stok eksikse neyin tüketildiğini, kayıp ve kayıt hatasını ayrı araştır.
 
 **Durma koşulu** Güvenli kullanım durumu bilinmeyen ürünü tüketime ayırma.
+
+**Tarihten bir not** ICARDA, Suriye’deki gen bankasını işletmek güçleşince 2015’ten itibaren Svalbard’da ayırdığı tohum örneklerini geri çekti. Bu tohumlardan Lübnan ve Fas’ta yeniden koleksiyon kurdu. Ayırdığın tohumluk gelecek ekimi mümkün kılar.
+
+[Crop Trust · Svalbard tohum deposu ve geri alınan örnekler](https://www.croptrust.org/what-we-do/programs/svalbard-global-seed-vault/)
 
 [FAO · Sebze tohumlarının saklanması](https://www.fao.org/family-farming/detail/en/c/1708951/)
 
@@ -411,6 +453,10 @@ Kaldıraç bir destek noktasının etrafında döner. Kuvvetle destek arasındak
 **Sorun çıkarsa** Boş cetvel dengede değilse önce destek noktasını bul. Yükleri yerleştirmeden başlangıç durumunu kaydet.
 
 **Durma koşulu** Bu masa deneyi, ağır kaldırma düzeneği için taşıma kapasitesi vermez.
+
+**Tarihten bir not** Arşimet, Düzlemlerin Dengesi Üzerine adlı eserinde iki ağırlığın destek noktasına uzaklıklarıyla nasıl dengelendiğini anlattı. İdeal bir kaldıraçta kolu iki katına çıkarırsan aynı döndürme etkisini kuvvetin yarısıyla elde edersin.
+
+[New York Üniversitesi · Arşimet’in kaldıraç yasası](https://math.nyu.edu/Archimedes/Lever/LeverLaw.html)
 
 ### Mil ve yatakları aynı hizaya al
 
@@ -479,6 +525,10 @@ Bir arızada hareket zincirini ayır. Önce boşta mil, sonra dişli teması, en
 
 **Durma koşulu** Gerçek makine tam durmadan ve enerjisi güvenli biçimde ayrılmadan bakım yapılmaz.
 
+**Tarihten bir not** Walter Shewhart, 1924’te Bell’in telefon araştırma laboratuvarında hazırladığı notta bir kontrol grafiği çizdi. Üretimde art arda ölçülen değerler böylece aynı ölçek üzerinde izlenebiliyordu. Bakım öncesi ve sonrası izi de aynı ölçekle karşılaştır.
+
+[American Society for Quality · Kontrol grafiğinin yüz yılı](https://asq.org/quality-resources/articles/the-100th-anniversary-of-the-control-chart?id=92b2947cc47545989622c3fc45fc15b7)
+
 ## Atölye, Su Gücü ve Altyapı
 
 Bir parçayı tekrar üret. Akış ve yükseklik farkını ölç. Suyu güvenilir bir hizmete bağla.
@@ -510,6 +560,10 @@ Bir delme kılavuzu iş parçasına her defasında aynı konumdan yaklaşmaya ya
 
 **Durma koşulu** Motorlu delme veya metal işleme için eğitim, doğru sıkma ve koruma gerekir.
 
+**Tarihten bir not** Cenevre’de 1921’de yapılan hassas delik işleme tezgâhında tabla ve delme başlığı, delikleri belirlenen konumlara yerleştiriyordu. Buradaki karton şablon aynı işi iki sabit kenara dayanarak tekrarlar. Şablonu çevirince delik aralığı korunabilir ama merkezler yer değiştirir.
+
+[Science Museum Group · 1921 tarihli hassas delik işleme tezgâhı](https://collection.sciencemuseumgroup.org.uk/objects/co46470/first-jig-boring-machine)
+
 [OpenWA · Atölyede iş planlama](https://openwa.pressbooks.pub/intromachining1/part/chapter-6/)
 
 ### İlk takım tezgâhının görevlerini ayır
@@ -531,6 +585,10 @@ Tornada iş parçası döner, bir takım ise referansa göre kontrollü hareket 
 
 **Durma koşulu** Gerçek döner tezgâhta eğitim, siper, tutma düzeni ve yetkin denetim gerekir. Karton modele elektrik motoru bağlama.
 
+**Tarihten bir not** Henry Maudslay’in yaklaşık 1800 tarihli torna tezgâhında kesici takım kızak üzerinde ilerliyordu. Ayar vidası takımın kesme derinliğini denetliyordu. Modeli durdurup çapı ölçtüğünde bu ayarın iş parçasında bıraktığı sonucu okuyabilirsin.
+
+[Science Museum Group · Maudslay’in vida açma tornası](https://collection.sciencemuseumgroup.org.uk/objects/co46284/)
+
 [OpenWA · Torna ve iş bağlama](https://openwa.pressbooks.pub/intromachining1/part/chapter-10/)
 
 ### Debiyi ve düşüyü ayır
@@ -551,6 +609,10 @@ Debi birim zamanda geçen hacimdir. Düşü, suyun kaynak ve çıkış arasında
 **Sorun çıkarsa** Kova erken doluyorsa ölçüm aralığını küçültüp süreyi kaydet. Her denemede aynı koşulu kullan.
 
 **Durma koşulu** Taşkın, kayma ve derin su riski olan sahada suya girerek ölçüm yapma. Akarsu müdahalesi uzman ve yetkili değerlendirmesi gerektirir.
+
+**Tarihten bir not** ABD Jeoloji Araştırmaları Kurumu nehirlerde debiyi bulmak için kesitin farklı yerlerinde su hızını ve kesit alanını ölçer. Küçük bir akışta ise belirli hacimdeki bir kabın dolma süresini ölçerek aynı büyüklüğü elde edebilirsin.
+
+[USGS · Akarsu debisi nasıl ölçülür?](https://www.usgs.gov/water-science-school/science/how-streamflow-measured)
 
 [ABD Enerji Bakanlığı · Su gücü nasıl çalışır?](https://www.energy.gov/cmei/water/how-hydropower-works)
 
@@ -575,9 +637,11 @@ Bir su çarkı akışın enerjisini dönmeye aktarır. İş dönme gerektiriyors
 
 ![Isı kaynağı, silindir ve piston, mekanik çıkış ve ayrı yoğuşturucunun işlevleri.](art/diagrams/levha-3.png)
 
-**Tarihten bir not** Buhar makineleri de mekanik hareket üretmek için ısıyı kullanır. Watt’ın ayrı yoğuşturucusu, silindirin tekrar tekrar soğutulmasıyla oluşan kaybı azaltmayı amaçlıyordu.
+**Tarihten bir not** Washington’da 1829’da kurulan Peirce Değirmeni’nde su dışarıdaki çarkı döndürürdü. Bodrumdaki dişliler bu hareketi bir mile, mil de öğütme düzenine aktarırdı. Buradaki kaplini ayırınca hareketin hangi noktaya kadar ulaştığını izle.
 
-[Science Museum Group · Watt’ın yoğuşturucusu](https://collection.sciencemuseumgroup.org.uk/objects/co50928)
+[ABD Ulusal Park Servisi · Peirce Değirmeni’nin çalışma düzeni](https://www.nps.gov/rocr/learn/historyculture/peirce-mill-history.htm)
+
+[Science Museum Group · Watt’ın ayrı yoğuşturucusu](https://collection.sciencemuseumgroup.org.uk/objects/co50928)
 
 ### Su hizmetinin bakım yolunu çiz
 
@@ -597,6 +661,10 @@ Su alma, arıtma, depolama ve dağıtım ayrı işlevlerdir. Her bağlantı içi
 **Sorun çıkarsa** Aynı hat iki etiketle anılıyorsa tek kimlik ver, çizimi ve sahadaki etiketleri karşılaştır.
 
 **Durma koşulu** İçme suyu şebekesini amatör model üzerinden tasarlama. Su kalitesi ve geri akış için yetkin inceleme gerekir.
+
+**Tarihten bir not** İran’daki Şuştar su düzeninde Kârun Irmağı’ndan ayrılan kanallardan biri kente su taşırken tüneller de değirmenlere su iletiyordu. Böyle dallanan bir krokide bakım noktasından sonra hangi kullanıcıların kaldığını parmağınla izleyebilirsin.
+
+[UNESCO · Şuştar tarihî su sistemi](https://whc.unesco.org/en/list/1315/)
 
 [DSÖ · Acil durumlarda su hizmeti](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
 
@@ -654,6 +722,10 @@ Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt il
 
 **Durma koşulu** Bu hesap tek başına batarya, sigorta veya şebeke tasarımını doğrulamaz.
 
+**Tarihten bir not** Evdeki elektrik sayacı zaman boyunca kullanılan enerjiyi kilovatsaat cinsinden biriktirir. 1.000 Wh, sayaçta 1 kWh eder. Grafikte yük sabitken alanın genişlemesi de sayacın neden ilerlediğini gösterir.
+
+[ABD Enerji Bilgi İdaresi · Elektriğin ölçülmesi](https://www.eia.gov/energyexplained/electricity/measuring-electricity.php)
+
 ### Gönderilen mesajı geri okut
 
 İletişimde sembol, kanal ve geri doğrulama ayrı işlerdir. Sıra numarası ve alıcının geri okuması eksik bir kısmı bulmayı kolaylaştırır.
@@ -673,6 +745,10 @@ Güç bir anda gereken enerji aktarım hızıdır. Sabit güçte enerji, watt il
 
 **Durma koşulu** Hassas sağlık veya kimlik bilgisi için yetkili ve güvenli iletişim kanalı kullan.
 
+**Tarihten bir not** ABD hava trafik usullerinde pilot, pist önünde bekleme talimatını geri okur. Kontrolör geri okumayı dinleyerek pist bilgisinin doğru aktarıldığını denetler. Örnekte sıra numarasını koruman, eksik parçayı aynı yöntemle buldurur.
+
+[Federal Havacılık İdaresi · Radyo ve telefon haberleşmesi](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_4.html)
+
 ### Kesintide kritik yükü önceliklendir
 
 Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. Enerjinin miktarı yeterli görünse bile gerçek donanım uygun gerilim ve güvenli koruma ister.
@@ -691,6 +767,10 @@ Kesinti planı kritik hizmeti, toplam bütçeyi ve alternatif yolu gösterir. En
 **Sorun çıkarsa** Gerçek süre beklenenden kısa çıkıyorsa aygıtın çalışma değişimlerini ve depolama kayıplarını incele.
 
 **Durma koşulu** Gerçek şebekeyi arıza sonrası yetkin ekip dışında yeniden enerjilendirme.
+
+**Tarihten bir not** 1970’te Apollo 13 kazasından sonra Ay modülü dönüş yolunda mürettebata barınak oldu. Ekip kalan elektrikle eve ulaşmak için zorunlu olmayan sistemleri kapattı. Burada da bir yükü erteleyince kalan enerji bütçesini görebilirsin.
+
+[NASA · Apollo 13 görev kaydı](https://www.nasa.gov/missions/apollo/apollo-13-mission-details/)
 
 ## Bilim, Optik, Sağlık ve Endüstri
 
@@ -722,6 +802,10 @@ Bir hipotez sınanabilir bir açıklamadır. Tek değişkeni değiştir, başlan
 **Sorun çıkarsa** Kapların başlangıç sıcaklığı farklıysa deney baştan karşılaştırılabilir olmayabilir.
 
 **Durma koşulu** Kaynar veya tehlikeli madde kullanma. Ölçüm aracının güvenli aralığına uy.
+
+**Tarihten bir not** James Dewar, sıvı gazlarla çalışırken geliştirdiği vakum yalıtımlı kabı 1892’de Londra’daki Royal Institution’da sergiledi. Yalıtım ısı geçişini yavaşlatır. İki kap aynı sıcaklıkta başlarsa bir süre sonra hangisinin sıcaklığını daha iyi koruduğunu ölçebilirsin.
+
+[Royal Institution · James Dewar’ın vakum kabı](https://www.rigb.org/explore-science/explore/collection/james-dewars-vacuum-flask)
 
 [NIST · Ölçüm izlenebilirliği](https://www.nist.gov/metrology/metrological-traceability)
 
@@ -774,6 +858,10 @@ Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölç�
 
 **Durma koşulu** Evde cam taşlama yapma. Profesyonel işlem toz kontrolü, eğitim ve koruyucu donanım ister.
 
+**Tarihten bir not** Hubble Uzay Teleskobu 1990’da bulanık görüntüler verdi. NASA’nın incelemesinde ana aynanın dış kenara doğru gerekenden daha düz olduğu görüldü. Ayna örneğindeki gibi mercekte de yüzey biçimi ile görüntüde seçilebilen ayrıntıyı ayrı incelemek gerekir.
+
+[NASA · Hubble’ın ana aynasındaki biçim hatası](https://science.nasa.gov/mission/hubble/observatory/design/optics/hubbles-mirror-flaw/)
+
 [OpenStax · Mercekle görüntü oluşumu](https://openstax.org/books/college-physics-2e/pages/25-6-image-formation-by-lenses)
 
 ### Bir hizmetin koşullarını kaydet
@@ -794,6 +882,10 @@ Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır.
 **Sorun çıkarsa** Ölçüm yoksa ürünün güvenli olduğunu görünüşe dayanarak varsayma.
 
 **Durma koşulu** Tıbbi ve gıda ürünleri için ürüne özel geçerli saklama talimatlarını kullan.
+
+**Tarihten bir not** Aşı depolarında sıcaklığı zamanıyla birlikte kaydeden cihazlar kullanılır. CDC’nin saklama rehberinde, sınır dışına çıkıldığında sürenin ve sıcaklıkların belgelenmesi istenir. Gerçek bir üründe kararı yetkili ekip ürünün kendi koşullarına göre verir.
+
+[CDC · Saklama ve taşıma sırasında sıcaklık kaydı](https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-5-vaccine-storage-and-handling.html)
 
 [DSÖ · Acil durum çevre sağlığı](https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/technical-notes-on-wash-in-emergencies)
 
@@ -829,6 +921,10 @@ Bit iki durumdan birini alır. İkili sayıda sağdan başlar, her hanede değer
 **Sorun çıkarsa** Sonuç iki kat fazlaysa sağ uçtaki birler hanesinden başladığını kontrol et.
 
 **Durma koşulu** Kartlar yalnız temsil gösterir. Elektronik devrede bitler gerilim aralıklarıyla güvenli biçimde ayrılır.
+
+**Tarihten bir not** Gottfried Wilhelm Leibniz, 1703 tarihli ikili aritmetik yazısında sayıları 0 ve 1 ile gösteren bir tablo sundu. Tabloda bir basamak sola gidince yer değeri iki katına çıkar. Buradaki anahtarların 1, 2, 4 ve 8 değerleri aynı kurala uyar.
+
+[Leibniz · İkili aritmetiğin açıklaması, 1703](https://leibniz-translations.com/binary)
 
 ### İki girişten tek karar üret
 
@@ -873,6 +969,10 @@ Yarım toplayıcı iki bit alır. XOR toplam bitini, VE eldeyi üretir. Bellek b
 **Sorun çıkarsa** İki adet 1 toplandığında sonuç 00 çıkıyorsa elde hattını kontrol et.
 
 **Durma koşulu** Öğretim kartı fiziksel saat zamanlaması veya bağlantı güvenliğini doğrulamaz.
+
+**Tarihten bir not** Manchester’da 1948’de çalıştırılan Baby bilgisayarı, bitleri katot ışınlı bir tüpte saklıyordu. Bellek deneyinin amacı seçilen biti elektronik hızda yazıp yeniden okumaktı. Burada da girişi değiştirdikten sonra saklanan biti ayrıca okuyabilirsin.
+
+[Manchester Üniversitesi · Baby ve Williams tüpü](https://www.curation.cs.manchester.ac.uk/digital60/www.digital60.org/birth/how/index.html)
 
 [Computer History Museum · Standart mantık devreleri](https://www.computerhistory.org/siliconengine/standard-logic-ic-families-introduced/)
 
@@ -920,7 +1020,9 @@ En basit öğretim işlemcisinde talimat adresini tutarsın. Talimatı alır, ne
 
 **Durma koşulu** Gerçek kişisel dosyalarla silme veya kurtarma deneyi yapma.
 
-**Tarihten bir not** Tim Berners-Lee 1989’da CERN’de Web için bir öneri yazdı. Web, ağ üzerinde bağlantılı belgelere erişim sağladı.
+**Tarihten bir not** ABD Kongre Kütüphanesi kişisel belgeler için farklı yerlerde birden fazla kopya saklamayı ve dosyaların hâlâ okunabildiğini düzenli kontrol etmeyi önerir. Bu sayfadaki ikinci cihaz da ilk cihaz kullanılamadığında neyin geri getirilebildiğini görmene yarar.
+
+[Kongre Kütüphanesi · Kişisel dijital belgelerin saklanması](https://www.digitalpreservation.gov/personalarchiving/records.html)
 
 [CERN · Web’in doğuşu](https://home.cern/science/computing/the-birth-of-the-web)
 
@@ -954,6 +1056,10 @@ Yüksek saflıkta silikon, tek kristal, ince plaka ve desen aktarımı ayrı end
 **Durma koşulu** Kâğıt şema gerçek kimyasal veya ısıl üretim talimatı değildir.
 
 ![Hammaddeden saf silikona, tek kristale, plakaya ve desene ilerleyen üretim akışı.](art/diagrams/levha-6.png)
+
+**Tarihten bir not** Jean Hoerni 1959’da Fairchild’da düzlemsel üretim yöntemini gösterdi. Silisyum üzerindeki oksit tabakası belirli bölgeler işlenirken diğer bölgeleri koruyordu. Tek plakayı adım adım izlemen, desenin hangi işlem sırasında oluştuğunu görmeni sağlar.
+
+[Computer History Museum · Düzlemsel üretim yöntemi](https://www.computerhistory.org/siliconengine/invention-of-the-planar-manufacturing-process/)
 
 [Computer History Museum · Silikon yonga tarihi](https://www.computerhistory.org/siliconengine/timeline/)
 
@@ -1025,6 +1131,10 @@ Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiy
 **Sorun çıkarsa** İki yedek aynı kaynağa bağlıysa ortak arıza yolunu işaretle ve farklı bir seçenek değerlendir.
 
 **Durma koşulu** Gerçek kritik hizmeti tatbikat adına habersiz kapatma.
+
+**Tarihten bir not** ABD Ulusal Standartlar ve Teknoloji Enstitüsünün sistem kurtarma rehberinde ekip görevleri ve geri yükleme adımlarının yanı sıra hizmetin yeniden çalıştığını sınayan kontroller de yer alır. İkinci vardiyanın ilk çıktısını kaydetmesi bu son kontrolün küçük bir örneğidir.
+
+[NIST · Bilgi sistemleri için süreklilik planlaması, SP 800-34 Rev. 1](https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-34r1.pdf)
 
 [Computer History Museum · Silikon yonga tarihi](https://www.computerhistory.org/siliconengine/timeline/)
 

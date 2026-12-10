@@ -4,11 +4,11 @@
  * attached in main.ts; static copies are prepared in turning.ts and show the default tab.
  */
 import { chapters, plannedChapters, type Chapter, type Page } from './content'
+import { guideMarkup, guides } from './guides/player'
 import { sceneNames } from './scene'
 import { plateHeight, plateWidth } from './plate'
 import { campMarkup } from './camp-board'
 import { labMarkup } from './workbench'
-import { figureMarkup, figureTitle, hasFigure } from './figure3d'
 import { curriculum, nextRoutes } from './curriculum'
 import { folios, type LeafKind } from './spread'
 import type { Progress } from './state'
@@ -35,8 +35,8 @@ export function navigation(current: Entry, progress: Progress) {
     if (!chapter) return '<li class="planned"><span class="chapter-number">' + number + '</span><span>' + escape(name) + '</span><span class="chapter-progress">Hazırlanıyor</span></li>'
     // quest progress: begin
     const done = chapter.pages.filter(candidate => progress.solved.includes(chapter.id + '/' + candidate.id)).length
-    const tally = done === chapter.pages.length ? '<span class="chapter-progress is-complete"><span aria-hidden="true">✓</span><span class="sr-only">Tamamlandı</span></span>'
-      : '<span class="chapter-progress"><span class="sr-only">Tamamlanan </span>' + done + ' / ' + chapter.pages.length + '</span>'
+    const tally = done === chapter.pages.length ? '<span class="chapter-progress is-complete"><span aria-hidden="true">✓</span><span class="sr-only">Tüm sayfalarda deneme yapıldı</span></span>'
+      : '<span class="chapter-progress"><span class="sr-only">Uygulaması denenmiş sayfa </span>' + done + ' / ' + chapter.pages.length + '</span>'
     // quest progress: end
     const isCurrent = chapter === current.chapter
     // Every chapter lists its pages; nothing in the contents opens or folds.
@@ -44,7 +44,7 @@ export function navigation(current: Entry, progress: Progress) {
       const entry = entries.findIndex(value => value.page === candidate)
       const solved = progress.solved.includes(chapter.id + '/' + candidate.id) // quest progress
       return '<li><a href="' + href(entry) + '"' + (candidate === current.page ? ' aria-current="page"' : '') + '><span class="page-dot' + (solved ? ' is-solved' : '') +
-        '" aria-hidden="true"></span><span>' + escape(candidate.title) + (solved ? '<span class="sr-only"> · tamamlandı</span>' : '') + '</span></a></li>'
+        '" aria-hidden="true"></span><span>' + escape(candidate.title) + (solved ? '<span class="sr-only"> · uygulaması denendi</span>' : '') + '</span></a></li>'
     }).join('') + '</ol>'
     return '<li class="chapter-group' + (isCurrent ? ' current' : '') + '"><a class="chapter-link" href="' + href(firstOf(chapter)) + '"' + (isCurrent ? ' aria-current="true"' : '') +
       '><span class="chapter-number">' + number + '</span><span>' + escape(chapter.title) + '</span>' + tally + '</a>' + pages + '</li>'
@@ -124,23 +124,16 @@ function manualMarkup(index: number, withStop = false) {
     '</div></div></section>'
 }
 
-/** Scene banner and quest. A page with a 3D figure has no banner: its figure is the model, with the story under it. */
+/** Scene banner and quest. */
 function playMarkup(index: number) {
-  const { chapter, page, key } = entries[index]
+  const { page } = entries[index]
   const camp = campOf(page)
-  if (hasFigure(key)) {
-    const figure = figureMarkup(key, {
-      number: 'Şekil ' + (chapters.indexOf(chapter) + 1) + '.' + (chapter.pages.indexOf(page) + 1),
-      title: figureTitle(key), caption: page.story,
-    })
-    return '<section class="activity" id="duzenek" aria-label="Görev">' +
-      (camp ? campMarkup(camp, figure) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>, figure)) + '</section>'
-  }
-  // TODO(3d-cleanup): the painted banner below goes once every page has a figure.
-  return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
+  const scene = '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
     '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
-    '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>' +
-    '<section class="activity" id="duzenek" aria-label="Görev">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
+    '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>'
+  const activity = '<section class="activity" id="duzenek" aria-label="Serbest uygulama">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
+  if (!guides[entries[index].key]) return activity + scene
+  return guideMarkup(entries[index].key) + '<div class="lesson-free" hidden>' + activity + scene + '</div>'
 }
 
 const folio = (number: number, side: 'left' | 'right') => '<span class="folio folio-' + side + '" aria-hidden="true">' + number + '</span>'
@@ -153,7 +146,7 @@ export function leafMarkup(index: number, kind: LeafKind) {
       '</div>' + folio(numbers.left, 'left') + '</section>'
   }
   if (kind === 'play') {
-    return '<section class="leaf leaf-play" aria-label="Sahne ve görev"><div class="leaf-body">' + playMarkup(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
+    return '<section class="leaf leaf-play" aria-label="Görsel anlatım ve uygulama"><div class="leaf-body">' + playMarkup(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
   }
   return '<section class="leaf leaf-single"><div class="leaf-body">' + headMarkup(index, false) + playMarkup(index) + manualMarkup(index, true) + '</div></section>'
 }

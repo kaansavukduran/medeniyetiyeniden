@@ -63,9 +63,9 @@ const embers = [
 const emberRecords = ['Kararmış toz, köz yok', 'Köz', 'Alev']
 const emberTruth = [0, 2, 1]
 const gauge = ([speed, load, cable]: number[]) => speed * (load ? .7 : 1) * (cable ? .85 : 1)
-const image = (object: number) => 15 * object / (object - 15)
+export const image = (object: number) => 15 * object / (object - 15)
 const program = ['EKLE 2', 'EKLE 3', 'EKLE 4', 'DUR']
-const run = (slots: number[]) => {
+export const run = (slots: number[]) => {
   let register = 0
   const trace = [register]
   let halt = -1
