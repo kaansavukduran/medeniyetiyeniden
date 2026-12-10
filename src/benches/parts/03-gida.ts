@@ -34,7 +34,7 @@ export default {
       detail: 'Örtü de farklıysa değişimi suya bağlayamazsın. Su sınanırken örtü kaldırılır.',
     },
     {
-      id: 'kova', name: 'Sulama kabı', group: 'Su', color: hue.blue[0], explode: [0, .9, 2.2], stage: 0,
+      id: 'kova', name: 'Sulama kabı', group: 'Su', color: hue.blue[0], explode: [0, .95, -1.4], stage: 0, floating: true,
       plain: 'Parsel B’ye farklı miktarda su veren kap.',
       like: 'Saksı sulayan bir emzikli kova gibidir.',
       without: 'İki parsel aynı suyu alır, suyun etkisi görülmez.',
@@ -68,7 +68,7 @@ export default {
       id: 'tohumlar', name: 'Tohumlar', group: 'Ekim', color: hue.yellow[0], explode: [0, .5, 0], stage: 1,
       plain: 'Gözlere ekilen tohumlar.',
       like: 'Toprağa gömülen küçük kumbaralar gibidir.',
-      without: 'Fide çıkmaz.',
+      without: 'Tohum ekilmezse sayılacak fide de olmaz, oran hesaplanamaz.',
       detail: 'Friedrich Nobbe 1869’da Tharandt’ta tohum inceleme istasyonu kurdu; tohum kalitesini karşılaştırmak için ortak deneme yöntemleri gelişti.',
     },
     {
@@ -117,7 +117,7 @@ export default {
       detail: 'Görevde ekim için bu kap açılır. Etiket partiyi tanıtır, ayrı raf karışmayı önler.',
     },
     {
-      id: 'kapaklar', name: 'Kapaklar', group: 'Kayıt', color: hue.violet[0], explode: [0, 1.9, -.3], stage: 0,
+      id: 'kapaklar', name: 'Kapaklar', group: 'Kayıt', color: hue.violet[0], explode: [0, 1.4, -.3], stage: 0,
       plain: 'Kapların ağzını kapatan ve ekim günü açılan kapaklar.',
       like: 'Kavanoz kapağı gibidir.',
       without: 'Partiler açıkta kalır, hangisinin açıldığı izlenemez.',
@@ -148,7 +148,7 @@ export default {
       detail: 'Toplam − tohumluk − kayıp = tüketim. 45 − 10 − 5 = 30 kg.',
     },
     {
-      id: 'esik', name: '30 kg çizgisi', group: 'Sınır', color: hue.blue[0], explode: [0, .8, .5], stage: 0,
+      id: 'esik', name: '30 kg çizgisi', group: 'Sınır', color: hue.blue[0], explode: [0, .8, .5], stage: 0, floating: true,
       plain: 'Tüketime en az kalması gereken 30 kg’ı gösteren çizgi.',
       like: 'Depodaki “en az bu kadar kalsın” çizgisi gibidir.',
       without: 'Tohumluğa ne kadar ayrılabileceği bilinmez.',

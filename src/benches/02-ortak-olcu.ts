@@ -173,7 +173,7 @@ const fit: BenchExhibit = k => {
   k.part('tezgah')
   table(k, c.wood)
   mount(k, .1, 0, 7.91, 3.32)
-  k.part('kizak')
+  k.part('tezgah')
   rail(k, .08, -1.26, 7.4)
   rail(k, .08, 1.22, 7.4)
   k.part('mastar')
@@ -192,7 +192,7 @@ const fit: BenchExhibit = k => {
   k.label('MASTAR · 22 mm', 2.75, 1.45, 1.05, 1.9)
   // Each piece waits in front of the gauge, enters it when narrow enough and is marked by the result.
   const piece = (tint: string, name: string) => {
-    const group = k.group(-2.4, .752, 0)
+    const group = k.group(-2.4, .592, 0)
     const body = k.box(0, .12, 0, 1.05, .25, gap, tint, group)
     k.label(name, 0, .55, 0, .44, group)
     const flag = k.box(0, .38, gap / 2 + .12, .18, .18, .06, c.red, group)

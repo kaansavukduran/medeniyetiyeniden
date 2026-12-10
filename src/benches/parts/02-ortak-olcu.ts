@@ -13,7 +13,7 @@ export default {
   'ortak-olcu/malzeme': [
     tezgah('Tablanın üstündeki çelik levha ve ray düzeneği bir arada tutar. Parçalara ayırınca tezgâh yerinde kalır.'),
     {
-      id: 'kagit', name: 'Çizim kâğıdı', group: 'Çizim', color: hue.violet[1], explode: [0, 0, 1.4], stage: 2,
+      id: 'kagit', name: 'Çizim kâğıdı', group: 'Çizim', color: hue.violet[1], explode: [0, 0, 0], stage: 2, carrier: true,
       plain: 'Çıtanın kenarı boyunca izlerin çekildiği krem renkli yüzey.',
       like: 'Defter sayfası gibidir.',
       without: 'İzler çekilemez, karşılaştırılacak bir şey kalmaz.',
@@ -79,14 +79,14 @@ export default {
   'ortak-olcu/cetvel': [
     tezgah('İki cetvel aynı tablada, raylar arasında yan yana durur. Parçalara ayırınca tezgâh yerinde kalır.'),
     {
-      id: 'ana', name: 'Referans cetvel', group: 'Cetveller', color: hue.green[0], explode: [0, 0, -1.1], stage: 1,
+      id: 'ana', name: 'Referans cetvel', group: 'Cetveller', color: hue.green[0], explode: [0, .7, -1.0], stage: 1,
       plain: 'Ölçülerin alındığı güvenilir ana cetvel.',
       like: 'Herkesin saatini ayarladığı meydan saati gibidir.',
       without: 'Kopyanın doğru olup olmadığı karşılaştırılamaz.',
       detail: 'ABD’ye gönderilen 27 numaralı metre çubuğu 1890’da teslim alındı ve ülkedeki ölçülere ortak dayanak oldu.',
     },
     {
-      id: 'kopya', name: 'Kopya cetvel', group: 'Cetveller', color: hue.green[1], explode: [0, 0, 1.2], stage: 1,
+      id: 'kopya', name: 'Kopya cetvel', group: 'Cetveller', color: hue.green[1], explode: [0, .7, 1.0], stage: 1,
       plain: 'Referanstan aktarılan ve hataları aranan yeni cetvel.',
       like: 'Çilingirde çıkarılan anahtar kopyası gibidir.',
       without: 'Başka atölyede kullanılacak ikinci cetvel olmaz.',
@@ -155,21 +155,21 @@ export default {
       detail: 'Yuva 22 mm, kabul aralığı 0–1 mm’dir: 21 ile 22 mm arasındaki parça oturur. Bir parçayı tekrarlamak için referans, ölçü ve kabul aralığı gerekir.',
     },
     {
-      id: 'dayama', name: 'Dayama', group: 'Mastar', color: hue.blue[1], explode: [1, 0, 0], stage: 1,
+      id: 'dayama', name: 'Dayama', group: 'Mastar', color: hue.blue[1], explode: [.6, 1, 0], stage: 1,
       plain: 'Yuvanın sonunda parçaların dayandığı sabit blok.',
       like: 'Otoparktaki tekerlek takozu gibidir.',
       without: 'Parçaların yuvada nerede duracağı belli olmaz.',
       detail: 'Mastar her parçayı aynı sınırlarla sınar. Joseph Whitworth’un 1855 tarihli karşılaştırma makinesi de parçaları standart inç çubuklarına göre sınıyordu.',
     },
     {
-      id: 'parca-1', name: 'Birinci parça', group: 'Parçalar', color: hue.orange[0], explode: [0, 1.6, 1.1], stage: 0,
+      id: 'parca-1', name: 'Birinci parça', group: 'Parçalar', color: hue.orange[0], explode: [-1.3, .5, 0], stage: 0,
       plain: 'Mastarda sınanan ilk parça; bayrağı sonucu gösterir.',
       like: 'Kapıdan geçmeye çalışan bir dolap gibidir.',
       without: 'Sınanacak ilk ölçü kalmaz.',
       detail: 'Görev başında 27 mm’dir; 5 mm fazlalık yuvaya girmesini engeller.',
     },
     {
-      id: 'parca-2', name: 'İkinci parça', group: 'Parçalar', color: hue.orange[1], explode: [0, 1.6, -1.1], stage: 0,
+      id: 'parca-2', name: 'İkinci parça', group: 'Parçalar', color: hue.orange[1], explode: [-1.3, .5, 0], stage: 0,
       plain: 'Aynı mastarda ayrıca sınanan ikinci parça.',
       like: 'Aynı kapıdan geçecek ikinci dolap gibidir.',
       without: 'İkinci kopyanın uyduğu hiç sınanmaz.',

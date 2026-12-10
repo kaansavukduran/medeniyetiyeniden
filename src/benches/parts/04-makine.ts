@@ -20,7 +20,7 @@ export default {
       detail: 'Masa deneyinde bu görevi kalem biçimindeki hafif destek görür. Destek kayarsa iki uç aynı kuvvete farklı tepki verir.',
     },
     {
-      id: 'pim', name: 'Destek noktası', group: 'Destek', color: hue.yellow[1], explode: [0, 0, 1.8], stage: 2,
+      id: 'pim', name: 'Destek noktası', group: 'Destek', color: hue.yellow[1], explode: [0, 0, 1.6], stage: 2,
       plain: 'Kolun çevresinde döndüğü pim, kaldıracın destek noktasıdır.',
       like: 'Kapının menteşesi gibi, kol yalnız onun çevresinde döner.',
       without: 'Kolun döneceği bir nokta kalmaz, kollar ölçülemez.',
@@ -34,7 +34,7 @@ export default {
       detail: 'Yük × kolu, kuvvet × koluna eşit olunca kol yatay durur. 6 N yük 2 cm uzakta 12 N·cm moment oluşturur, 4 cm uzaktaki 3 N onu dengeler.',
     },
     {
-      id: 'yuk', name: 'Yük', group: 'Yük', color: hue.red[0], explode: [0, 0, 1.5], stage: 0,
+      id: 'yuk', name: 'Yük', group: 'Yük', color: hue.red[0], explode: [-1.2, .9, 0], stage: 0,
       plain: 'Kolun bir ucuna asılan, dengelenmesi gereken bakır renkli ağırlık.',
       like: 'Tahterevallide oturan ağır çocuk gibidir.',
       without: 'Dengelenecek moment kalmaz, kol kuvvet tarafına iner.',
@@ -86,7 +86,7 @@ export default {
       detail: '12 dişli giriş iki tur dönerken 24 dişli çıkış ters yönde bir tur döner. Antikythera düzeneği gökteki çevrimleri böyle bronz dişlilerle gösteriyordu.',
     },
     {
-      id: 'kol', name: 'Çevirme kolu', group: 'Kol', color: hue.red[0], explode: [0, 1.3, 0], stage: 0,
+      id: 'kol', name: 'Çevirme kolu', group: 'Kol', color: hue.red[0], explode: [0, 1.7, 0], stage: 0,
       plain: 'Giriş dişlisini elle döndürmeye yarayan krank.',
       like: 'Kahve değirmeninin kolu gibidir.',
       without: 'Giriş dişlisini tutup çevirecek bir yer kalmaz.',
@@ -138,7 +138,7 @@ export default {
       detail: 'Görevde kapak yerinde kalır; o da ayrılırsa hızdaki artış yalnız yatak ayarına bağlanamaz. Gerçek makinede kapak ancak makine tam durup enerjisi ayrılınca açılır.',
     },
     {
-      id: 'yag', name: 'Yağ', group: 'Kapak', color: hue.yellow[0], explode: [0, .3, 1.1], stage: 0,
+      id: 'yag', name: 'Yağ', group: 'Kapak', color: hue.yellow[0], explode: [0, 1.2, .6], stage: 0,
       plain: 'Mile sürülen yağı gösteren sarı damlalar.',
       like: 'Gıcırdayan menteşeye damlatılan yağ gibidir.',
       without: 'Ölçüm yağsız yapılır; bu görevde istenen de budur.',

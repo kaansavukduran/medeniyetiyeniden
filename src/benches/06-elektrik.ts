@@ -22,23 +22,29 @@ const needle = (fraction: number) => Math.PI * (1.18 - 1.36 * clamp(fraction, 0,
 
 /* Dinamo: crank speed turns the rotor; the meter keeps the first reading as a green hand. */
 const generator: BenchExhibit = k => {
+  k.part('tezgah')
   benchtop(k, 0, 0, 8.62, 3.23)
   const y = 1.69
+  k.part('kaide')
   k.box(-2.48, .84, 0, 2.17, .45, 1.5, cast)
+  k.part('rotor')
   const rotor = k.group(-2.25, y, 0)
   axle(k, 0, 0, 0, .34, 1.72, steel, rotor)
   for (let i = 0; i < 8; i++) {
     const a = tau * i / 8
     k.rod([-.74, .38 * Math.cos(a), .38 * Math.sin(a)], [.74, .38 * Math.cos(a), .38 * Math.sin(a)], .071, brass, rotor)
   }
+  k.part('kaide')
   for (const x of [-3.19, -1.32]) {
     k.box(x, 1.32, 0, .23, .8, 1.05, cast)
     axle(k, x, y, 0, .44, .21, cast)
   }
+  k.part('krank')
   const crank = k.group(-3.53, y, 0)
   axle(k, 0, 0, 0, .115, .48, steel, crank)
   k.rod([-.13, 0, 0], [-.13, .69, 0], .077, brass, crank)
   axle(k, -.38, .69, 0, .135, .49, wood, crank)
+  k.part('olcer')
   const meter = dial(k, .39, 1.7, .58)
   const first = k.group(0, 0, .15, meter.g)
   k.rod([-.05, 0, 0], [.4, 0, 0], .02, '#3e8f52', first)
@@ -47,6 +53,7 @@ const generator: BenchExhibit = k => {
   k.box(.39, 1.06, .49, .24, .52, .23, brass)
   k.label('V', 1.05, 2.3, .6, .3)
   // The first lamp, and the larger one the "change the load" control puts in its place.
+  k.part('lamba')
   const lampA = k.group(3.05, .65, 0)
   k.box(0, .12, 0, 1.35, .24, 1.14, cast, lampA)
   k.cylinder(0, .49, 0, .37, .45, .48, brass, lampA)
@@ -59,6 +66,7 @@ const generator: BenchExhibit = k => {
   const lit = new Color('#f2a91f')
   glow.forEach(material => material.emissive.set('#e3a733'))
   // The first cable pair, and a long coiled cable for the "change the cable" control.
+  k.part('kablo')
   const cableA = k.group()
   const leads: Point[][] = [
     [[-1.2, .94, -.31], [-.64, .66, -.99], [3.27, .66, -.99], [3.27, .93, -.39]],
@@ -73,8 +81,11 @@ const generator: BenchExhibit = k => {
     spokeRing(k, .2, .025, 0, wood, coil, 12)
   }
   for (const x of [.17, .64]) k.rod([x, 1.01, .52], [x, .67, x > .4 ? 1.16 : -.99], .031, iron)
+  k.part('rotor')
   const speedSign = k.sign(-2.4, 3.0, 0, .42)
+  k.part('lamba')
   const loadSign = k.sign(3.05, 2.65, 0, .4)
+  k.part('kablo')
   const cableSign = k.sign(1.6, 1.35, 1.5, .4)
   const crankTurns = phase()
   return view => {
@@ -107,9 +118,12 @@ const generator: BenchExhibit = k => {
 
 /* Watt-saat: power by hours on a chart; the filled area is the energy, the dots mark every 30 Wh plan. */
 const wattHours: BenchExhibit = k => {
+  k.part('kaide')
   k.box(-.78, .24, -.43, 6.5, .31, 1.03, cast)
+  k.part('pano')
   k.box(-.78, 1.9, -.7, 6.31, 3.0, .16, paper)
   const x0 = -3.55, y0 = .82, perHour = .5, perWatt = .046, face = -.6
+  k.part('izgara')
   for (let h = 0; h <= 10; h += 2) {
     const x = x0 + h * perHour
     k.rod([x, y0, face], [x, y0 + 50 * perWatt, face], .012, steel)
@@ -123,17 +137,22 @@ const wattHours: BenchExhibit = k => {
   k.label('10 sa', x0 + 10 * perHour, y0 - .2, -.5, .6)
   k.label('50 W', x0 - .45, y0 + 50 * perWatt, -.5, .55)
   // The 10 W limit of the task.
+  k.part('sinir')
   k.rod([x0, y0 + 10 * perWatt, -.56], [x0 + 10 * perHour, y0 + 10 * perWatt, -.56], .02, red)
   k.label('10 W', x0 - .45, y0 + 10 * perWatt, -.5, .55)
   // Every plan of exactly 30 Wh lies on this curve.
+  k.part('egri')
   for (let h = .6; h <= 10.01; h += .2) k.sphere(x0 + h * perHour, y0 + 30 / h * perWatt, -.57, .035, '#3e8f52')
   k.label('30 Wh', x0 + 1.25 * perHour + .45, y0 + 24 * perWatt + .1, -.5, .6)
+  k.part('alan')
   const fill = k.box(0, 0, -.6, 1, 1, .08, '#a1bea0')
   const fillColor = own(fill)
   const pen = k.sphere(0, 0, -.5, .1, brass)
+  k.part('sayac')
   const meter = dial(k, 2.95, 1.64, .1)
   k.label('Wh', 2.97, 2.55, .1, .45)
   k.box(2.95, .57, .07, 1.5, .68, 1.06, cast)
+  k.part('alan')
   const sum = k.sign(-.8, .05, .9, .42)
   return view => {
     const [power, hours] = view.shown
@@ -153,18 +172,24 @@ const wattHours: BenchExhibit = k => {
 
 /* Mesaj: three numbered parts, a read-back that shows the gap, and the part sent again. */
 const message: BenchExhibit = k => {
+  k.part('gonderen')
   radio(k, -2.55, -1.28)
+  k.part('alici')
   radio(k, 2.55, -1.28)
+  k.part('hat')
   k.rod([-2.24, 1.24, -1.28], [-2.42, .65, -1.51], .035, iron)
   k.rod([-2.42, .65, -1.51], [2.45, .65, -1.51], .035, iron)
   k.rod([2.45, .65, -1.51], [2.24, 1.24, -1.28], .035, iron)
+  k.part('gonderen')
   k.label('GÖNDEREN', -2.55, 1.62, -.65, 1.1)
+  k.part('alici')
   k.label('ALICI', 2.55, 1.62, -.65, .62)
   const names = ['1 · kuzey patikası', '2 · su kabı', '3 · sabah']
   const trays = [-3.0, 3.0]
   const rows = names.map((name, i) => {
     const z = .25 + i * .62
     const y = 1.0 - i * .3
+    k.part('tepsi')
     for (const x of trays) {
       k.box(x, y, z, 2.2, .12, .54, endgrain)
       for (const side of [-1, 1]) k.box(x + side * .95, y / 2, z, .1, y, .38, cast)
@@ -176,22 +201,29 @@ const message: BenchExhibit = k => {
       k.label(name, .08, .2, .12, .088 * name.length, g)
       return g
     }
+    k.part('kartlar')
     slip(trays[0])
     const stored = slip(trays[1])
     // The sender's key for this part lights while it is sent.
+    k.part('tus')
     const key = k.box(-1.0 + i * .5, .14, 2.05, .36, .12, .36, iron)
     const keyColor = own(key)
+    k.part('hat')
     const packet = k.group(0, 0, 0)
     k.box(0, 0, 0, .7, .18, .45, brass, packet)
     k.label(String(i + 1), 0, .26, 0, .3, packet)
     return { stored, keyColor, packet, y, z }
   })
+  k.part('tus')
   k.box(-.5, .06, 2.05, 1.7, .12, .6, cast)
   // The receiver's cover: closed until the content is read back.
+  k.part('kapak')
   const cover = k.group(3.0, 1.15, .85)
   k.box(0, 0, 0, 2.35, .08, 1.95, wood, cover)
   k.label('ALDIM', 0, .18, 0, .9, cover)
+  k.part('tepsi')
   const empty = k.box(3.0, 0, 0, 2.0, .03, .5, red)
+  k.part('alici')
   const reply = k.group(0, 2.2, -.7)
   k.box(0, 0, 0, .9, .18, .55, red, reply)
   const replySign = k.sign(0, .3, 0, .36, reply)
@@ -199,6 +231,7 @@ const message: BenchExhibit = k => {
   const link: [number, number, number][] = [[-2.24, 1.24, -1.28], [-2.42, .65, -1.51], [2.45, .65, -1.51], [2.24, 1.24, -1.28]]
   const legs = link.slice(1).map((to, i) => ({ from: link[i], to, length: Math.hypot(to[0] - link[i][0], to[1] - link[i][1], to[2] - link[i][2]) }))
   const span = legs.reduce((sum, leg) => sum + leg.length, 0)
+  k.part('hat')
   const pulses = [green, red, blue].map(color => k.sphere(0, 0, 0, .09, color))
   const along = (part: number): [number, number, number] => {
     let rest = part * span
@@ -209,6 +242,7 @@ const message: BenchExhibit = k => {
     return link[link.length - 1]
   }
   const channel = k.sign(-.3, 1.3, -1.45, .38)
+  k.part('alici')
   const result = k.sign(3.0, 2.15, .9, .4)
   return view => {
     const [missing, readback, resend] = view.values
@@ -247,6 +281,9 @@ const message: BenchExhibit = k => {
 
 /* Kesinti: 25 one-watt-hour cells shared out to the loads; what does not fit stacks above in red. */
 const budget: BenchExhibit = k => {
+  k.part('aku')
+  // A low board under the whole set, so every load stands on something.
+  k.box(.45, .05, .45, 9.2, .1, 4.3, endgrain)
   const source = k.group(-2.6, 0, .1)
   k.box(0, .25, 0, 2.57, .34, 2.51, iron, source)
   const cellAt = (i: number): Point => [((i % 5) - 2) * .44, .7 + Math.floor(i / 25) * .74, (Math.floor((i % 25) / 5) - 2) * .44]
@@ -264,13 +301,17 @@ const budget: BenchExhibit = k => {
   const over = (cells[0].body.material as MeshStandardMaterial).clone()
   over.color.set('#c8604c')
   const plain = cells[0].body.material
+  k.part('telsiz')
   const receiver = radio(k, .3, -.9)
   receiver.scale.setScalar(.85)
   const status = k.sphere(.66, 1.05, -.45, .085, '#c0dd7d')
   const statusColor = own(status)
+  k.part('lamba')
   const light = bulb(k, 2.1, -.9)
+  k.part('ek-lamba')
   const extra = bulb(k, 3.65, .95)
   for (const glow of [light.glow, extra.glow]) own(glow as Mesh).emissive.set('#e3a733')
+  k.part('anahtar')
   const switches = [.3, 2.1, 3.65].map((x, i) => {
     const z = i === 2 ? 1.95 : .7
     k.box(x, .21, z, .65, .25, .67, steel)
@@ -279,8 +320,13 @@ const budget: BenchExhibit = k => {
     k.sphere(0, .43, 0, .114, i === 2 ? red : brass, arm)
     return arm
   })
+  k.part('kablo')
   pipe(k, [[-1.3, .31, 1.1], [-.8, .31, 1.1], [-.8, .31, .7], [3.65, .31, .7], [3.65, .31, 1.6]], .037, iron)
   const signs = [k.sign(.3, 2.3, -.9, .36), k.sign(2.1, 2.3, -.9, .36), k.sign(3.75, 2.75, .95, .36)]
+  k.assign('telsiz', signs[0].sprite)
+  k.assign('lamba', signs[1].sprite)
+  k.assign('ek-lamba', signs[2].sprite)
+  k.part('aku')
   const total = k.sign(-2.6, 2.9, .1, .44)
   return view => {
     const [radioHours, lampHours, extraHours] = view.shown

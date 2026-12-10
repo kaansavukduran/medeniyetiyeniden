@@ -19,6 +19,8 @@ export interface BenchPart {
   stage: number
   /** The part that holds the others (table, ground, frame) stays put: explode [0, 0, 0]. */
   carrier?: boolean
+  /** A drawn mark that rests on nothing (an arrow between two readings, a light path) or a tool held up by hand: exempt from the support check. */
+  floating?: boolean
   /** One plain sentence: what it is and what it does. */
   plain: string
   /** An everyday comparison. */
@@ -28,6 +30,28 @@ export interface BenchPart {
   /** A short extra, shown when the card is opened further. */
   detail: string
 }
+
+/** One step of a build guide: a plain sentence and the parts that are put in place in it. */
+export interface BuildStep {
+  text: string
+  /** Part ids of the scene's part list; each part is put in place in exactly one step. */
+  parts: string[]
+}
+
+/** "Nasıl yapılır": how to make the real tool or setup the bench shows, step by step. */
+export interface BuildGuide {
+  /** Gerekenler: what a reader needs, each a short noun phrase. */
+  needs: string[]
+  /** 3 to 8 steps, in build order: the reverse of the separation order. */
+  steps: BuildStep[]
+  /** Kontrol: one sentence, how to know it works. */
+  check: string
+  /** Durma koşulu: the page's own stop line, word for word. */
+  stop: string
+}
+
+/** Time one build step takes to fly its parts in, in milliseconds. */
+export const buildMs = 760
 
 /**
  * Colour families for the colour code. Light enough to read on the dark stage; within a family the
@@ -74,7 +98,8 @@ export function explodeMs(stages: number) {
   return stages ? stageMs * (stages + 1) / 2 : 0
 }
 
-const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+/** Smooth start and stop for a part's move, 0..1 to 0..1. */
+export const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
 /**
  * Eased separation of the stage at position `rank` (0 = first to leave) when the separation clock

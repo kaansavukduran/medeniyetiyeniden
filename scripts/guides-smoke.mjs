@@ -317,6 +317,144 @@ async function benches(context) {
   console.log(benchPages.length + ' Kendin dene sahnesi açıldı, kumandayla değişti, sürükleme ve oklar sayfayı çevirmedi, tek bağlam korundu; Dene ipucu ve çözüm gösterdi.')
 }
 
+// The physics audit of a bench's parts (exploded-3d checks on mesh boxes), read from the stage's test hook.
+function audit(metrics) {
+  const problems = []
+  if (metrics.stray.length) problems.push('listede olmayan parça adı: ' + metrics.stray.join(', '))
+  if (metrics.final.length) problems.push('tam ayrılınca iç içe: ' + metrics.final.join(', '))
+  if (metrics.path.length) problems.push('ayrılırken çarpışan: ' + metrics.path.join(', '))
+  if (metrics.floor.length) problems.push('zeminin altına inen: ' + metrics.floor.join(', '))
+  if (metrics.floating.length) problems.push('havada kalan: ' + metrics.floating.join(', '))
+  // A part goes out about its own size: far enough to be seen apart, near enough to stay in the picture.
+  for (const part of metrics.parts) {
+    if (!part.shift || !part.size) continue
+    if (part.shift < Math.min(.5 * part.size, .8) || part.shift > Math.max(1.5 * part.size, 1.7)) problems.push(part.id + ' ' + part.shift + ' birim gider, boyu ' + part.size)
+  }
+  return problems
+}
+
+async function waitData(canvas, name, value) {
+  await canvas.evaluate((el, [name, value]) => new Promise((resolve, reject) => {
+    const start = performance.now()
+    const look = () => el.dataset[name] === value ? resolve() : performance.now() - start > 6000 ? reject(new Error(name + ' = ' + el.dataset[name] + ', beklenen ' + value)) : requestAnimationFrame(look)
+    look()
+  }), [name, value])
+}
+
+// "Parçalar" and "Nasıl yapılır" on every bench: take apart, pick, colour, build step by step.
+async function partsAndBuild(context) {
+  const page = await open(context, benchPages[0].key)
+  let counted = 0
+  for (const entry of benchPages) {
+    try {
+      if (new URL(page.url()).hash !== '#/' + entry.key) {
+        await page.goto(address(entry.key))
+        await ready(page, entry.key)
+      }
+      await freeMode(page)
+      const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
+      await canvas.waitFor({ state: 'visible' })
+      await canvas.scrollIntoViewIfNeeded()
+      await page.locator('.lesson-free [data-view="parts"]').click()
+      assert.equal(await canvas.getAttribute('data-mode'), 'parts')
+      await canvas.evaluate(el => el.dispatchEvent(new Event('bench-part-metrics')))
+      const problems = audit(JSON.parse(await canvas.getAttribute('data-metrics')))
+      assert.deepEqual(problems, [], 'Parçalar gerçekçi biçimde ayrılmalı')
+      // Take apart: the picture changes and every part stays inside the canvas.
+      const whole = await painted(canvas)
+      await page.locator('.lesson-free .part-explode').click()
+      await waitData(canvas, 'explode', '1.00')
+      assert.equal(await canvas.getAttribute('data-outside'), '0', 'Ayrılan parçalar tuvalin içinde kalmalı')
+      const apart = await painted(canvas)
+      assert(!apart.equals(whole), 'Parçalara ayırma görüntüyü değiştirmeli')
+      const text = await canvas.evaluate(el => ({ font: Number(el.dataset.textPx), overlaps: Number(el.dataset.textOverlaps) }))
+      assert(text.font >= 11 && text.overlaps === 0, 'Parça adları okunur ve üst üste binmez · ' + JSON.stringify(text))
+      // A tap on a part selects it and opens its card; Escape clears it.
+      await canvas.evaluate(el => el.dispatchEvent(new Event('bench-part-anchors')))
+      const anchors = Object.entries(JSON.parse(await canvas.getAttribute('data-anchors')))
+      assert(anchors.length >= 3, 'En az üç parçaya dokunulabilmeli · ' + anchors.length)
+      const box = await canvas.boundingBox()
+      const [id, [ax, ay]] = anchors[Math.floor(anchors.length / 2)]
+      await page.mouse.click(box.x + ax, box.y + ay)
+      assert.equal(await canvas.getAttribute('data-selected'), id, 'Dokunulan parça seçilmeli')
+      await page.locator('.lesson-free .part-card').waitFor({ state: 'visible' })
+      const name = await page.locator('.lesson-free .part-card h3, .lesson-free .part-card .part-name').first().innerText()
+      assert(name.trim().length > 1, 'Parça kartında ad yazmalı')
+      await page.keyboard.press('Escape')
+      assert.equal(await canvas.getAttribute('data-selected'), '', 'Esc seçimi kaldırmalı')
+      // A drag turns the model and selects nothing.
+      const before = await painted(canvas)
+      const x = box.x + box.width / 2, y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      for (let step = 1; step <= 6; step++) await page.mouse.move(x + step * 20, y + step * 2)
+      await page.mouse.up()
+      assert.equal(await canvas.getAttribute('data-selected'), '', 'Sürükleme parça seçmemeli')
+      assert(!(await painted(canvas)).equals(before), 'Sürükleme düzeneği döndürmeli')
+      await page.locator('.lesson-free .part-colour').click()
+      assert.equal(await canvas.getAttribute('data-colour'), 'on', 'Renk kodu açılmalı')
+      await page.locator('.lesson-free .part-colour').click()
+      assert.equal(await canvas.getAttribute('data-colour'), 'off', 'Renk kodu kapanmalı')
+      // Build steps: forward and back change the picture; the arrows on the step control do not turn the page.
+      await page.locator('.lesson-free [data-view="build"]').click()
+      assert.equal(await canvas.getAttribute('data-mode'), 'build')
+      await waitData(canvas, 'step', '1')
+      const steps = Number(await canvas.getAttribute('data-steps'))
+      assert(steps >= 3 && steps <= 8, 'Yapım adımı sayısı 3 ile 8 arasında · ' + steps)
+      assert.match(await page.locator('.lesson-free .build-count').innerText(), new RegExp('Adım 1 / ' + steps))
+      const first = await painted(canvas)
+      await page.locator('.lesson-free .build-next').click()
+      await waitData(canvas, 'step', '2')
+      const second = await painted(canvas)
+      assert(!second.equals(first), 'Sonraki adım görüntüyü değiştirmeli')
+      await page.locator('.lesson-free .build-prev').click()
+      await waitData(canvas, 'step', '1')
+      await page.locator('.lesson-free .build-next').focus()
+      await page.keyboard.press('ArrowRight')
+      await waitData(canvas, 'step', '2')
+      assert.equal(new URL(page.url()).hash, '#/' + entry.key, 'Adım denetimindeki ok tuşu sayfayı çevirmemeli')
+      for (let n = 2; n < steps; n++) await page.keyboard.press('ArrowRight')
+      await waitData(canvas, 'step', String(steps))
+      assert.equal(new URL(page.url()).hash, '#/' + entry.key, 'Son adımda da sayfa yerinde kalmalı')
+      await page.locator('.lesson-free [data-view="quest"]').click()
+      assert.equal(await canvas.getAttribute('data-mode'), 'quest')
+      assert.equal(await page.locator('.spread canvas').count(), 1, 'Görünüm değişirken tek 3B bağlam kalır')
+      counted++
+    } catch (error) {
+      missedChecks.push(entry.key + ' · Parçalar ve yapım: ' + error.message.split('\n')[0])
+    }
+  }
+  await page.close()
+  console.log(counted + ' düzenekte parçalara ayırma, fizik denetimi, dokunarak seçme, sürükleyerek döndürme, renk kodu ve yapım adımları doğrulandı.')
+}
+
+async function partsPhone() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+    isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  try {
+    const page = await open(context, 'cark-makine/kaldirac')
+    await freeMode(page)
+    const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
+    await canvas.waitFor({ state: 'visible' })
+    await page.locator('.lesson-free [data-view="parts"]').tap()
+    await page.locator('.lesson-free .part-explode').tap()
+    await waitData(canvas, 'explode', '1.00')
+    assert.equal(await canvas.getAttribute('data-outside'), '0', 'Telefonda ayrılan parçalar tuvalde kalır')
+    await page.locator('.lesson-free .part-list button').first().tap()
+    await page.locator('.lesson-free .part-card').waitFor({ state: 'visible' })
+    const stage = await canvas.boundingBox(), card = await page.locator('.lesson-free .part-card').boundingBox()
+    assert(card.y >= stage.y + stage.height - 1, 'Telefonda parça kartı sahnenin altında durur')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Telefonda yatay taşma yok')
+    await page.locator('.lesson-free [data-view="build"]').tap()
+    await page.locator('.lesson-free .build-next').tap()
+    await waitData(canvas, 'step', '2')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Yapım adımlarında yatay taşma yok')
+    console.log('390 px telefonda parça listesi, kart ve yapım adımları sahnenin altında, taşmadan çalıştı.')
+  } finally {
+    await context.close()
+  }
+}
+
 async function controls(context) {
   const page = await open(context, 'dijital-sistemler/mantik')
   await openModel(page)
@@ -553,11 +691,11 @@ try {
   // avoid having SwiftShader retain resources for every exhibit in the same process.
   browser = await chromium.launch(launchOptions)
   const desktop = await browser.newContext({ viewport, reducedMotion: 'reduce' })
-  for (const [name, run] of [['Serbest uygulama', freeActivities], ['Kendin dene sahneleri', benches], ['Anlatım kontrolleri', controls]]) {
+  for (const [name, run] of [['Serbest uygulama', freeActivities], ['Kendin dene sahneleri', benches], ['Parçalar ve yapım', partsAndBuild], ['Anlatım kontrolleri', controls]]) {
     try { await run(desktop) } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   await desktop.close()
-  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['WebGL olmadan çizim', software], ['Çizim bağlamı olmadan', noRenderer], ['Çevrimdışı açılış', offline]]) {
+  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['Telefonda parçalar', partsPhone], ['WebGL olmadan çizim', software], ['Çizim bağlamı olmadan', noRenderer], ['Çevrimdışı açılış', offline]]) {
     try { await run() } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   assert.deepEqual([...missedChecks, ...identicalScenes.map(key => key + ' · Anlatım boyunca 3B sahne değişmedi.'), ...errors], [], 'Tarayıcı doğrulaması')

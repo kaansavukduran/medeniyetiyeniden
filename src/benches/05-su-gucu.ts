@@ -140,8 +140,10 @@ const lathe: BenchExhibit = k => {
   const taper = k.cylinder(2.04, axis, 0, .01, .24, .4, steel)
   taper.rotation.z = Math.PI / 2
   k.part('araba')
+  // The saddle rides the ways; only the cross slide above it backs away from the stock.
+  const saddle = k.group(0, 0, 0)
+  k.box(0, 1.14, .7, 1, .22, 1.7, iron, saddle)
   const carriage = k.group(0, 0, 0)
-  k.box(0, 1.14, .35, 1, .22, 1.05, iron, carriage)
   k.box(0, 1.47, .6, .47, .53, .49, cast, carriage)
   k.rod([0, axis, .95], [0, axis, 0], .07, brass, carriage)
   const chips = Array.from({ length: 7 }, (_, i) => k.sphere(.15 + i * .09, 1.2 + (i % 3) * .1, .35 + (i % 2) * .2, .05, brass, carriage))
@@ -174,7 +176,7 @@ const lathe: BenchExhibit = k => {
     const cutting = s === 1
     // The carriage travels further along the stock for more passes and parks at the tailstock otherwise.
     const reach = -1.6 + 3.2 * clamp(passes / 4, 0, 1)
-    carriage.position.x = 1.9 + (reach - 1.9) * (1 - Math.abs(clamp(stage, 0, 2) - 1))
+    saddle.position.x = carriage.position.x = 1.9 + (reach - 1.9) * (1 - Math.abs(clamp(stage, 0, 2) - 1))
     carriage.position.z = cutting ? r - .02 : r + .55
     chips.forEach(chip => { chip.visible = cutting && c === 1 && p > 0 })
     const measure = clamp(stage - 1, 0, 1)
@@ -300,7 +302,7 @@ const waterWheel: BenchExhibit = k => {
   k.part('oluk')
   k.box(-2.6, 2.86, -1.5, .9, .12, 1.3, wood)
   k.box(-2.6, 2.93, -1.5, .62, .03, 1.26, blue)
-  for (const x of [-3.0, -2.2]) k.rod([x, .2, -2.05], [x, 2.82, -2.05], .06, wood)
+  for (const x of [-3.0, -2.2]) k.rod([x, 0, -2.05], [x, 2.82, -2.05], .06, wood)
   k.part('su')
   const pour = k.cylinder(-2.6, 2.5, -.92, 1, 1, 1, brightWater)
   const drops = Array.from({ length: 6 }, (_, i) => k.sphere(-2.6 + (i % 3 - 1) * .13, 2.75 - i * .1, -.92 + (i % 2) * .06, .06, brightWater))

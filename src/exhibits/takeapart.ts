@@ -10,7 +10,12 @@ import type { Kit } from './kit'
 import { stageOrder, stageProgress, type BenchPart } from './parts'
 
 type Finish = Material & { color?: Color; emissive?: Color; emissiveIntensity?: number; map?: unknown; vertexColors?: boolean }
-interface Look { selected: string; hover: string; colour: boolean }
+/**
+ * How the parts look in one frame: `selected` is lit and the others fade, `hover` glows a little,
+ * `colour` swaps in the flat colour code, `lit` parts glow without fading the rest (the current build
+ * step) and `hidden` parts are not drawn (the build steps still to come).
+ */
+interface Look { selected: string; hover: string; colour: boolean; lit?: Set<string>; hidden?: Set<string> }
 const faded = .28
 
 /** Is the object drawn: it and every parent up to the root visible. */
@@ -27,13 +32,20 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
   const byId = new Map(parts.map(part => [part.id, part]))
   const carrier = parts.find(part => part.carrier) ?? parts[0]
   // Whatever the scene built before its first `part` call, or outside any, belongs to the carrier.
+  // A name the scene used that no part has is kept in `stray`, for the tests.
+  const stray = new Set<string>()
   root.traverse(object => {
     if (object === root) return
     const id = object.userData.part
+    if (typeof id === 'string' && id && !byId.has(id)) stray.add(id)
     if (typeof id !== 'string' || !byId.has(id)) object.userData.part = carrier?.id ?? ''
   })
   const meshes = new Map<string, Mesh[]>(parts.map(part => [part.id, []]))
-  root.traverse(object => { if ((object as Mesh).isMesh) meshes.get(object.userData.part)?.push(object as Mesh) })
+  const sprites = new Map<string, Object3D[]>(parts.map(part => [part.id, []]))
+  root.traverse(object => {
+    if ((object as Mesh).isMesh) meshes.get(object.userData.part)?.push(object as Mesh)
+    else if ((object as { isSprite?: boolean }).isSprite) sprites.get(object.userData.part)?.push(object)
+  })
   // A mover is the highest object whose whole subtree belongs to one part: it moves as one piece.
   const uniform = new Map<Object3D, boolean>()
   const check = (object: Object3D): boolean => {
@@ -64,6 +76,7 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
   const twins = new Map<Material, { fade: Finish; lit: Finish; soft: Finish }>()
   const flats = new Map<string, Finish>()
   const swapped: [Mesh, Material][] = []
+  const hiddenNow: Object3D[] = []
   function flat(part: BenchPart, kind: 'base' | 'fade' | 'lit' | 'soft', glass: boolean) {
     const key = part.id + kind + glass
     let material = flats.get(key)
@@ -99,24 +112,29 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
 
   return {
     parts,
+    /** Part names the scene used that the part list does not have; their objects went to the carrier. */
+    stray: [...stray],
     /** Puts the moved parts back where the scene's pose left them. Call before the next pose. */
     restore() {
       if (!moved) return
       for (const mover of movers) mover.object.position.copy(mover.base)
       moved = false
     },
-    /** Moves every part out by its share of the separation clock `ms`. */
-    separate(ms: number) {
-      if (ms <= 0) return
+    /**
+     * Moves every part out by its share of the separation clock `ms`, or, given `amount`, by the share
+     * it returns for each part (0 in place, 1 fully out), as the build steps do.
+     */
+    separate(ms: number, amount?: (part: BenchPart) => number) {
+      if (ms <= 0 && !amount) return
       root.updateMatrixWorld(true)
       for (const mover of movers) {
         mover.base.copy(mover.object.position)
-        const amount = stageProgress(ms, mover.rank)
+        const share = amount ? amount(mover.part) : stageProgress(ms, mover.rank)
         const parent = mover.object.parent
-        if (!amount || !parent) continue
+        if (!share || !parent) continue
         inverse.setFromMatrix4(parent.matrixWorld)
         if (Math.abs(inverse.determinant()) < 1e-9) continue
-        offset.set(...mover.part.explode).multiplyScalar(amount).applyMatrix3(inverse.invert())
+        offset.set(...mover.part.explode).multiplyScalar(share).applyMatrix3(inverse.invert())
         mover.object.position.add(offset)
       }
       moved = true
@@ -147,9 +165,16 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
     },
     /** Swaps in the colour code, the selection's faded and lit looks for one frame; `unpaint` takes them back. */
     paint(look: Look) {
-      if (!look.colour && !look.selected && !look.hover) return
+      if (!look.colour && !look.selected && !look.hover && !look.lit?.size && !look.hidden?.size) return
       for (const part of parts) {
-        const focus = part.id === look.selected
+        if (look.hidden?.has(part.id)) {
+          for (const object of [...meshes.get(part.id)!, ...sprites.get(part.id)!]) if (object.visible) {
+            object.visible = false
+            hiddenNow.push(object)
+          }
+          continue
+        }
+        const focus = part.id === look.selected || !!look.lit?.has(part.id)
         const kind = look.selected && !focus ? 'fade' : focus ? 'lit' : part.id === look.hover ? 'soft' : ''
         for (const mesh of meshes.get(part.id)!) {
           const original = mesh.material as Finish
@@ -172,6 +197,8 @@ export function takeApart(kit: Kit, parts: BenchPart[]) {
     unpaint() {
       for (const [mesh, original] of swapped) mesh.material = original
       swapped.length = 0
+      for (const object of hiddenNow) object.visible = true
+      hiddenNow.length = 0
     },
     /** The part nearest the ray, among drawn meshes; '' when the ray hits none. */
     pick(ray: Raycaster) {

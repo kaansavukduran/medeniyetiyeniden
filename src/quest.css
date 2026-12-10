@@ -29,6 +29,9 @@
 .bench-stage .exhibit-toolbar { min-height: 40px; }
 .bench-stage .exhibit-hint { flex: 1 1 auto; min-width: 0; color: #f0e9d4; }
 .hint-short { display: none; }
+/* With the view switch in the bar, the short hint leaves it room on every width. */
+.bench-stage.has-views .hint-long { display: none; }
+.bench-stage.has-views .hint-short { display: inline; }
 /* The quest cue lives in the stage's bar, never over the model. Its slot keeps one width, so nothing moves when it shows. */
 .bench-cue { flex: none; min-width: 8.6em; margin: 0 0 0 10px; padding: 4px 10px; border-radius: 4px; text-align: center;
   font: 700 .86rem/1.3 var(--body); pointer-events: none; white-space: nowrap; visibility: hidden; }
@@ -49,19 +52,28 @@
   .hint-short { display: inline; }
 }
 
-/* Taking the bench apart (src/exhibits/bench.ts): tools, part list and the selected part's card under the model. */
-.bench-parts { padding: 6px 10px 8px; background: #1b332e; border-top: 1px solid #6b82724d; color: #f0e9d4; }
+/* The stage's views and their tools (src/exhibits/bench.ts): the switch sits in the bar, the tools open under the model. */
+.bench-modes { display: flex; flex: none; margin-left: 8px; border: 1px solid #6f8b80; border-radius: 5px; overflow: hidden; }
+.bench-modes button { min-height: 32px; padding: 4px 10px; border: 0; border-left: 1px solid #6f8b80; background: #24403a; color: #f3ead2;
+  font: 600 .8rem/1.2 var(--body); cursor: pointer; white-space: nowrap; }
+.bench-modes button:first-child { border-left: 0; }
+.bench-modes button[aria-pressed="true"] { background: #e7c780; color: #1c2a26; }
+.bench-modes button:focus-visible { outline: 3px solid #e7c780; outline-offset: -3px; }
+.bench-parts, .bench-build { padding: 6px 10px 9px; background: #1b332e; border-top: 1px solid #6b82724d; color: #f0e9d4; }
+.bench-parts[hidden], .bench-build[hidden] { display: none; }
 .part-tools { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -3px 4px; }
-.part-tools button, .part-chip {
+.part-tools button, .part-chip, .build-nav button {
   margin: 3px; padding: 5px 10px; min-height: 34px; border: 1px solid #6f8b80; border-radius: 4px;
   background: #24403a; color: #f3ead2; font: 600 .82rem/1.2 var(--body); cursor: pointer;
 }
 .part-tools button[aria-pressed="true"] { background: #e7c780; border-color: #e7c780; color: #1c2a26; }
-.part-tools button:focus-visible, .part-chip:focus-visible, .part-close:focus-visible { outline: 3px solid #e7c780; outline-offset: 1px; }
+.part-tools button:focus-visible, .part-chip:focus-visible, .part-close:focus-visible, .build-nav button:focus-visible, .build-step:focus-visible { outline: 3px solid #e7c780; outline-offset: 1px; }
 .part-list { display: flex; flex-wrap: wrap; margin: 0 -3px; }
 .part-chip { display: inline-flex; align-items: center; padding: 4px 9px 4px 6px; min-height: 32px; font-weight: 560; }
 .part-chip[aria-pressed="true"] { background: #f3ead2; color: #1c2a26; border-color: #f3ead2; }
 .part-swatch { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px #0000004d; }
+.part-empty { margin: 6px 2px 0; color: #c9c3ad; font-size: .82rem; }
+.part-empty[hidden] { display: none; }
 .part-card { margin: 8px 0 2px; padding: 9px 11px; border-radius: 4px; background: #f8f1df; color: #1f2b27; border-left: 5px solid #e7c780; }
 .part-card[hidden] { display: none; }
 .part-head { display: flex; align-items: flex-start; }
@@ -76,11 +88,44 @@
 .part-tip { position: absolute; z-index: 2; padding: 3px 8px; border-radius: 4px; background: #192f2c; color: #fff1ca;
   font: 600 .8rem/1.3 var(--body); pointer-events: none; white-space: nowrap; box-shadow: 0 2px 6px #0006; }
 .part-tip[hidden] { display: none; }
+/* "Nasıl yapılır": what is needed, the step control, the steps, the check and the stop line. */
+.bench-build p { margin: 4px 0; font-size: .86rem; line-height: 1.42; }
+.bench-build strong { color: #e7c780; margin-right: 4px; }
+.build-nav { display: flex; align-items: center; margin: 4px -3px; }
+.build-nav button { flex: none; }
+.build-nav button:disabled { opacity: .45; cursor: default; }
+.build-progress { flex: 1 1 auto; margin: 0 8px !important; text-align: center; font-weight: 700; }
+.build-line { display: block; height: 4px; margin: 5px 0 0; border-radius: 2px; background: #3a564e; overflow: hidden; }
+.build-line span { display: block; height: 100%; background: #e7c780; transition: width .3s; }
+.build-steps { margin: 4px 0 6px; padding: 0; list-style: none; counter-reset: build; }
+.build-steps li { counter-increment: build; }
+.build-step { display: block; width: 100%; margin: 2px 0; padding: 6px 8px 6px 34px; position: relative; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: #c9c3ad; font: 500 .86rem/1.4 var(--body); text-align: left; cursor: pointer; }
+.build-step::before { content: counter(build); position: absolute; left: 8px; top: 6px; width: 19px; height: 19px; border-radius: 50%;
+  background: #3a564e; color: #f3ead2; font-size: .74rem; font-weight: 700; line-height: 19px; text-align: center; }
+.build-steps li[data-state="done"] .build-step { color: #e6dfc8; }
+.build-steps li[data-state="done"] .build-step::before { background: #6f8b80; }
+.build-steps li[data-state="now"] .build-step { background: #f8f1df; border-color: #e7c780; color: #1f2b27; font-weight: 600; }
+.build-steps li[data-state="now"] .build-step::before { background: #e7c780; color: #1c2a26; }
+.build-steps li[data-state="next"] .build-step { opacity: .62; }
+.build-parts { display: block; }
+.build-steps li:not([data-state="now"]) .build-parts { display: none; }
+.build-part { display: inline-flex; align-items: center; margin: 4px 10px 0 0; font-size: .8rem; font-weight: 600; color: #3f5a4c; }
+.build-stop { color: #ffd9c9; }
+.build-stop strong { color: #ffb39b !important; }
+/* A part the quest state does not draw right now. */
+.part-chip[data-absent], .build-part[data-absent] { opacity: .55; font-style: italic; }
+.build-absent { margin: 6px 0 0; font-size: .86rem; color: #d8d0b8; }
+.build-absent[hidden] { display: none; }
 @media (max-width: 560px) {
-  /* Phones: one row of tools, the list scrolls sideways instead of stacking over the controls. */
-  .bench-parts { padding: 4px 8px 6px; }
+  /* Phones: the view switch takes the bar's first row; the hint and the cue share the second. */
+  .bench-stage.has-views .exhibit-toolbar { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+  .bench-stage.has-views .bench-modes { order: -1; flex: 1 1 100%; margin: 0 0 6px; }
+  .bench-stage.has-views .bench-modes button { flex: 1 1 auto; min-height: 36px; padding: 4px 6px; }
+  .bench-parts, .bench-build { padding: 4px 8px 6px; }
   .part-tools { margin-bottom: 2px; }
   .part-tools button { min-height: 36px; }
   .part-list { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
   .part-chip { flex: none; white-space: nowrap; }
+  .build-nav button { padding: 5px 8px; }
 }

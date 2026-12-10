@@ -25,7 +25,7 @@ const camp: BenchPart[] = [
     detail: 'Yağmurda su yükselir ve alçak yerler su altında kalır. Barınak, su kabı ve çıkış su yolunun dışında seçilir.',
   },
   {
-    id: 'yerler', name: 'Yer işaretleri', group: 'Plan', color: hue.yellow[0], explode: [0, .4, 0], stage: 2,
+    id: 'yerler', name: 'Yer işaretleri', group: 'Plan', color: hue.yellow[0], explode: [0, .5, 0], stage: 2,
     plain: 'Parçaların konabileceği altı yer; her biri bir harfle, A’dan F’ye.',
     like: 'Düğün masalarındaki isim kartları gibidir.',
     without: 'Planı başkasına tarif edecek ortak bir dil kalmaz.',
@@ -211,7 +211,7 @@ export default {
       detail: 'Kuvvetli rüzgârda ateş kıvılcım taşır. Kullanım, alan tamamen soğuyunca biter.',
     },
     {
-      id: 'kivilcim', name: 'Kıvılcımlar', group: 'Ateş', color: hue.orange[0], explode: [0, 1.2, 0], stage: 0,
+      id: 'kivilcim', name: 'Kıvılcımlar', group: 'Ateş', color: hue.orange[0], explode: [0, 1.7, 0], stage: 0,
       plain: 'Rüzgârın ocaktan kuru otlara taşıdığı sıcak parçacıklar.',
       like: 'Rüzgârda savrulan kül parçaları gibidir.',
       without: 'Kuru otun tutuşma tehlikesi azalır; rüzgârda ateş yakılmamasının nedeni budur.',
@@ -312,7 +312,7 @@ export default {
       detail: 'Yaylı sürtünme düzeninde kuru mil, ateş tahtasında sıcak odun tozu oluşturur. Tutankhamun’un mezarındaki ahşap düzenekte mil bu oyuklara oturuyordu.',
     },
     {
-      id: 'halka', name: 'İnceleme halkası', group: 'İnceleme', color: hue.green[0], explode: [0, .5, 0], stage: 0,
+      id: 'halka', name: 'İnceleme halkası', group: 'İnceleme', color: hue.green[0], explode: [0, .8, 0], stage: 0,
       plain: 'O an incelenen tepsiyi çevreleyen halka.',
       like: 'Haritada bir yeri daire içine almak gibidir.',
       without: 'Hangi örneğe bakıldığı karışır.',
