@@ -1,27 +1,15 @@
-import { ACESFilmicToneMapping, AmbientLight, Box3, Color, DirectionalLight, HemisphereLight,
-  Material, Mesh, Object3D, OrthographicCamera, PCFSoftShadowMap, Raycaster, Scene, Texture, Vector2, Vector3,
-  WebGLRenderer, type BufferGeometry } from 'three'
+import { Box3, Material, Mesh, Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit } from './kit'
-import { softwareRenderer } from './software'
+import { disposeTree, lightScene, makeCanvas } from './stage'
 import { digitalExhibits } from './digital'
 import { fieldExhibits } from './field'
 import { infrastructureExhibits } from './infrastructure'
 import { mechanicalExhibits } from './mechanical'
 import { scienceExhibits } from './science'
+export { openBench } from './bench'
 
 const exhibits = {...digitalExhibits,...fieldExhibits,...infrastructureExhibits,...mechanicalExhibits,...scienceExhibits}
 const clamp = (v:number,min:number,max:number) => Math.max(min,Math.min(max,v))
-const disposeTree = (root:Object3D) => {
-  const geometries = new Set<BufferGeometry>(), materials = new Set<Material>(), textures = new Set<Texture>()
-  root.traverse(obj => {
-    const mesh = obj as Mesh
-    if (mesh.geometry) geometries.add(mesh.geometry)
-    if (mesh.material) for (const m of [mesh.material].flat()) materials.add(m)
-  })
-  materials.forEach(m => { for (const value of Object.values(m)) if (value instanceof Texture) textures.add(value); m.dispose() })
-  textures.forEach(t => t.dispose())
-  geometries.forEach(g => g.dispose())
-}
 
 export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,pause:()=>void,onFailure:()=>void) {
   const scene = new Scene()
@@ -29,40 +17,11 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
   const pose = exhibits[key](kit)
   pose(0,0)
   scene.add(kit.root)
-  scene.add(new HemisphereLight('#fff4db','#79968b',1.7),new AmbientLight('#ffeada',.52))
-  const sun = new DirectionalLight('#ffedce',2.2)
-  sun.position.set(-4,9,6); sun.castShadow=true
-  sun.shadow.mapSize.set(1024,1024)
-  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.3,far:30})
-  sun.shadow.normalBias=.018
-  sun.shadow.bias=-.0003
-  scene.add(sun)
-  const rim=new DirectionalLight('#b0ecff',1.85)
-  rim.position.set(3,5,-5); scene.add(rim)
+  const sun=lightScene(scene)
   const camera=new OrthographicCamera(-6,6,4,-4,.1,80)
   const raycaster=new Raycaster()
   const ndc=new Vector2()
-  function newCanvas() {
-    const canvas=document.createElement('canvas')
-    canvas.className='exhibit-canvas'
-    canvas.tabIndex=0
-    canvas.setAttribute('role','img')
-    canvas.setAttribute('aria-label','Döndürülebilir üç boyutlu sahne')
-    return canvas
-  }
-  let canvas=newCanvas()
-  let gpu:WebGLRenderer | undefined
-  try {
-    const context=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
-    if (context) gpu=new WebGLRenderer({canvas,context,alpha:true,antialias:true,preserveDrawingBuffer:true})
-  } catch { canvas=newCanvas() }
-  if (gpu) {
-    gpu.setClearColor(new Color('#162c29'),0)
-    gpu.shadowMap.enabled=true; gpu.shadowMap.type=PCFSoftShadowMap
-    gpu.toneMapping=ACESFilmicToneMapping; gpu.toneMappingExposure=1.06
-  } else canvas=newCanvas()
-  const cpu=gpu ? undefined : softwareRenderer(canvas)
-  canvas.dataset.renderer=gpu ? 'webgl2' : 'canvas2d'
+  const {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
   surface.textContent = ''
   surface.append(canvas)
   const size=new Box3().setFromObject(kit.root)

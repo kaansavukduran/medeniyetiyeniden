@@ -153,15 +153,18 @@ function connectPractice(root: HTMLElement, index: number) {
   }
   const camp = campOf(page)
   if (camp) {
-    connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, {
+    const scene = connectCamp(root.querySelector<HTMLElement>('.camp-board')!, camp, {
+      key,
       saved: progress.camp?.[camp] ?? (camp === 'transfer' && progress.camp?.practice ? { placements: { ...progress.camp.practice.placements }, rain: false } : undefined), stock: progress.camp?.stock, onWork, persist: draft => {
         progress.camp = progress.camp ?? {}
         progress.camp[camp] = draft
         save()
       },
     })
+    cleanups.push(scene.dispose)
+    return { setExample() { /* the camp has no worked example to follow */ }, show: scene.show, dispose: scene.dispose }
   } else {
-    const model = connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { onWork, saveStock: stock => {
+    const model = connectLab(root.querySelector<HTMLElement>('.bench')!, page.lab as Parameters<typeof connectLab>[1], { key, onWork, saveStock: stock => {
       progress.camp = progress.camp ?? {}
       progress.camp.stock = stock
       save()
@@ -188,7 +191,7 @@ function render(index: number, setFocus: boolean) {
   refreshToc()
   const spread = book.querySelector<HTMLElement>('.spread')!
   let freeReady = false
-  let model: ReturnType<typeof connectLab> | undefined
+  let model: ReturnType<typeof connectPractice> | undefined
   let lastExample = -1
   const openPractice = (position: number) => {
     if (!freeReady) {
@@ -199,8 +202,9 @@ function render(index: number, setFocus: boolean) {
       model?.setExample(alignmentHeights(position))
       lastExample = position
     }
+    model?.show(true)
   }
-  if (spread.querySelector('.lesson-view')) cleanups.push(connectGuide(spread, entries[index].key, openPractice))
+  if (spread.querySelector('.lesson-view')) cleanups.push(connectGuide(spread, entries[index].key, openPractice, () => model?.show(false)))
   else openPractice(0)
   connectTabs(spread, double)
   if (double) {

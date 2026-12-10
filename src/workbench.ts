@@ -2,6 +2,80 @@ import './quest.css'
 import { benches, format, questValues, type Bench, type LabName } from './labs'
 import type { connectAlignmentView } from './anatomy/alignment-view'
 import './anatomy/alignment-view.css'
+import type { BenchStage } from './exhibits/bench'
+
+/**
+ * The bench's own rotatable 3D scene (see "Kendin dene sahneleri" in README.md). It is opened only
+ * while the practice half is shown, so a page never holds more than one live WebGL context.
+ */
+export const benchStageMarkup = '<figure class="bench-stage" hidden aria-busy="true"><div class="exhibit-surface bench-surface"></div>' +
+  '<figcaption class="exhibit-toolbar"><span class="exhibit-hint">Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür</span></figcaption></figure>'
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
+
+/** Opens the page's bench scene into `figure`. Without a scene for this page the figure goes away. */
+export function connectBenchStage(figure: HTMLElement, key: string, values: () => { values: number[]; extra: number[]; solved: boolean }) {
+  let stage: BenchStage | undefined
+  let active = false
+  let loading = false
+  let failed = false
+  const surface = figure.querySelector<HTMLElement>('.bench-surface')!
+  const hint = figure.querySelector<HTMLElement>('.exhibit-hint')!
+  function unavailable() {
+    stage?.dispose()
+    stage = undefined
+    failed = true
+    figure.hidden = false
+    figure.removeAttribute('aria-busy')
+    surface.classList.add('is-unavailable')
+    surface.innerHTML = '<p class="exhibit-missing">Bu cihazda 3B düzenek açılamadı. Kumandalar, ölçüm ve görev aşağıda çalışmaya devam eder.</p>'
+    hint.textContent = '3B düzenek açılamadı'
+  }
+  function open() {
+    if (stage || loading || failed || !active) return
+    loading = true
+    void import('./exhibits/studio').then(({ openBench }) => {
+      loading = false
+      if (!active || stage || failed) return
+      const now = values()
+      try {
+        stage = openBench(surface, key, now.values, unavailable)
+      } catch {
+        unavailable()
+        return
+      }
+      if (!stage) {
+        // This page has no bench scene yet: the practice stays controls only.
+        figure.remove()
+        failed = true
+        return
+      }
+      figure.hidden = false
+      figure.removeAttribute('aria-busy')
+      stage.set(now.values, now.extra, now.solved)
+    }).catch(() => { loading = false; if (active) unavailable() })
+  }
+  return {
+    show(on: boolean) {
+      active = on
+      if (on) open()
+      else if (stage) {
+        stage.dispose()
+        stage = undefined
+      }
+    },
+    update() {
+      const now = values()
+      stage?.set(now.values, now.extra, now.solved)
+    },
+    miss() { stage?.miss() },
+    dispose() {
+      active = false
+      stage?.dispose()
+      stage = undefined
+    },
+  }
+}
 
 // The shaft alignment bench is the one bench whose apparatus is a rotatable 3D model driven by its dials.
 const alignmentViewMarkup = '<figure class="alignment-orbit" aria-busy="true">' +
@@ -29,6 +103,8 @@ function modelActions(name: LabName) {
 }
 
 export interface LabOptions {
+  /** Page key, e.g. `ilk-72-saat/su`; selects the bench scene. */
+  key: string
   saveStock: (stock: number) => void
   /** Called when the reader changes the apparatus; the page then counts as practised. */
   onWork?: () => void
@@ -37,8 +113,10 @@ export interface LabOptions {
 export function labMarkup(name: LabName) {
   const bench: Bench = benches[name]
   const orbit = name === 'alignment'
-  return '<fieldset class="bench"><legend>' + bench.title + '</legend>' +
-    (orbit ? alignmentFallback + alignmentViewMarkup : '') + modelActions(name) +
+  return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
+    '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
+    '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
+    (orbit ? alignmentFallback + alignmentViewMarkup : benchStageMarkup) + modelActions(name) +
     (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
     '<div class="bench-feedback"><p class="bench-reading" role="status"></p></div>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
@@ -60,7 +138,9 @@ export function labMarkup(name: LabName) {
       return '<label class="model-control" for="' + id + '" data-control="' + index + '"><span>' + control.label + '</span><input type="range" id="' + id +
         '" min="' + control.min + '" max="' + control.max + '" step="' + (control.step ?? 1) + '" value="' + control.value +
         '"><output for="' + id + '"></output></label>'
-    }).join('') + '</div><div class="form-actions">' +
+    }).join('') + '</div><p class="quest-status" role="status"></p><div class="form-actions">' +
+    '<button class="primary quest-check" type="button">Dene</button>' +
+    '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
     '<button class="secondary bench-reset" type="button">Örneğe dön</button>' +
     (bench.saveStock ? '<button class="secondary bench-save" type="button">Su defterine yaz</button><span class="bench-saved" role="status"></span>' : '') +
     '</div></fieldset>'
@@ -68,23 +148,41 @@ export function labMarkup(name: LabName) {
 
 export function connectLab(root: HTMLElement, name: LabName, options: LabOptions) {
   const bench: Bench = benches[name]
+  const { quest } = bench
   const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.bench-controls input, .bench-controls select')]
+  const wrappers = [...root.querySelectorAll<HTMLElement>('[data-control]')]
   const result = root.querySelector<HTMLElement>('.bench-reading')!
+  const status = root.querySelector<HTMLElement>('.quest-status')!
+  const badge = root.querySelector<HTMLElement>('.quest-badge')!
+  const freeNote = root.querySelector<HTMLElement>('.quest-free')!
+  const check = root.querySelector<HTMLButtonElement>('.quest-check')!
+  const retry = root.querySelector<HTMLButtonElement>('.quest-retry')!
   const saved = root.querySelector<HTMLElement>('.bench-saved')
   const save = root.querySelector<HTMLButtonElement>('.bench-save')
   const isCheckbox = (input: HTMLInputElement | HTMLSelectElement): input is HTMLInputElement => input.type === 'checkbox'
   const values = () => inputs.map(input => isCheckbox(input) ? Number(input.checked) : Number(input.value))
   const defaults = bench.controls.map(control => control.value)
+  const start = quest.start ?? defaults
+  const locked = new Set(quest.lock ?? [])
+  const hidden = new Set(quest.hide ?? [])
+  let questMode = true
+  let solved = false
+  let solvedAt = 0
+  let changes = 0
   let memory = 0
   let branch = -1
   const branches = [...root.querySelectorAll<HTMLButtonElement>('[data-branch]')]
   const record = root.querySelector<HTMLElement>('.field-record')
   const couplings = [...root.querySelectorAll<HTMLButtonElement>('.coupling')]
+  const full = () => questValues(bench, values(), memory)
   const work = () => options.onWork?.()
   const regularReadout = root.querySelector('.bench-feedback')!
   const orbit = root.querySelector<HTMLElement>('.alignment-orbit')
   const orbitReadout = orbit?.querySelector('.orbit-feedback')
   const orbitVisible = () => !!orbit && !orbit.hidden
+  const figure = root.querySelector<HTMLElement>('.bench-stage')
+  // The scene shows the solved state while the checked answer still holds.
+  const scene = figure ? connectBenchStage(figure, options.key, () => ({ values: full(), extra: [branch], solved: solved && quest.met(full()) })) : undefined
   let viewer: ReturnType<typeof connectAlignmentView>
   let disposed = false
   function showOrbitFallback() {
@@ -103,20 +201,22 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   function setValues(next: number[]) {
     next.forEach((value, index) => {
       const input = inputs[index]
+      if (!input) return
       if (isCheckbox(input)) input.checked = !!value
       else input.value = String(value)
     })
   }
 
   function paint() {
-    if (orbitVisible()) viewer?.update(questValues(bench, values(), memory))
+    if (orbitVisible()) viewer?.update(full())
+    scene?.update()
   }
 
   function update() {
     const v = values()
     if (bench.memory) memory = bench.memory(v, memory)
     const all = questValues(bench, v, memory)
-    const reading = bench.reading(all)
+    const reading = questMode && quest.live ? quest.live(all) : bench.reading(all)
     result.textContent = name === 'alignment' ? reading + ' Yükseklik farkı · ' + format(v[1] - v[0]) + ' mm.' : reading
     inputs.forEach((input, index) => {
       const output = input.parentElement!.querySelector('output')
@@ -145,8 +245,58 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     paint()
   }
 
+  function applyMode() {
+    root.classList.toggle('quest-open', questMode)
+    root.classList.toggle('quest-done', !questMode)
+    badge.textContent = questMode ? 'Görev' : 'Görev tamam'
+    freeNote.hidden = questMode
+    check.hidden = !questMode
+    retry.hidden = questMode
+    inputs.forEach((input, index) => {
+      input.disabled = questMode && locked.has(index)
+      wrappers[index].hidden = (questMode && hidden.has(index)) || wrappers[index].hasAttribute('data-in-model')
+      wrappers[index].classList.toggle('quest-given', questMode && locked.has(index))
+    })
+  }
+
+  function say(text: string, tone: 'hint' | 'praise' | '') {
+    status.textContent = text
+    status.dataset.tone = tone
+  }
+
+  const hintText = () => quest.hint?.(full()) ?? 'Henüz olmadı. Düzenekte neyin değiştiğine bak ve yeniden dene.'
+
+  function attempt() {
+    if (!questMode) return
+    changes = 0
+    if (quest.met(full())) {
+      const hadFocus = document.activeElement === check
+      questMode = false
+      solved = true
+      solvedAt = performance.now()
+      applyMode()
+      update()
+      say(quest.praise, 'praise')
+      if (hadFocus) retry.focus({ preventScroll: true })
+    } else {
+      say(hintText(), 'hint')
+      scene?.miss()
+    }
+  }
+
+  function committed() {
+    if (!questMode) return
+    changes++
+    if (status.dataset.tone === 'hint') say('', '')
+    if (changes >= 3 && !quest.met(full())) {
+      changes = 0
+      say('İpucu · ' + hintText(), 'hint')
+    }
+  }
+
   inputs.forEach(input => {
     input.addEventListener('input', () => { update(); work() })
+    input.addEventListener('change', committed)
   })
   branches.forEach(button => button.addEventListener('click', () => {
     const index = Number(button.dataset.branch)
@@ -155,17 +305,37 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     if (index === 1) setValues(values().map((value, control) => control === 2 ? 1 : value))
     update()
     work()
+    if (index === 1) committed()
   }))
   couplings.forEach(button => button.addEventListener('click', () => {
     if (inputs[1].disabled) return
     setValues(values().map((value, control) => control === 1 ? 1 - value : value))
     update()
     work()
+    committed()
   }))
-  root.querySelector('.bench-reset')?.addEventListener('click', () => {
-    setValues(defaults)
+  check.addEventListener('click', attempt)
+  retry.addEventListener('click', () => {
+    // A second press of the key that solved the quest must not reopen it at once.
+    if (performance.now() - solvedAt < 700) return
+    questMode = true
+    solved = false
     memory = 0
+    changes = 0
     branch = -1
+    setValues(start)
+    applyMode()
+    update()
+    say('', '')
+    check.focus({ preventScroll: true })
+  })
+  root.querySelector('.bench-reset')?.addEventListener('click', () => {
+    // Örneğe dön restores the worked example; the givens of an open task keep their start value.
+    setValues(defaults.map((value, index) => questMode && locked.has(index) ? start[index] : value))
+    memory = 0
+    changes = 0
+    branch = -1
+    if (questMode) say('', '')
     update()
   })
   save?.addEventListener('click', () => {
@@ -174,7 +344,8 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     options.saveStock(stock)
     if (saved) saved.textContent = format(stock) + ' L güncel krokinin su kaydına yazıldı.'
   })
-  setValues(name === 'alignment' ? [22, 15] : defaults)
+  setValues(start)
+  applyMode()
   update()
   if (orbit) {
     void import('./anatomy/alignment-view').then(({ connectAlignmentView }) => {
@@ -189,12 +360,17 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
   return {
     setExample(next: number[]) {
-      setValues(next)
+      setValues(next.map((value, index) => questMode && locked.has(index) ? start[index] : value))
       update()
+    },
+    /** The practice half became visible (true) or was hidden (false). */
+    show(on: boolean) {
+      scene?.show(on)
     },
     dispose() {
       disposed = true
       viewer?.dispose()
+      scene?.dispose()
     },
   }
 }

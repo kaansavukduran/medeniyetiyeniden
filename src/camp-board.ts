@@ -1,8 +1,11 @@
 import './quest.css'
-import { campExamples, campMaps, campPhase, campRoles, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
+import { campExamples, campMaps, campPhase, campQuestMet, campQuests, campRoles, checkCamp, roleKeys, siteKeys, type CampDraft, type CampMapId, type CampRole, type CampSite } from './camp'
 import { format } from './labs'
+import { benchStageMarkup, connectBenchStage } from './workbench'
 
 export interface CampOptions {
+  /** Page key; selects the bench scene. */
+  key: string
   saved: CampDraft | undefined
   stock: number | undefined
   persist: (draft: CampDraft) => void
@@ -16,6 +19,8 @@ const placements = campExamples
 export function campMarkup(id: CampMapId) {
   const map = campMaps[id]
   return '<fieldset class="camp-board"><legend>' + map.title + '</legend>' +
+    '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + campQuests[id].task + '</span></p></div>' +
+    benchStageMarkup +
     '<p class="camp-help" id="camp-help">Önce taşınacak nesneyi, sonra yeni yerini seç. Bir yere dokunmak arazi ipucunu açar.</p>' +
     '<div class="model-actions camp-pieces" role="group" aria-label="Taşınacak parça">' +
     roleKeys.map(role => '<button type="button" data-piece="' + role + '" aria-pressed="false"></button>').join('') + '</div>' +
@@ -36,6 +41,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   const draft: CampDraft = { ...saved, rain: saved?.rain ?? false,
     placements: { ...placements.practice, ...saved?.placements } }
   const status = root.querySelector<HTMLElement>('.quest-status')!
+  const badge = root.querySelector<HTMLElement>('.quest-badge')!
   const send = root.querySelector<HTMLButtonElement>('.camp-handoff-send')
   const inspect = root.querySelector<HTMLElement>('.camp-inspect')!
   const rain = root.querySelector<HTMLButtonElement>('.camp-rain')!
@@ -44,6 +50,16 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   const sites = [...root.querySelectorAll<HTMLButtonElement>('[data-site]')]
   let tool: CampRole | undefined
   let siteOfInterest = draft.placements.shelter!
+  const figure = root.querySelector<HTMLElement>('.bench-stage')!
+  // Scene values: the site of each piece (0 = A … 5 = F) and the rain; extras: selected piece, inspected site, the piece in trouble, handed off.
+  const scene = connectBenchStage(figure, options.key, () => {
+    const issue = draft.rain ? checkCamp(id, draft) : null
+    return {
+      values: [...roleKeys.map(role => siteKeys.indexOf(draft.placements[role]!)), Number(draft.rain)],
+      extra: [tool ? roleKeys.indexOf(tool) : -1, siteKeys.indexOf(siteOfInterest), issue ? roleKeys.indexOf(issue.role) : -1, Number(!!draft.handedOff)],
+      solved: campQuestMet(id, draft),
+    }
+  })
 
   function update() {
     for (const button of pieces) {
@@ -72,9 +88,12 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     rain.setAttribute('aria-pressed', String(draft.rain))
     rain.textContent = draft.rain ? 'Yağmuru kapat' : 'Yağmuru göster'
     if (send) send.hidden = campPhase(id, draft) !== 'review'
-    status.textContent = !draft.rain ? '' : issue ? issue.message :
+    const met = campQuestMet(id, draft)
+    status.textContent = !draft.rain ? '' : issue ? issue.message : met ? campQuests[id].praise :
       draft.handedOff ? 'Nöbet notu bu yerleşimle kaydedildi.' : 'Bu yerleşimde çıkış açık ve kaplar kuru kalıyor.'
-    status.dataset.tone = issue ? 'hint' : ''
+    status.dataset.tone = issue ? 'hint' : met ? 'praise' : ''
+    root.classList.toggle('quest-done', met)
+    badge.textContent = met ? 'Görev tamam' : 'Görev'
     if (note) {
       const items = roleKeys.map(role => campRoles[role] + ' · ' + map.sites[draft.placements[role]!].label)
       items.push((stock === undefined ? 'Örnek su stoku · 13 L' : 'Su defterindeki stok · ' + format(stock) + ' L') +
@@ -86,6 +105,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
         return li
       }))
     }
+    scene.update()
   }
 
   function place(role: CampRole, site: CampSite) {
@@ -123,6 +143,8 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     draft.rain = !draft.rain
     persist(draft)
     update()
+    // Trying the rain is the camp's check: a plan that fails shakes the model.
+    if (draft.rain && checkCamp(id, draft)) scene.miss()
   })
   send?.addEventListener('click', () => {
     if (campPhase(id, draft) !== 'review') return
@@ -144,4 +166,5 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     update()
   })
   update()
+  return scene
 }

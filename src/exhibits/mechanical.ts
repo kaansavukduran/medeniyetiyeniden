@@ -530,3 +530,6 @@ export const mechanicalExhibits: Record<string, Exhibit> = {
   'cark-makine/disli-orani': gears,
   'cark-makine/bakim': maintenance,
 }
+
+// Parts shared with the "Kendin dene" bench scenes in src/benches/.
+export { c as colors, table, mount, rail, bolt, dial, ruler, gear, moduleRadius, openCollar, axisMesh, stretch }

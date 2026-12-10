@@ -4,6 +4,40 @@ import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandard
 type Point = [number, number, number]
 export type Exhibit = (kit: Kit) => (position: number, seconds: number) => void
 
+/**
+ * What a "Kendin dene" bench scene receives each frame. See src/benches/README section in README.md.
+ * `values` are the bench's live control values (plus the memory bit when the bench has one), `extra`
+ * holds page state that is not a control (the inspected branch, the camp's selected piece).
+ */
+export interface BenchView {
+  values: number[]
+  extra: number[]
+  /** Values on the way from the previous setting to `values`; equal to `values` once settled. */
+  shown: number[]
+  /** For index i: where the change started, and its eased progress 0..1. Use `blend` for discrete choices. */
+  from: number[]
+  progress: number[]
+  /** 1 while the checked quest is met, eased in. */
+  solved: number
+  /** 1 right after a check that failed, fading to 0. */
+  miss: number
+  seconds: number
+}
+export type BenchExhibit = (kit: Kit) => (view: BenchView) => void
+
+/** Interpolates a placement between the previous and the current choice of control `index`. */
+export function blend(view: BenchView, index: number, place: (value: number) => Point): Point {
+  const a = place(view.from[index]), b = place(view.values[index]), t = view.progress[index]
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+
+/** A sign whose text can change: a fixed canvas redrawn in place, so WebGL and Canvas 2D share it. */
+export interface Sign {
+  sprite: Sprite
+  set(text: string, tone?: 'plain' | 'good' | 'bad' | 'note'): void
+}
+const tones = { plain: ['#192f2c', '#fff1ca'], good: ['#2f6b47', '#f3fbe8'], bad: ['#8f3424', '#fff0e2'], note: ['#e9d9ae', '#2a2a1c'] }
+
 /** The rail runs along X, heights are measured on Y, the reader stands on the +Z side. */
 export class Kit {
   readonly root = new Group()
@@ -81,5 +115,39 @@ export class Kit {
     label.position.set(x,y,z)
     parent.add(label)
     return label
+  }
+  /** A sign `height` scene units tall whose text is set later; its width follows the text. */
+  sign(x:number,y:number,z:number,height:number,parent:Object3D=this.root): Sign {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1024
+    canvas.height = 80
+    const ctx = canvas.getContext('2d')
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    const sprite = new Sprite(new SpriteMaterial({map:texture,depthWrite:false,toneMapped:false,transparent:true}))
+    sprite.position.set(x,y,z)
+    sprite.visible = false
+    parent.add(sprite)
+    let shown = ''
+    return { sprite, set(text, tone = 'plain') {
+      const key = tone + '|' + text
+      if (key === shown || !ctx) return
+      shown = key
+      sprite.visible = !!text
+      if (!text) return
+      ctx.clearRect(0,0,canvas.width,canvas.height)
+      ctx.font = '600 48px sans-serif'
+      const w = Math.min(canvas.width, Math.ceil(ctx.measureText(text).width) + 30)
+      const [back, ink] = tones[tone]
+      ctx.fillStyle = back
+      ctx.fillRect(0,0,w,canvas.height)
+      ctx.fillStyle = ink
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text,15,canvas.height/2+1,canvas.width-30)
+      // Only the drawn part of the canvas is shown: the same crop is read by the Canvas 2D painter.
+      texture.repeat.set(w/canvas.width,1)
+      texture.needsUpdate = true
+      sprite.scale.set(height*w/canvas.height,height,1)
+    } }
   }
 }

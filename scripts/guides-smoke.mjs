@@ -11,7 +11,9 @@ root.hash = ''
 const chapterPath = new URL('../src/chapters/', import.meta.url)
 const files = (await readdir(chapterPath)).filter(name => name.endsWith('.ts')).sort()
 const chapters = await Promise.all(files.map(async name => (await import(new URL(name, chapterPath))).default))
-const pages = chapters.flatMap(chapter => chapter.pages.map(page => ({ key: chapter.id + '/' + page.id, title: page.title })))
+const pages = chapters.flatMap(chapter => chapter.pages.map(page => ({ key: chapter.id + '/' + page.id, title: page.title, lab: page.lab })))
+// Chapters whose "Kendin dene" pages have a 3D bench scene (tests/benches.test.ts keeps the same list).
+const benchPages = chapters.flatMap((chapter, index) => index < 4 ? chapter.pages.filter(page => page.lab !== 'alignment').map(page => ({ key: chapter.id + '/' + page.id, lab: page.lab })) : [])
 assert.equal(pages.length, 41, 'Kitabın kayıtlı sayfaları')
 assert.equal(new Set(pages.map(page => page.key)).size, pages.length, 'Sayfa adresleri benzersiz olmalı')
 
@@ -170,7 +172,7 @@ async function freeActivities(context) {
   await water.locator('.lesson-free [data-branch="1"]:visible').click()
   assert.match(await water.locator('.field-record').innerText(), /İkinci dalda/)
   assert(await water.locator('#dial-2').isChecked(), 'İkinci dal seçili')
-  assert.equal(await water.locator('.lesson-free').evaluate(free => free.querySelectorAll('canvas, svg, img').length), 0, 'Serbest uygulamada resim yok')
+  assert.equal(await water.locator('.lesson-free').evaluate(free => free.querySelectorAll('canvas:not(.bench-canvas), svg, img').length), 0, 'Serbest uygulamada 3B düzenekten başka resim yok')
   await water.locator('[data-mode="guide"]').click()
   assert.deepEqual(await snapshot(water), branchStep, 'Serbest uygulama anlatımın konumunu silmez')
   await water.close()
@@ -187,9 +189,10 @@ async function freeActivities(context) {
   const bits = await open(context, 'dijital-sistemler/bit')
   await freeMode(bits)
   await bits.locator('#dial-1').check()
-  assert.match(await bits.locator('.bench-reading').innerText(), /1111.*15/)
+  // While the quest is open the reading shows the quest's live line, the pattern itself.
+  assert.match(await bits.locator('.bench-reading').innerText(), /1111/)
   await bits.locator('#dial-1').uncheck()
-  assert.match(await bits.locator('.bench-reading').innerText(), /1011.*11/)
+  assert.match(await bits.locator('.bench-reading').innerText(), /1011/)
   await bits.close()
 
   const mill = await open(context, 'cark-makine/mil-yatak')
@@ -216,6 +219,96 @@ async function freeActivities(context) {
   assert.equal(await mill.locator('[data-atlas-view], .anatomy-svg').count(), 0, 'Teknik levha kaldırıldı')
   await mill.close()
   console.log('Dört serbest uygulama başarılı: saha gözlemi, kaplin, ikilik sayı ve kumandalarla değişen döndürülebilir mil.')
+}
+
+// Change the first control the reader can change: a range moves one step, a box flips, a list picks another entry.
+async function nudge(page, lab) {
+  if (lab === 'camp' || lab === 'night') {
+    // Move the shelter to a site it is not on; the night page carries a plan over.
+    const shelter = page.locator('.lesson-free [data-piece="shelter"]')
+    const here = (await shelter.innerText()).trim().slice(-1)
+    await shelter.click()
+    await page.locator('.lesson-free [data-site="' + (here === 'A' ? 'B' : 'A') + '"]').click()
+    return
+  }
+  if (lab === 'observation') {
+    await page.locator('.lesson-free #dial-0').selectOption('1')
+    return
+  }
+  const done = await page.locator('.lesson-free .bench-controls').evaluate(controls => {
+    const input = [...controls.querySelectorAll('input, select')].find(element => !element.disabled && !element.closest('[hidden]'))
+    if (!input) return false
+    if (input.type === 'checkbox') input.checked = !input.checked
+    else if (input.tagName === 'SELECT') input.selectedIndex = (input.selectedIndex + 1) % input.options.length
+    else input.value = String(Number(input.value) + Number(input.step || 1) * (Number(input.value) + Number(input.step || 1) > Number(input.max) ? -1 : 1))
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    return true
+  })
+  assert(done, 'Değiştirilebilir bir kumanda olmalı')
+}
+
+async function benches(context) {
+  const page = await open(context, benchPages[0].key)
+  for (const entry of benchPages) {
+    try {
+      if (new URL(page.url()).hash !== '#/' + entry.key) {
+        await page.goto(address(entry.key))
+        await ready(page, entry.key)
+      }
+      await openModel(page)
+      await freeMode(page)
+      const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
+      await canvas.waitFor({ state: 'visible' })
+      assert.equal(await canvas.getAttribute('data-renderer'), 'webgl2', 'Kendin dene sahnesi WebGL ile çizilir')
+      assert.equal(await page.locator('.spread canvas').count(), 1, 'Sayfada tek canlı 3B bağlam kalır')
+      const before = await painted(canvas)
+      await nudge(page, entry.lab)
+      await page.waitForTimeout(650)
+      const after = await painted(canvas)
+      assert(!after.equals(before), 'Kumanda 3B düzeneği değiştirmeli')
+      const box = await canvas.boundingBox()
+      const x = box.x + box.width / 2, y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      for (let step = 1; step <= 6; step++) await page.mouse.move(x + step * 22, y + step * 3)
+      await page.mouse.up()
+      assert.equal(new URL(page.url()).hash, '#/' + entry.key, 'Sürükleme sayfayı çevirmemeli')
+      assert.equal(await page.locator('.flip-layer').count(), 0, 'Sürükleme kıvrılma başlatmamalı')
+      assert(!(await painted(canvas)).equals(after), 'Sürükleme düzeneği döndürmeli')
+      await canvas.focus()
+      await page.keyboard.press('ArrowRight')
+      assert.equal(new URL(page.url()).hash, '#/' + entry.key, 'Odaklı düzenekte ok tuşu sayfayı çevirmemeli')
+      await page.locator('[data-mode="guide"]').click()
+      await page.locator('.guide-stage .exhibit-canvas[data-renderer]').waitFor({ state: 'visible' })
+      assert.equal(await page.locator('.bench-canvas').count(), 0, 'Açıklamalı örneğe dönünce düzeneğin bağlamı kapanır')
+    } catch (error) {
+      missedChecks.push(entry.key + ' · Kendin dene sahnesi: ' + error.message.split('\n')[0])
+    }
+    const index = benchPages.indexOf(entry)
+    const next = benchPages[index + 1]
+    if (next) {
+      await page.goto(address(next.key))
+      await ready(page, next.key)
+    }
+  }
+  // The quest check: a wrong answer gives a hint and shakes the model, the solution shows the solved state.
+  await page.goto(address('ilk-72-saat/su'))
+  await ready(page, 'ilk-72-saat/su')
+  await freeMode(page)
+  const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
+  await canvas.waitFor({ state: 'visible' })
+  await page.locator('.lesson-free .quest-check').click()
+  assert.equal(await page.locator('.lesson-free .quest-status').getAttribute('data-tone'), 'hint')
+  const wrong = await painted(canvas)
+  await page.locator('#dial-1').check()
+  await page.locator('#dial-2').selectOption('2')
+  await page.locator('.lesson-free .quest-check').click()
+  assert.equal(await page.locator('.lesson-free .quest-status').getAttribute('data-tone'), 'praise')
+  await page.locator('.bench-cue[data-tone="good"]').waitFor({ state: 'visible' })
+  assert(!(await painted(canvas)).equals(wrong), 'Çözüm düzenekte görünür')
+  await page.close()
+  console.log(benchPages.length + ' Kendin dene sahnesi açıldı, kumandayla değişti, sürükleme ve oklar sayfayı çevirmedi, tek bağlam korundu; Dene ipucu ve çözüm gösterdi.')
 }
 
 async function controls(context) {
@@ -334,7 +427,16 @@ async function software() {
     assert(!(await painted(canvas)).equals(first), 'WebGL olmadan sahne evreye göre değişmeli')
     assert.match((await snapshot(page)).reading, /1111.*15/)
     await onlyModel(page)
-    console.log('WebGL kapalı Chromium’da yazılım çizimi ve azaltılmış hareket doğrulandı.')
+    await page.goto(address('ilk-72-saat/su'))
+    await ready(page, 'ilk-72-saat/su')
+    await freeMode(page)
+    const bench = page.locator('.lesson-free .bench-canvas[data-renderer]')
+    await bench.waitFor({ state: 'visible' })
+    assert.equal(await bench.getAttribute('data-renderer'), 'canvas2d', 'Kendin dene sahnesi de yazılım çizicisiyle açılır')
+    const benchFirst = await painted(bench)
+    await page.locator('#dial-1').check()
+    assert(!(await painted(bench)).equals(benchFirst), 'WebGL olmadan düzenek kumandayla değişmeli')
+    console.log('WebGL kapalı Chromium’da yazılım çizimi, Kendin dene düzeneği ve azaltılmış hareket doğrulandı.')
   } finally {
     await fallback.close()
   }
@@ -346,12 +448,19 @@ async function noRenderer() {
   await context.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
   try {
     const page = await open(context, 'dijital-sistemler/bit')
-    await page.locator('.spread .exhibit-missing').waitFor({ state: 'visible' })
-    assert.equal(await page.locator('.spread .exhibit-hint').innerText(), '3B sahne açılamadı')
+    await page.locator('.spread .guide-stage .exhibit-missing').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('.spread .guide-stage .exhibit-hint').innerText(), '3B sahne açılamadı')
     assert.equal(await page.locator('.spread svg, .spread img, .spread canvas').count(), 0, 'Yedek görünümde iki boyutlu resim yok')
     await seek(page, 4)
     assert.match((await snapshot(page)).reading, /1111.*15/, 'Çizim olmadan da ölçüm ve evreler çalışır')
     assert.equal((await snapshot(page)).counter, 'Evre 5 / 5')
+    await page.goto(address('ilk-72-saat/su'))
+    await ready(page, 'ilk-72-saat/su')
+    await freeMode(page)
+    await page.locator('.lesson-free .bench-stage .exhibit-missing').waitFor({ state: 'visible' })
+    await page.locator('#dial-1').check()
+    await page.locator('.lesson-free .quest-check').click()
+    assert.equal(await page.locator('.lesson-free .quest-status').getAttribute('data-tone'), 'hint', 'Düzenek çizilemese de görev denetlenir')
     await page.close()
     console.log('Hiç çizim bağlamı olmayan cihazda sahne yerine açıklama gösterildi, evreler ve ölçümler çalıştı.')
   } finally {
@@ -430,7 +539,7 @@ try {
   // avoid having SwiftShader retain resources for every exhibit in the same process.
   browser = await chromium.launch(launchOptions)
   const desktop = await browser.newContext({ viewport, reducedMotion: 'reduce' })
-  for (const [name, run] of [['Serbest uygulama', freeActivities], ['Anlatım kontrolleri', controls]]) {
+  for (const [name, run] of [['Serbest uygulama', freeActivities], ['Kendin dene sahneleri', benches], ['Anlatım kontrolleri', controls]]) {
     try { await run(desktop) } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   await desktop.close()

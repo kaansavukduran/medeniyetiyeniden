@@ -886,3 +886,10 @@ export const fieldExhibits: Record<string, Exhibit> = {
   'gida-depo/parti': batches,
   'gida-depo/stok-ve-tohum': foodShares,
 }
+
+// Parts shared with the "Kendin dene" bench scenes in src/benches/.
+export {
+  bark, wood, soil, dark, muted, grass, fern, mint, copper, brass, ivory, steel, red, aqua, cyan,
+  clamp, interp, curve, tube, ring, board, elevation, riverX, shore, twig, reservoir, streamDots,
+  tent, terrainPath, flag, coals, flame, leafCluster, plotFrame, crate, weighing,
+}

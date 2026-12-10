@@ -22,7 +22,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           const img = material.map?.image
           if (img instanceof HTMLCanvasElement || img instanceof HTMLImageElement) {
             const sw = item.scale.x*w, sh = item.scale.y*h
-            ctx.drawImage(img,(1+item.x)*w-sw/2,(1-item.y)*h-sh/2,sw,sh)
+            // A sign shows only the cropped part of its canvas (texture repeat and offset).
+            const { repeat, offset } = material.map!
+            ctx.drawImage(img,offset.x*img.width,offset.y*img.height,repeat.x*img.width,repeat.y*img.height,(1+item.x)*w-sw/2,(1-item.y)*h-sh/2,sw,sh)
           }
         } else {
           const a = item.v1.positionScreen, b = item.v2.positionScreen

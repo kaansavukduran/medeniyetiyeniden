@@ -42,7 +42,12 @@ export function guideMarkup(key: string) {
   </section>`
 }
 
-export function connectGuide(root: HTMLElement, key: string, activateFree: (position: number) => void) {
+/**
+ * `activateFree` runs when "Kendin dene" opens, `leaveFree` when the reader returns to the guided
+ * scene. The guided scene's WebGL context is released while the practice half (and its own bench
+ * scene) is shown, and opened again on return, so the page holds one live context at a time.
+ */
+export function connectGuide(root: HTMLElement, key: string, activateFree: (position: number) => void, leaveFree: () => void = () => undefined) {
   const lesson = guides[key]
   const last = lesson.steps.length - 1
   const view = root.querySelector<HTMLElement>('.lesson-view')!
@@ -157,14 +162,24 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     draw(position)
     autoStart()
   }
-  void import('../exhibits/studio').then(({openStudio}) => {
-    if (disposed) return
-    studio = openStudio(surface,key,seek,()=>{userControlled=true;stop()},unavailable)
-    hint.textContent = key.endsWith('/odak') ? 'Ekranı rayda taşı · Sahneyi sürükle' : 'Sürükleyerek döndür'
-    staged = true
-    draw(position)
-    autoStart()
-  }).catch(unavailable)
+  function openScene() {
+    if (studio || disposed || surface.classList.contains('is-unavailable')) return
+    void import('../exhibits/studio').then(({openStudio}) => {
+      if (disposed || studio || home.hidden) return
+      studio = openStudio(surface,key,seek,()=>{userControlled=true;stop()},unavailable)
+      if (detail.getAttribute('aria-pressed') === 'true') studio.zoom(true)
+      hint.textContent = key.endsWith('/odak') ? 'Ekranı rayda taşı · Sahneyi sürükle' : 'Sürükleyerek döndür'
+      staged = true
+      stepShown = -1
+      draw(position)
+      autoStart()
+    }).catch(unavailable)
+  }
+  function closeScene() {
+    studio?.dispose()
+    studio = undefined
+  }
+  openScene()
   prev.onclick = () => seek(stepShown - 1)
   next.onclick = () => seek(stepShown + 1)
   time.oninput = () => seek(Number(time.value))
@@ -232,7 +247,11 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     modes.forEach(other => other.setAttribute('aria-pressed', String(other === button)))
     if (exploring) {
       if (key.endsWith('/mil-yatak')) seek(Math.round(position))
+      closeScene()
       activateFree(position)
+    } else {
+      leaveFree()
+      openScene()
     }
   })
   const hidden = () => { if (document.hidden) stop() }

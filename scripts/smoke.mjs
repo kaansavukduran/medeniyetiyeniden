@@ -96,7 +96,41 @@ try {
   check('the page shows no painted plate, sprite, picture or 2D drawing; its only canvas is the 3D scene',
     !flat.art.length && !flat.images && !flat.svgs && !flat.toggle && flat.canvases.join() === 'exhibit-canvas', JSON.stringify(flat))
   await page.click('[data-mode="free"]')
-  check('the free practice has no 2D picture either', await page.evaluate(() => !document.querySelector('.lesson-free canvas, .lesson-free svg, .lesson-free img')))
+  check('the free practice has no 2D picture either; its only canvas is the 3D bench', await page.evaluate(() => !document.querySelector('.lesson-free canvas:not(.bench-canvas), .lesson-free svg, .lesson-free img')))
+  // Kendin dene: the bench model replaces the guide scene, follows the controls and orbits without turning the page.
+  const bench = page.locator('.lesson-free .bench-canvas[data-renderer]')
+  await bench.waitFor({ state: 'visible', timeout: 8000 })
+  const contexts = await page.evaluate(() => [...document.querySelectorAll('.spread canvas')].map(canvas => canvas.className).join())
+  check('the bench model mounts and is the page\'s only live 3D canvas', contexts === 'exhibit-canvas bench-canvas' || contexts === 'bench-canvas exhibit-canvas', contexts)
+  await page.waitForTimeout(300)
+  const still = await bench.screenshot()
+  await page.selectOption('.lesson-free #dial-0', '1')
+  await page.waitForTimeout(700)
+  const changed = await bench.screenshot()
+  check('a control change redraws the bench model', !changed.equals(still))
+  const area = await bench.boundingBox()
+  const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 }
+  await page.mouse.move(middle.x, middle.y)
+  await page.mouse.down()
+  for (let step = 1; step <= 6; step++) await page.mouse.move(middle.x - step * 24, middle.y + step * 4)
+  await page.mouse.up()
+  await page.waitForTimeout(150)
+  const orbit = await page.evaluate(() => ({ hash: location.hash, curl: !!document.querySelector('.flip-layer') }))
+  check('dragging the bench model orbits it and does not turn the page', orbit.hash === '#/ilk-72-saat/gozlem' && !orbit.curl && !(await bench.screenshot()).equals(changed), orbit.hash)
+  await bench.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(150)
+  check('arrow keys on the focused bench model do not turn the page', (await key(page)) === '#/ilk-72-saat/gozlem', await key(page))
+  await page.click('.lesson-free .quest-check')
+  await page.waitForTimeout(150)
+  const miss = await page.evaluate(() => ({ tone: document.querySelector('.lesson-free .quest-status')?.dataset.tone, cue: document.querySelector('.lesson-free .bench-cue')?.dataset.tone }))
+  check('Dene on an unfinished task gives a hint and a small cue on the model', miss.tone === 'hint' && miss.cue === 'bad', JSON.stringify(miss))
+  await page.click('[data-mode="guide"]')
+  await page.waitForSelector('.guide-stage .exhibit-canvas[data-renderer]')
+  check('returning to the guide closes the bench context', await page.locator('.bench-canvas').count() === 0)
+  await page.click('[data-mode="free"]')
+  await bench.waitFor({ state: 'visible', timeout: 8000 })
   await page.click('.lesson-free [data-branch="1"]')
   const record = await page.evaluate(() => {
     const dl = document.querySelector('.field-record')
@@ -214,10 +248,11 @@ try {
     flooded: [...document.querySelectorAll('.camp-site[data-flooded]')].map(site => site.dataset.site).join(''),
     issue: document.querySelector('.camp-site[data-issue]')?.dataset.site,
     status: document.querySelector('.camp-board .quest-status').textContent,
-    pictures: document.querySelectorAll('.camp-board canvas, .camp-board svg, .camp-board img').length,
+    pictures: document.querySelectorAll('.camp-board canvas:not(.bench-canvas), .camp-board svg, .camp-board img').length,
+    model: !!document.querySelector('.camp-board .bench-canvas[data-renderer]'),
   }))
-  check('the camp board moves pieces, floods sites and explains the problem without a painted map',
-    board.exit === 'Çıkış · E' && board.flooded === 'AE' && board.issue === 'E' && board.status.length > 10 && !board.pictures, JSON.stringify(board))
+  check('the camp board moves pieces, floods sites and explains the problem; its picture is the 3D model, not a painted map',
+    board.exit === 'Çıkış · E' && board.flooded === 'AE' && board.issue === 'E' && board.status.length > 10 && !board.pictures && board.model, JSON.stringify(board))
   await camp.page.click('.camp-reset')
   await camp.context.close()
 
