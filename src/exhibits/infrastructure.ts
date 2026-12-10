@@ -665,3 +665,9 @@ export const infrastructureExhibits: Record<string, Exhibit> = {
   'elektrik-haberlesme/mesaj': message,
   'elektrik-haberlesme/kesinti': budget,
 }
+
+// Parts shared with the "Kendin dene" bench scenes in src/benches/.
+export {
+  cast, iron, steel, brass, wood, endgrain, paper, red, blue, brightWater, green,
+  axle, spokeRing, dial, benchtop, wheel, pipe, house, stopcock, radio, bulb,
+}
