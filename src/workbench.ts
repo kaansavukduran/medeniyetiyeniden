@@ -13,21 +13,33 @@ export interface LabOptions {
   onChecked?: (ok: boolean) => void
   /** Called when the reader changes the model, so the scene banner can react. */
   onWork?: () => void
+  /** Called with the control values after every change, for a 3D figure that shows them. */
+  onValues?: (values: number[]) => void
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]!))
 
-export function labMarkup(name: LabName) {
+/**
+ * The bench of a page. `figure` is the markup of the page's 3D figure (src/figure3d.ts): it takes the
+ * place of the 2D model canvas, and parts the reader pressed on the canvas become buttons under it.
+ * TODO(3d-cleanup): drop the canvas branch once every page has a figure (figures/README.md).
+ */
+export function labMarkup(name: LabName, figure?: string) {
   const bench: Bench = benches[name]
   return '<fieldset class="bench quest-open"><legend>' + bench.title + '</legend>' +
     '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + escapeHtml(bench.quest.task) + '</span></p>' +
     '<p class="quest-free" hidden>Serbest dene. Ayarları dilediğin gibi değiştir.</p></div>' +
-    '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
+    (figure ? '<div class="bench-figure is-3d">' + figure +
+      (name === 'observation' || name === 'wheel' ? '<div class="fig3d-picks">' +
+        (name === 'observation' ? branchSpots.map((spot, index) => '<button class="secondary branch-target" type="button" aria-pressed="false">' + spot.label + '</button>').join('') : '') +
+        (name === 'wheel' ? '<button class="secondary coupling" type="button" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') + '</div>' : '') +
+      '</div>'
+    : '<div class="bench-figure"><canvas class="model" width="' + modelWidth + '" height="' + modelHeight + '" aria-hidden="true"></canvas>' +
     (draggable[name] ? '<button class="bench-part drag-handle" type="button" aria-label="' + draggable[name]!.label + '"></button>' : '') +
     (name === 'observation' ? branchSpots.map((spot, index) => '<button class="model-spot branch-target" type="button" style="left:' + spot.left + '%;top:' + spot.top +
       '%" aria-label="' + spot.label + '" aria-pressed="false">' + (index + 1) + '</button>').join('') : '') +
     (name === 'wheel' ? '<button class="model-spot coupling" type="button" style="left:' + couplingSpot.left + '%;top:' + couplingSpot.top + '%" aria-pressed="false" aria-label="Mili çarka bağla">Bağla</button>' : '') +
-    '</div>' + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
+    '</div>') + (name === 'observation' ? '<dl class="field-record"><div><dt>Gördüğüm iz</dt><dd></dd></div><div><dt>Olası açıklama</dt><dd></dd></div></dl>' : '') +
     '<p class="bench-reading" role="status"></p><p class="quest-status" role="status"></p>' +
     '<div class="bench-controls">' + bench.controls.map((control, index) => {
       const id = 'dial-' + index
@@ -79,7 +91,8 @@ const draggable: Partial<Record<LabName, {
 export function connectLab(root: HTMLElement, name: LabName, options: LabOptions) {
   const bench: Bench = benches[name]
   const { quest } = bench
-  const canvas = root.querySelector<HTMLCanvasElement>('canvas')!
+  // Pages with a 3D figure have no model canvas; the figure follows onValues instead.
+  const canvas = root.querySelector<HTMLCanvasElement>('canvas.model')
   const inputs = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.bench-controls input, .bench-controls select')]
   const wrappers = [...root.querySelectorAll<HTMLElement>('[data-control]')]
   const result = root.querySelector<HTMLElement>('.bench-reading')!
@@ -121,7 +134,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
   }
 
   function paint() {
-    paintBench(canvas, name, full(), angle, questMode, branch)
+    if (canvas) paintBench(canvas, name, full(), angle, questMode, branch)
   }
 
   function update() {
@@ -159,6 +172,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
       coupling.textContent = v[1] ? 'Ayır' : 'Bağla'
     }
     paint()
+    options.onValues?.(v)
   }
 
   function applyMode() {
@@ -196,7 +210,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     update()
     say(quest.praise, 'praise')
     stopCelebration?.()
-    stopCelebration = celebrate(canvas, paint)
+    if (canvas) stopCelebration = celebrate(canvas, paint)
     if (hadFocus) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -317,7 +331,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
     }
     trackDrag(part, down => {
       const before = values()
-      const scale = canvas.getBoundingClientRect().width / 360 * handle.scale
+      const scale = canvas!.getBoundingClientRect().width / 360 * handle.scale
       return (event, ended, cancelled) => {
         if (cancelled) before.forEach((value, index) => move(index, value))
         else {

@@ -8,6 +8,7 @@ import { sceneNames } from './scene'
 import { plateHeight, plateWidth } from './plate'
 import { campMarkup } from './camp-board'
 import { labMarkup } from './workbench'
+import { figureMarkup, figureTitle, hasFigure } from './figure3d'
 import { curriculum, nextRoutes } from './curriculum'
 import { folios, type LeafKind } from './spread'
 import type { Progress } from './state'
@@ -123,10 +124,19 @@ function manualMarkup(index: number, withStop = false) {
     '</div></div></section>'
 }
 
-/** Scene banner and quest. */
+/** Scene banner and quest. A page with a 3D figure has no banner: its figure is the model, with the story under it. */
 function playMarkup(index: number) {
-  const { page } = entries[index]
+  const { chapter, page, key } = entries[index]
   const camp = campOf(page)
+  if (hasFigure(key)) {
+    const figure = figureMarkup(key, {
+      number: 'Şekil ' + (chapters.indexOf(chapter) + 1) + '.' + (chapter.pages.indexOf(page) + 1),
+      title: figureTitle(key), caption: page.story,
+    })
+    return '<section class="activity" id="duzenek" aria-label="Görev">' +
+      (camp ? campMarkup(camp, figure) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>, figure)) + '</section>'
+  }
+  // TODO(3d-cleanup): the painted banner below goes once every page has a figure.
   return '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
     '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
     '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>' +

@@ -9,6 +9,7 @@ import { campOf, entries, leafMarkup } from './book'
 import { connectCamp } from './camp-board'
 import { connectLab } from './workbench'
 import { drawPlate, type Sprites } from './plate'
+import { figureStage } from './figure3d'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
 
 export interface TurnerHost {
@@ -80,6 +81,9 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   const { page } = entries[index]
   const plate = leaf.querySelector<HTMLCanvasElement>('.plate-canvas')
   if (plate) drawPlate(page, plate, host.sprites)
+  // A 3D figure shows its rest picture (preloaded with the neighbours); it never runs in a face.
+  const figure = leaf.querySelector<HTMLElement>('.fig3d-stage')
+  if (figure && !figure.firstElementChild) figure.innerHTML = figureStage(entries[index].key) ?? ''
   const bench = leaf.querySelector<HTMLElement>('.bench')
   const board = leaf.querySelector<HTMLElement>('.camp-board')
   const camp = campOf(page)

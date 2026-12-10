@@ -17,16 +17,36 @@ export interface CampOptions {
   onChecked?: (ok: boolean) => void
   /** Called when the reader moves a piece, so the scene banner can react. */
   onWork?: () => void
+  /** Called with the plan as numbers after every change, for a 3D figure: site index (0 = A) of each role, then rain (0/1). */
+  onValues?: (values: number[]) => void
 }
+
+/** The plan as the numbers a camp figure follows: the site index (A = 0) of each role in roleKeys order, then rain. */
+export const campValues = (draft: CampDraft) => [...roleKeys.map(role => siteKeys.indexOf(draft.placements[role] ?? 'A')), draft.rain ? 1 : 0]
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
 const placements = campExamples
 
-export function campMarkup(id: CampMapId) {
+/**
+ * The camp board. With `figure` (a 3D diorama from src/figure3d.ts) the painted map is not drawn:
+ * the pieces and sites become two rows of buttons under the diorama, and pads in the diorama pick sites.
+ * TODO(3d-cleanup): drop the canvas map once every camp page has a figure (figures/README.md).
+ */
+export function campMarkup(id: CampMapId, figure?: string) {
   const map = campMaps[id]
-  return '<fieldset class="camp-board quest-open"><legend>' + map.title + '</legend>' +
+  const head = '<fieldset class="camp-board quest-open' + (figure ? ' is-3d' : '') + '"><legend>' + map.title + '</legend>' +
     '<div class="quest-head"><p class="quest-task"><span class="quest-badge">Görev</span> <span class="quest-text">' + campQuests[id].task + '</span></p>' +
-    '<p class="quest-free" hidden>Serbest dene. Krokiyi dilediğin gibi değiştir.</p></div>' +
+    '<p class="quest-free" hidden>Serbest dene. Krokiyi dilediğin gibi değiştir.</p></div>'
+  if (figure) {
+    return head + '<div class="bench-figure is-3d">' + figure + '</div>' +
+      '<p class="camp-help" id="camp-help">Önce bir nesne seç, sonra yeni yerini seç. Dioramadaki sekilere de dokunabilirsin.</p>' +
+      '<div class="camp-tools" role="group" aria-label="Nesneler" aria-describedby="camp-help">' +
+      roleKeys.map(role => '<button class="secondary camp-piece" data-piece="' + role + '" type="button" aria-pressed="false">' + campRoles[role] + '</button>').join('') + '</div>' +
+      '<div class="camp-tools camp-sites" role="group" aria-label="' + map.title + '">' +
+      siteKeys.map(site => '<button class="secondary camp-site" type="button" data-site="' + site + '"><span>' + site + ' · ' + map.sites[site].label + '</span></button>').join('') + '</div>' +
+      tail(id)
+  }
+  return head +
     '<p class="camp-help" id="camp-help">Krokide nesneleri taşı veya bir nesneyle yeni yerini sırayla seç. Nokta adları arazi ipuçlarını açar.</p>' +
     '<div class="camp-map" role="group" aria-label="' + map.title + '" aria-describedby="camp-help">' +
     '<canvas class="camp-land" width="' + sceneWidth + '" height="' + sceneHeight + '" aria-hidden="true"></canvas>' +
@@ -34,7 +54,11 @@ export function campMarkup(id: CampMapId) {
       site + ' · ' + map.sites[site].label + '</span></button>').join('') +
     roleKeys.map(role => '<button class="camp-piece drag-handle" data-piece="' + role + '" type="button" aria-pressed="false" aria-label="' + campRoles[role] +
       '"><canvas width="128" height="128" aria-hidden="true"></canvas></button>').join('') +
-    '</div><p class="camp-inspect" role="status"></p><p class="quest-status" role="status"></p><div class="form-actions">' +
+    '</div>' + tail(id)
+}
+
+function tail(id: CampMapId) {
+  return '<p class="camp-inspect" role="status"></p><p class="quest-status" role="status"></p><div class="form-actions">' +
     '<button class="primary camp-rain" type="button" aria-pressed="false">Yağmurla dene</button>' +
     (id === 'transfer' ? '<button class="primary camp-handoff-send" type="button" hidden>Nöbete devret</button>' : '') +
     '<button class="secondary quest-retry" type="button" hidden>Görevi yeniden dene</button>' +
@@ -169,7 +193,9 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   const retry = root.querySelector<HTMLButtonElement>('.quest-retry')!
   const send = root.querySelector<HTMLButtonElement>('.camp-handoff-send')
   const board = root.querySelector<HTMLElement>('.camp-map')!
-  const canvas = root.querySelector<HTMLCanvasElement>('.camp-land')!
+  const canvas = root.querySelector<HTMLCanvasElement>('.camp-land')
+  const flat = !!canvas
+  const repaint = (wet: boolean, wave?: number) => { if (canvas) paintMap(canvas, id, wet, wave) }
   const inspect = root.querySelector<HTMLElement>('.camp-inspect')!
   const rain = root.querySelector<HTMLButtonElement>('.camp-rain')!
   const note = root.querySelector<HTMLUListElement>('.camp-handoff ul')
@@ -186,10 +212,11 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
       const site = draft.placements[role]!
       const [x,y] = points[site]
       const offset = roleKeys.filter(key => draft.placements[key] === site).indexOf(role)
-      button.style.left = (x + offset * 12) / 3.6 + '%'
-      button.style.top = (y - 43 - offset * 6) / 2.2 + '%'
+      if (flat) button.style.left = (x + offset * 12) / 3.6 + '%'
+      if (flat) button.style.top = (y - 43 - offset * 6) / 2.2 + '%'
       button.setAttribute('aria-pressed', String(tool === role))
       button.setAttribute('aria-label', campRoles[role] + ' · ' + map.sites[site].label + '. Taşımak için seç.')
+      if (!flat) button.textContent = campRoles[role] + ' · ' + site
     }
     const issue = draft.rain ? checkCamp(id, draft) : null
     const issueSite = issue && draft.placements[issue.role]
@@ -238,7 +265,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     status.dataset.tone = 'praise'
     update()
     stopCelebration?.()
-    stopCelebration = celebrate(canvas, () => paintMap(canvas, id, draft.rain))
+    if (canvas) stopCelebration = celebrate(canvas, () => repaint(draft.rain))
     if (hadFocus && (hadFocus as HTMLElement).hidden) retry.focus({ preventScroll: true })
     if (!solved) {
       solved = true
@@ -268,8 +295,10 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   for (const button of sites) {
     const site = button.dataset.site as CampSite
     const [x,y] = points[site]
-    button.style.left = x / 3.6 + '%'
-    button.style.top = y / 2.2 + '%'
+    if (flat) {
+      button.style.left = x / 3.6 + '%'
+      button.style.top = y / 2.2 + '%'
+    }
     button.addEventListener('click', () => {
       if (tool) place(tool, site)
       else {
@@ -280,13 +309,14 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
   }
   for (const button of pieces) {
     const role = button.dataset.piece as CampRole
-    paintPiece(button.querySelector('canvas')!, role)
+    const icon = button.querySelector('canvas')
+    if (icon) paintPiece(icon, role)
     button.addEventListener('click', () => {
       tool = tool === role ? undefined : role
       siteOfInterest = draft.placements[role]!
       update()
     })
-    trackDrag(button, down => {
+    if (flat) trackDrag(button, down => {
       const box = board.getBoundingClientRect()
       const rect = button.getBoundingClientRect()
       const x = rect.x + rect.width / 2 - box.x
@@ -325,13 +355,13 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     persist(draft)
     evaluate()
     if (draft.rain && questMode && checkCamp(id, draft)) options.onChecked?.(false)
-    paintMap(canvas, id, draft.rain)
-    if (!draft.rain || motion.matches) return
+    repaint(draft.rain)
+    if (!draft.rain || motion.matches || !canvas) return
     const start = performance.now()
     const animate = (now: number) => {
       if (!canvas.isConnected || motion.matches) return
       const elapsed = now - start
-      paintMap(canvas, id, true, Math.floor(elapsed / 36))
+      repaint(true, Math.floor(elapsed / 36))
       if (elapsed < 540) animation = requestAnimationFrame(animate)
     }
     animation = requestAnimationFrame(animate)
@@ -359,7 +389,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     status.dataset.tone = ''
     persist(draft)
     update()
-    paintMap(canvas, id, false)
+    repaint(false)
     rain.focus({ preventScroll: true })
   })
   root.querySelector('.camp-reset')?.addEventListener('click', () => {
@@ -375,11 +405,11 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
     delete draft.handoffStock
     persist(draft)
     update()
-    paintMap(canvas, id, false)
+    repaint(false)
   })
   update()
   if (solved && questMode === false && !status.textContent) {
     status.textContent = 'Bu görevi tamamladın.'
   }
-  paintMap(canvas, id, draft.rain)
+  repaint(draft.rain)
 }
