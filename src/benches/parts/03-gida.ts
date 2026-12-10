@@ -38,7 +38,7 @@ export default {
       plain: 'Parsel B’ye farklı miktarda su veren kap.',
       like: 'Saksı sulayan bir emzikli kova gibidir.',
       without: 'İki parsel aynı suyu alır, suyun etkisi görülmez.',
-      detail: 'Tohum, su ve gözlem zamanı aynı tutulur; tek bir koşul değiştirilir.',
+      detail: 'Tohum, su ve gözlem zamanı aynı tutulur; tek bir koşul değiştirilir. Kap, parselin arkasındaki bir dikmenin kolunda asılı durur.',
     },
     {
       id: 'nem', name: 'Nem şeritleri', mass: .05, group: 'Su', color: hue.blue[1], explode: [0, .6, .7], stage: 0,
@@ -152,7 +152,7 @@ export default {
       plain: 'Tüketime en az kalması gereken 30 kg’ı gösteren çizgi.',
       like: 'Depodaki “en az bu kadar kalsın” çizgisi gibidir.',
       without: 'Tohumluğa ne kadar ayrılabileceği bilinmez.',
-      detail: 'Tüketim 30 kg’ın altına düşerse tohumluk azaltılır. En çok tohumluk, tüketimi tam 30 kg’da bırakır.',
+      detail: 'Tüketim 30 kg’ın altına düşerse tohumluk azaltılır. En çok tohumluk, tüketimi tam 30 kg’da bırakır. Çizgi iki ince dikmeye takılı bir çıtadır.',
     },
   ],
 } satisfies Record<string, BenchPart[]>

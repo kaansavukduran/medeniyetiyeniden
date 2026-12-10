@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Chapter } from '../src/content.ts'
-import { colorDistance, hue, luminance, type BenchPart, type BuildGuide } from '../src/exhibits/parts.ts'
+import { colorDistance, hue, luminance, type BenchPart, type BuildGuide, type Make } from '../src/exhibits/parts.ts'
 
 // Contract: README.md, "Kendin dene sahneleri". Every bench scene has a part list and a build guide.
 
 async function load<T>(folder: string) {
   const dir = new URL('../src/benches/' + folder + '/', import.meta.url)
-  const names = (await readdir(dir)).filter(name => name.endsWith('.ts')).sort()
+  // Shared helpers (make/common.ts) are not a chapter's list.
+  const names = (await readdir(dir)).filter(name => /^\d\d-.+\.ts$/.test(name)).sort()
   return Promise.all(names.map(async name => ({ name, source: await readFile(new URL(name, dir), 'utf8'), lists: (await import(new URL(name, dir).href)).default as Record<string, T> })))
 }
 
@@ -58,6 +59,8 @@ test('every bench scene has 5 to 15 learnable parts with names, texts, colours a
       for (const field of ['name', 'group'] as const) assert.ok(filled(part[field]), where + ' · ' + field)
       for (const field of ['plain', 'like', 'without', 'detail'] as const) assert.ok(sentence(part[field]), where + ' · ' + field)
       assert.doesNotMatch(part.plain + part.like + part.without + part.detail, /—/, where + ' · no em dash')
+      assert.ok(Number.isFinite(part.mass) && part.mass > 0, where + ' · mass in kg, above zero')
+      assert.ok(!('floating' in part), where + ' · no floating parts: a drawing is an annotation')
       assert.match(part.color, /^#[0-9a-f]{6}$/, where + ' · colour')
       assert.ok(palette.has(part.color), where + ' · colour comes from the hue families')
       assert.ok(luminance(part.color) > .25, where + ' · colour is light enough for the dark stage')
@@ -120,10 +123,80 @@ test('every bench scene has a 3 to 8 step build guide that puts each part in pla
   }
 })
 
-test('the bench stage offers the three views and the build controls', async () => {
+test('the bench stage offers the four views, the card sections and the build controls', async () => {
   const stage = await readFile(new URL('../src/exhibits/bench.ts', import.meta.url), 'utf8')
-  for (const label of ['Görev', 'Parçalar', 'Nasıl yapılır', 'Parçalara ayır', 'Renk kodu', 'Gerekenler', 'Kontrol', 'Durma koşulu']) assert.ok(stage.includes(label), 'stage text · ' + label)
+  const panels = await readFile(new URL('../src/exhibits/learn.ts', import.meta.url), 'utf8')
+  for (const label of ['Görev', 'Parçalar', 'Malzeme listesi', 'Malzeme', 'Montaj sırası', 'Montaj', 'Parçalara ayır', 'Renk kodu']) assert.ok(stage.includes(label), 'stage text · ' + label)
+  for (const label of ['Ne işe yarar', 'Yapılabilir mi', 'Kendin yap', 'Uyarla', 'Hazır al', 'Nereden temin edilir', 'Nasıl bağlanır', 'Güvenlik',
+    'Gerekenler', 'Kontrol', 'Durma koşulu']) assert.ok(panels.includes(label), 'panel text · ' + label)
+  assert.match(stage, /import\.meta\.glob[^\n]*'\.\.\/benches\/make\/\[0-9\]\*\.ts'/, 'making data is collected from src/benches/make')
+  assert.doesNotMatch(stage, /glob[^\n]*benches\/(?:parts|build|make)[^\n]*eager/, 'learning data loads only when a learning view opens')
   assert.match(stage, /import\.meta\.glob[^\n]*'\.\.\/benches\/parts\/\*\.ts'/, 'part lists are collected from src/benches/parts')
   assert.match(stage, /import\.meta\.glob[^\n]*'\.\.\/benches\/build\/\*\.ts'/, 'build guides are collected from src/benches/build')
   assert.match(stage, /stopPropagation/, 'arrow keys on the step control do not turn the page')
+})
+
+// The exploded-3d-q content rules (scripts/check.mjs of the skill), per part.
+const storeLike = /\b(?:A101|BİM|Bim|ŞOK|Migros|CarrefourSA|Bauhaus|Koçtaş|Tekzen|IKEA|Teknosa|MediaMarkt|Vatan|Hepsiburada|Trendyol|Amazon|n11|Çiçeksepeti|AliExpress|Temu|Decathlon|Praktiker)\b/
+const flagged: [RegExp, string][] = [
+  [/\b(?:ateş|alev|kibrit|çakmak|yak(?:ar|ma)|sıcak silikon|lehim)/i, 'fire or heat'],
+  [/\b(?:bıçak|testere|maket bıçağı|keski|matkap)/i, 'blades, cutting or drilling'],
+  [/\b(?:elektrik|gerilim|multimetre|jeneratör|dinamo|priz)\b/i, 'electricity'],
+  [/\b(?:lityum|akü)\b/i, 'lithium or batteries'],
+  [/\b(?:yağ|kimyasal|çamaşır suyu|sirke|cıva)\b/i, 'chemicals'],
+  [/\b(?:mercek|büyüteç|lazer)\b/i, 'lenses, sun or lasers'],
+]
+test('every part says how to make, adapt or get it, how it joins, and how to stay safe', async () => {
+  const parts = new Map((await load<BenchPart[]>('parts')).flatMap(file => Object.entries(file.lists)))
+  const files = await load<Record<string, Make>>('make')
+  const seen = new Set<string>()
+  const modes = { diy: 0, mod: 0, buy: 0 }
+  for (const { name, source, lists } of files) {
+    assert.match(name, /^\d\d-[a-z0-9-]+\.ts$/, name + ' · file name is NN-chapter.ts')
+    assert.match(source, /satisfies Record<string, Record<string, Make>>/, name + ' · typed default export')
+    assert.doesNotMatch(source, /—/, name + ' · no em dash')
+    assert.doesNotMatch(source, /https?:\/\/(?!www\.btk\.gov\.tr)/, name + ' · no unverified links')
+    for (const [key, makes] of Object.entries(lists)) {
+      assert.ok(parts.has(key), key + ' · making data for a bench without parts')
+      assert.ok(!seen.has(key), key + ' · two making lists')
+      seen.add(key)
+      const ids = new Set(parts.get(key)!.map(part => part.id))
+      assert.deepEqual(Object.keys(makes).sort(), [...ids].sort(), key + ' · one making entry per part')
+      for (const [id, make] of Object.entries(makes)) {
+        const where = key + ' · ' + id
+        const text = JSON.stringify(make)
+        assert.ok(['diy', 'mod', 'buy'].includes(make.mode), where + ' · mode is diy, mod or buy')
+        modes[make.mode]++
+        assert.ok([1, 2, 3, 4, 5].includes(make.difficulty), where + ' · difficulty 1 to 5')
+        assert.ok(filled(make.time), where + ' · time')
+        assert.ok(sentence(make.joins), where + ' · joins (how it is assembled)')
+        assert.ok(make.connects.length >= 1, where + ' · connects to at least one part')
+        for (const other of make.connects) {
+          assert.ok(ids.has(other), where + ' · connects to an unknown part: ' + other)
+          assert.notEqual(other, id, where + ' · connects to itself')
+        }
+        if (make.mode !== 'buy') {
+          assert.ok(make.materials?.length && make.materials.every(filled), where + ' · materials')
+          assert.ok(make.tools?.length && make.tools.every(filled), where + ' · tools')
+          assert.ok((make.steps?.length ?? 0) >= 3, where + ' · at least three steps')
+          for (const step of make.steps!) assert.ok(sentence(step) && /[.:!?][”")]?$/.test(step), where + ' · step is one sentence: ' + step)
+          assert.ok(make.check && sentence(make.check), where + ' · check (how to tell it came out right)')
+        }
+        if (make.mode !== 'diy') {
+          assert.ok(make.source?.names.length && make.source.names.every(filled), where + ' · source.names (the market name)')
+          assert.ok(make.source.where.length && make.source.where.every(filled), where + ' · source.where (kinds of seller)')
+          for (const shop of make.source.where) assert.doesNotMatch(shop, storeLike, where + ' · where names a kind of seller, not a store: ' + shop)
+          for (const name of make.source.names) assert.ok(!/^[A-Z0-9-]{4,}$/.test(name) || name.startsWith('Örnek:'), where + ' · a model code only as Örnek: ' + name)
+          for (const link of make.source.links ?? []) assert.match(link.url, /^https:\/\//, where + ' · links are https')
+        }
+        if (make.mode === 'buy') assert.ok(make.why && sentence(make.why), where + ' · why it is bought')
+        assert.ok(!/₺|\$\s?\d|\d\s?(?:TL|USD|EUR)\b/.test(text) || make.source?.priceDate, where + ' · a price needs source.priceDate')
+        // Topics that can hurt get a safety line: fire and heat, blades, electricity, batteries, chemicals, lenses.
+        const said = [make.why, ...(make.materials ?? []), ...(make.tools ?? []), ...(make.steps ?? []), make.joins].join(' ')
+        for (const [pattern, topic] of flagged) if (pattern.test(said)) assert.ok(make.safety && sentence(make.safety), where + ' · ' + topic + ' needs a safety line')
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...parts.keys()].sort(), 'making data for every bench')
+  assert.ok(modes.mod > 0 && modes.buy > 0 && modes.diy > 0, 'all three paths are used · ' + JSON.stringify(modes))
 })

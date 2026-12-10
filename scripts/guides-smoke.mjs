@@ -317,6 +317,7 @@ async function benches(context) {
   console.log(benchPages.length + ' Kendin dene sahnesi açıldı, kumandayla değişti, sürükleme ve oklar sayfayı çevirmedi, tek bağlam korundu; Dene ipucu ve çözüm gösterdi.')
 }
 
+const annotations = new Set(['bilim-optik/soguk-zincir · degisim', 'ileri-uretim/model-dogrulama · bag', 'ileri-uretim/devir · yol'])
 // The physics audit of a bench's parts (exploded-3d checks on mesh boxes), read from the stage's test hook.
 function audit(metrics) {
   const problems = []
@@ -325,12 +326,28 @@ function audit(metrics) {
   if (metrics.path.length) problems.push('ayrılırken çarpışan: ' + metrics.path.join(', '))
   if (metrics.floor.length) problems.push('zeminin altına inen: ' + metrics.floor.join(', '))
   if (metrics.floating.length) problems.push('havada kalan: ' + metrics.floating.join(', '))
+  // Balance: the centre of mass stands inside what bears the weight; every part has a mass.
+  if (!(metrics.balance.margin >= 0)) problems.push('devrilir: kütle merkezi destek alanının dışında · ' + JSON.stringify(metrics.balance))
+  for (const part of metrics.parts) if (!(part.mass > 0)) problems.push(part.id + ' kütlesiz')
+  // Only true drawings are annotations (src/benches/parts, each with a comment that says why).
+  for (const id of metrics.annotations) if (!annotations.has(metrics.key + ' · ' + id)) problems.push(id + ' çizim sayılmış')
   // A part goes out about its own size: far enough to be seen apart, near enough to stay in the picture.
   for (const part of metrics.parts) {
     if (!part.shift || !part.size) continue
     if (part.shift < Math.min(.5 * part.size, .8) || part.shift > Math.max(1.5 * part.size, 1.7)) problems.push(part.id + ' ' + part.shift + ' birim gider, boyu ' + part.size)
   }
   return problems
+}
+
+// A part card: every section it shows has a heading and some text; the three always there are.
+async function cardFull(page) {
+  const sections = await page.locator('.lesson-free .part-card .card-sec').evaluateAll(list => list.map(sec => ({
+    id: sec.dataset.sec, heading: sec.querySelector('h4')?.textContent.trim() ?? '', body: sec.textContent.trim().length - (sec.querySelector('h4')?.textContent.trim().length ?? 0) })))
+  for (const id of ['what', 'can', 'joins']) assert(sections.some(sec => sec.id === id), 'Parça kartında bölüm eksik: ' + id)
+  for (const sec of sections) assert(sec.heading && sec.body > 8, 'Parça kartında boş bölüm: ' + sec.id)
+  const path = await page.locator('.lesson-free .part-card .path-badge').getAttribute('data-path')
+  if (path !== 'buy') assert(sections.some(sec => sec.id === 'how'), 'Yapılan ya da uyarlanan parçanın kartında nasıl yapıldığı yazmalı')
+  if (path !== 'diy') assert(sections.some(sec => sec.id === 'source'), 'Alınan ya da uyarlanan parçanın kartında nereden bulunduğu yazmalı')
 }
 
 async function waitData(canvas, name, value) {
@@ -341,7 +358,7 @@ async function waitData(canvas, name, value) {
   }), [name, value])
 }
 
-// "Parçalar" and "Nasıl yapılır" on every bench: take apart, pick, colour, build step by step.
+// The four views on every bench: Görev, Parçalar (take apart, pick, card, colour), Malzeme listesi, Montaj sırası.
 async function partsAndBuild(context) {
   const page = await open(context, benchPages[0].key)
   let counted = 0
@@ -355,10 +372,13 @@ async function partsAndBuild(context) {
       const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
       await canvas.waitFor({ state: 'visible' })
       await canvas.scrollIntoViewIfNeeded()
+      // The learning data loads on the first open of a learning view; Görev never waits for it.
+      assert.notEqual(await canvas.getAttribute('data-learn'), 'ready', 'Öğrenme verisi Görev açılırken yüklenmemeli')
       await page.locator('.lesson-free [data-view="parts"]').click()
-      assert.equal(await canvas.getAttribute('data-mode'), 'parts')
+      await waitData(canvas, 'mode', 'parts')
+      assert.equal(await canvas.getAttribute('data-learn'), 'ready')
       await canvas.evaluate(el => el.dispatchEvent(new Event('bench-part-metrics')))
-      const problems = audit(JSON.parse(await canvas.getAttribute('data-metrics')))
+      const problems = audit({ ...JSON.parse(await canvas.getAttribute('data-metrics')), key: entry.key })
       assert.deepEqual(problems, [], 'Parçalar gerçekçi biçimde ayrılmalı')
       // Take apart: the picture changes and every part stays inside the canvas.
       const whole = await painted(canvas)
@@ -380,6 +400,7 @@ async function partsAndBuild(context) {
       await page.locator('.lesson-free .part-card').waitFor({ state: 'visible' })
       const name = await page.locator('.lesson-free .part-card h3, .lesson-free .part-card .part-name').first().innerText()
       assert(name.trim().length > 1, 'Parça kartında ad yazmalı')
+      await cardFull(page)
       await page.keyboard.press('Escape')
       assert.equal(await canvas.getAttribute('data-selected'), '', 'Esc seçimi kaldırmalı')
       // A drag turns the model and selects nothing.
@@ -395,16 +416,60 @@ async function partsAndBuild(context) {
       assert.equal(await canvas.getAttribute('data-colour'), 'on', 'Renk kodu açılmalı')
       await page.locator('.lesson-free .part-colour').click()
       assert.equal(await canvas.getAttribute('data-colour'), 'off', 'Renk kodu kapanmalı')
-      // Build steps: forward and back change the picture; the arrows on the step control do not turn the page.
+      // The part list: the arrow keys select the previous and next part and never turn the page.
+      const chips = page.locator('.lesson-free .part-chip')
+      const ids = await chips.evaluateAll(list => list.map(chip => chip.dataset.part))
+      await chips.first().click()
+      assert.equal(await canvas.getAttribute('data-selected'), ids[0])
+      await page.keyboard.press('ArrowRight')
+      assert.equal(await canvas.getAttribute('data-selected'), ids[1], 'Sağ ok sonraki parçayı seçmeli')
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('ArrowLeft')
+      assert.equal(await canvas.getAttribute('data-selected'), ids[0], 'Sol ok önceki parçayı seçmeli, ilkinde durmalı')
+      assert.equal(new URL(page.url()).hash, '#/' + entry.key, 'Parça listesindeki oklar sayfayı çevirmemeli')
+      assert.equal(await page.locator('.flip-layer').count(), 0, 'Parça listesindeki oklar kıvrılma başlatmamalı')
+      // A connection button on the card selects that part.
+      const connect = page.locator('.lesson-free .part-card .connect').first()
+      if (await connect.count()) {
+        const target = await connect.getAttribute('data-part')
+        await connect.click()
+        assert.equal(await canvas.getAttribute('data-selected'), target, 'Bağlandığı parça düğmesi o parçayı seçmeli')
+      }
+      await page.keyboard.press('Escape')
+      // Malzeme listesi: a row per part; a row opens that part's card.
+      await page.locator('.lesson-free [data-view="bom"]').click()
+      await waitData(canvas, 'mode', 'bom')
+      const rows = page.locator('.lesson-free .bench-bom tbody tr[data-part]')
+      assert.equal(await rows.count(), ids.length, 'Malzeme listesinde her parçanın satırı olmalı')
+      const empty = await rows.evaluateAll(list => list.filter(row => [...row.cells].some(cell => !cell.textContent.trim())).map(row => row.dataset.part))
+      assert.deepEqual(empty, [], 'Malzeme listesinde boş hücre olmamalı')
+      const pick = ids[Math.floor(ids.length / 2)]
+      await page.locator('.lesson-free .bench-bom .bom-open[data-part="' + pick + '"]').click()
+      await waitData(canvas, 'mode', 'parts')
+      assert.equal(await canvas.getAttribute('data-selected'), pick, 'Malzeme satırı o parçanın kartını açmalı')
+      await page.locator('.lesson-free .part-card').waitFor({ state: 'visible' })
+      await page.keyboard.press('Escape')
+      // Montaj sırası: forward and back change the picture; only the placed parts are drawn; the arrows do not turn the page.
       await page.locator('.lesson-free [data-view="build"]').click()
-      assert.equal(await canvas.getAttribute('data-mode'), 'build')
+      await waitData(canvas, 'mode', 'build')
       await waitData(canvas, 'step', '1')
+      const guide = await page.locator('.lesson-free .build-steps > li').evaluateAll(items => items.map(item => [...item.querySelectorAll('.build-part')].map(part => part.dataset.part)))
+      const onlyPlaced = async n => {
+        await waitData(canvas, 'shownStep', String(n))
+        const placed = new Set(guide.slice(0, n).flat())
+        const shown = (await canvas.getAttribute('data-shown')).split(' ').filter(Boolean)
+        assert(shown.length > 0, 'Montajda en az bir parça görünmeli')
+        assert.deepEqual(shown.filter(id => !placed.has(id)), [], 'Montajda yalnız yerleştirilen parçalar görünmeli · adım ' + n)
+      }
+      await onlyPlaced(1)
+      assert((await page.locator('.lesson-free .build-needs').innerText()).length > 12, 'Gerekenler yazmalı')
       const steps = Number(await canvas.getAttribute('data-steps'))
       assert(steps >= 3 && steps <= 8, 'Yapım adımı sayısı 3 ile 8 arasında · ' + steps)
       assert.match(await page.locator('.lesson-free .build-count').innerText(), new RegExp('Adım 1 / ' + steps))
       const first = await painted(canvas)
       await page.locator('.lesson-free .build-next').click()
       await waitData(canvas, 'step', '2')
+      await onlyPlaced(2)
       const second = await painted(canvas)
       assert(!second.equals(first), 'Sonraki adım görüntüyü değiştirmeli')
       await page.locator('.lesson-free .build-prev').click()
@@ -425,7 +490,7 @@ async function partsAndBuild(context) {
     }
   }
   await page.close()
-  console.log(counted + ' düzenekte parçalara ayırma, fizik denetimi, dokunarak seçme, sürükleyerek döndürme, renk kodu ve yapım adımları doğrulandı.')
+  console.log(counted + ' düzenekte dört görünüm, parçalara ayırma, fizik ve denge denetimi, dokunarak seçme, dolu parça kartı, oklarla parça seçme, malzeme listesi, renk kodu ve montaj adımları doğrulandı.')
 }
 
 async function partsPhone() {
@@ -437,6 +502,7 @@ async function partsPhone() {
     const canvas = page.locator('.lesson-free .bench-canvas[data-renderer]')
     await canvas.waitFor({ state: 'visible' })
     await page.locator('.lesson-free [data-view="parts"]').tap()
+    await waitData(canvas, 'mode', 'parts')
     await page.locator('.lesson-free .part-explode').tap()
     await waitData(canvas, 'explode', '1.00')
     assert.equal(await canvas.getAttribute('data-outside'), '0', 'Telefonda ayrılan parçalar tuvalde kalır')
@@ -446,10 +512,20 @@ async function partsPhone() {
     assert(card.y >= stage.y + stage.height - 1, 'Telefonda parça kartı sahnenin altında durur')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Telefonda yatay taşma yok')
     await page.locator('.lesson-free [data-view="build"]').tap()
+    await waitData(canvas, 'mode', 'build')
     await page.locator('.lesson-free .build-next').tap()
     await waitData(canvas, 'step', '2')
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Yapım adımlarında yatay taşma yok')
-    console.log('390 px telefonda parça listesi, kart ve yapım adımları sahnenin altında, taşmadan çalıştı.')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Montaj adımlarında yatay taşma yok')
+    await page.locator('.lesson-free [data-view="bom"]').tap()
+    await waitData(canvas, 'mode', 'bom')
+    const table = await page.locator('.lesson-free .bench-bom').boundingBox()
+    assert(table.y >= stage.y + stage.height - 1, 'Telefonda malzeme listesi sahnenin altında durur')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Malzeme listesinde yatay taşma yok')
+    const wide = await page.locator('.lesson-free .bench-bom, .lesson-free .bench-modes').evaluateAll(list => list.filter(el => el.scrollWidth > el.clientWidth + 1).length)
+    assert.equal(wide, 0, 'Malzeme listesi ve görünüm düğmeleri kendi içinde de taşmaz')
+    const labels = await page.locator('.lesson-free .bench-modes button').evaluateAll(list => list.map(button => button.innerText.trim()))
+    assert.deepEqual(labels, ['Görev', 'Parçalar', 'Malzeme', 'Montaj'], 'Telefonda kısa görünüm adları')
+    console.log('390 px telefonda parça listesi, kart, malzeme listesi ve montaj adımları sahnenin altında, taşmadan çalıştı.')
   } finally {
     await context.close()
   }

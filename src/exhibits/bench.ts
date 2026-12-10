@@ -28,7 +28,7 @@ const scenes: Record<string, BenchExhibit> = Object.assign({}, ...Object.values(
 // one small chunk (vite.config.ts), imported the first time one of its benches opens a learning view.
 const partLists = import.meta.glob<Record<string, BenchPart[]>>('../benches/parts/*.ts', { import: 'default' })
 const buildLists = import.meta.glob<Record<string, BuildGuide>>('../benches/build/*.ts', { import: 'default' })
-const makeLists = import.meta.glob<Record<string, Record<string, Make>>>('../benches/make/*.ts', { import: 'default' })
+const makeLists = import.meta.glob<Record<string, Record<string, Make>>>('../benches/make/[0-9]*.ts', { import: 'default' })
 // The rig that takes a model apart and the panels' markup are only needed with that data, so they come with it.
 interface Learning { parts: LearnPart[]; guide?: BuildGuide; rig: typeof import('./takeapart'); ui: typeof import('./learn') }
 const learning = new Map<string, Promise<Learning>>()
@@ -239,6 +239,13 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     canvas.dataset.explode = spread.toFixed(2)
     canvas.dataset.outside = String(outside(boxes))
     rig?.paint({ selected, hover, colour, lit, hidden })
+    // For the tests: the parts the build view draws at this step (measured while painted, so hidden ones drop out).
+    if (mode === 'build' && rig && shownAt !== step) {
+      shownAt = step
+      const drawnNow = rig.measure()
+      canvas.dataset.shown = rig.parts.filter(part => !drawnNow.get(part.id)!.isEmpty()).map(part => part.id).join(' ')
+      canvas.dataset.shownStep = String(step + 1)
+    }
     if (gpu) gpu.render(scene, camera)
     else cpu!.draw(scene, camera)
     rig?.unpaint()
@@ -308,6 +315,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   // A part the quest's current state does not draw (rain that is off, a mat not yet laid) is dimmed in the
   // list and the steps, with a note that the quest controls bring it in.
   let absentNow = ''
+  let shownAt = -1
   function markAbsent(boxes: Map<string, Box3>) {
     if (mode === 'quest' || !rig) return
     const absent = rig.parts.filter(part => boxes.get(part.id)!.isEmpty()).map(part => part.id)
@@ -458,6 +466,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     canvas.dataset.colour = 'off'
     buildBox = undefined
     if (next === 'build') {
+      shownAt = -1
       step = -1
       goTo(0)
     }

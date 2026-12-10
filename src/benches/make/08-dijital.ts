@@ -1,0 +1,150 @@
+// Making data (exploded-3d-q `make`) of the chapter 8 benches. Contract: README.md, "Kendin dene sahneleri".
+import type { Make } from '../../exhibits/parts.ts'
+import { card, mark } from './common.ts'
+
+const teaching = 'Kartlar yalnız temsil gösterir: gerçek devre kurmaz, pil ya da prize bağlanmaz.'
+const base = (connects: string[], joins: string): Make => ({
+  mode: 'diy', difficulty: 1, time: '10 dk',
+  why: 'Sahnedeki ağır taban, kâğıt modelde bir sert altlıktır.',
+  materials: ['A3 sert karton altlık', 'kâğıt bant'],
+  tools: ['cetvel', 'kalem'],
+  steps: ['Altlığı düz bir masaya koy.', 'Dört köşesini masaya bantla.', 'Kartların dizileceği alanı kurşun kalemle çiz.'],
+  check: 'Altlık itince kaymıyor.',
+  joins,
+  connects,
+})
+const flip = (o: { size: string; front: string; back: string; place: string; check: string; joins: string; connects: string[] }): Make =>
+  card({ size: o.size, steps: ['Kartın bir yüzüne ' + o.front + ' yaz.', 'Öbür yüzüne ' + o.back + ' yaz.', o.place], check: o.check, joins: o.joins, connects: o.connects })
+const wires = (o: { steps: string[]; check: string; joins: string; connects: string[] }): Make =>
+  ({ ...mark({ materials: ['siyah kalem', 'ip parçaları (isteğe bağlı)'], ...o }), why: 'Teller kâğıtta çizgi olarak gösterilir.', safety: teaching })
+
+export default {
+  'dijital-sistemler/bit': {
+    kaide: base(['taban', 'pano'], 'Masaya yatır; kartlar üstüne dizilir.'),
+    taban: card({ size: '4 kart, her biri 6 × 9 cm', steps: ['Dört kartı altlığa soldan sağa diz.', 'Altlarına sağdan sola 1, 2, 4 ve 8 yaz.', 'Her değerin sağındakinin iki katı olduğunu denetle.'], check: 'Soldan sağa 8, 4, 2, 1 okunuyor.', joins: 'Altlığın üstüne bir sıra hâlinde bantla.', connects: ['kaide', 'anahtar', 'kablo'] }),
+    anahtar: flip({ size: '4 kart, 5 × 5 cm', front: '1 (açık)', back: '0 (kapalı)', place: 'Her ağırlık kartının üstüne bir tane koy.', check: 'Kart çevrilince tek bir hane değişiyor.', joins: 'Her ağırlık kartının üstüne gevşek koy; çevrilebilsin.', connects: ['taban', 'kablo'] }),
+    lamba: mark({
+      materials: ['sarı kalem'],
+      steps: ['Açık yüzü üstte olan kartları bul.', 'Altlarındaki ağırlığı sarıyla daire içine al.', 'Kapalı kartların ağırlığını boş bırak.'],
+      check: 'Yalnız 1 yazan kartların ağırlıkları işaretli.',
+      joins: 'Açık kartların ağırlık rakamının çevresine çiz.',
+      connects: ['anahtar', 'pano'],
+      why: 'Sahnedeki lambanın işini sarı daire görür.',
+    }),
+    kablo: wires({ steps: ['Her anahtar kartından kendi ağırlığına kısa bir çizgi çek.', 'Çizgilerin birbirini kesmediğine bak.', 'Her çizginin ucuna ağırlığı yaz.'], check: 'Her anahtar tek bir ağırlığa bağlı.', joins: 'Altlığın üstüne, her anahtardan kendi ağırlığına çiz.', connects: ['taban', 'anahtar'] }),
+    pano: card({ size: '8 × 5 cm', steps: ['Karta “TOPLAM =” yaz.', 'İşaretli ağırlıkları topla.', 'Sonucu onluk sayı olarak yaz.'], check: '1010 için kartta 10 yazıyor.', joins: 'Kart sırasının sağına koy.', connects: ['kaide', 'lamba'] }),
+  },
+  'dijital-sistemler/mantik': {
+    kaide: base(['guc', 'tablo'], 'Masaya yatır; kapı şeması üstüne çizilir.'),
+    guc: mark({
+      materials: ['kalın kalem'],
+      steps: ['Altlığın sol kenarına bir ok çiz.', 'Okun başına “GİRİŞ” yaz.', 'Okun ucunu A kartının yerine götür.'],
+      check: 'Ok soldan sağa bakıyor.',
+      joins: 'Altlığın sol kenarına çiz.',
+      connects: ['kaide', 'kablo'],
+      why: 'Güç girişi kâğıtta bir başlangıç okudur.',
+    }),
+    anahtar: flip({ size: '2 kart, 5 × 5 cm', front: 'A ya da B ve 1', back: '0', place: 'Kartları okun ardına art arda koy.', check: 'İki kart çevrilince dört çift (00, 01, 10, 11) kurulabiliyor.', joins: 'Okun ardına art arda koy.', connects: ['kablo'] }),
+    lamba: flip({ size: '5 × 5 cm', front: '“ÇIKIŞ 1”', back: '“ÇIKIŞ 0”', place: 'Kartı şemanın sağ ucuna koy.', check: 'Çıkış yalnız A ve B ikisi de 1 iken 1 yüzünde.', joins: 'Şemanın sağ ucuna koy.', connects: ['kablo', 'tablo'] }),
+    kablo: wires({ steps: ['Oktan A kartına bir çizgi çek.', 'A kartından B kartına, B kartından çıkışa devam et.', 'Çizginin bir anahtar 0 iken kesildiğini göstermek için o kartın yanına bir boşluk çiz.'], check: 'Yol yalnız iki kart da 1 iken baştan sona kesiksiz.', joins: 'Girişten iki kart üzerinden çıkışa çiz.', connects: ['guc', 'anahtar', 'lamba'] }),
+    tablo: card({ size: 'A6', steps: ['Karta A, B ve ÇIKIŞ sütunlarını çiz.', 'Dört satıra 00, 01, 10, 11 çiftlerini yaz.', 'Her çifti dene ve çıkışını yaz.'], check: 'Tabloda yalnız 11 satırının çıkışı 1.', joins: 'Altlığın alt kenarına koy.', connects: ['kaide', 'lamba'] }),
+  },
+  'dijital-sistemler/toplayici-bellek': {
+    kaide: base(['toplayici', 'kablo'], 'Masaya yatır; toplayıcı şeması üstüne çizilir.'),
+    girisler: flip({ size: '2 kart, 5 × 5 cm', front: 'A ya da B ve 1', back: '0', place: 'Kartları toplayıcı kutusunun soluna koy.', check: 'Dört giriş çifti kurulabiliyor.', joins: 'Toplayıcı kutusunun soluna koy.', connects: ['kablo', 'toplayici'] }),
+    toplayici: card({ size: '10 × 8 cm', steps: ['Karta bir kutu çiz ve “YARIM TOPLAYICI” yaz.', 'Soluna iki, sağına iki bağlantı noktası çiz.', 'Kutunun içine “toplam = XOR, elde = VE” yaz.'], check: 'Kutunun iki girişi ve iki çıkışı var.', joins: 'Altlığın ortasına bantla.', connects: ['kaide', 'girisler', 'toplam', 'elde'] }),
+    toplam: flip({ size: '5 × 5 cm', front: '“TOPLAM 1”', back: '“TOPLAM 0”', place: 'Kartı toplayıcının sağ üst çıkışına koy.', check: 'Girişler farklıyken 1 yüzü üstte.', joins: 'Toplayıcının üst çıkışına koy.', connects: ['toplayici', 'bellek'] }),
+    elde: flip({ size: '5 × 5 cm', front: '“ELDE 1”', back: '“ELDE 0”', place: 'Kartı toplayıcının sağ alt çıkışına koy.', check: '1 + 1 için elde 1, toplam 0.', joins: 'Toplayıcının alt çıkışına koy.', connects: ['toplayici'] }),
+    yaz: flip({ size: '5 × 3 cm', front: '“YAZ AÇIK”', back: '“YAZ KAPALI”', place: 'Kartı belleğin yanına koy.', check: 'Yazma kapalıyken bellek kartı çevrilmiyor.', joins: 'Bellek kartının yanına koy.', connects: ['bellek'] }),
+    bellek: flip({ size: '5 × 5 cm', front: '“BELLEK 1”', back: '“BELLEK 0”', place: 'Kartı toplam kartının sağına koy.', check: 'Bellek yalnız yazma açıkken toplamı alıyor.', joins: 'Toplam kartının sağına koy.', connects: ['toplam', 'yaz', 'kablo'] }),
+    kablo: wires({ steps: ['Girişlerden toplayıcıya iki çizgi çek.', 'Toplamdan belleğe bir çizgi çek.', 'Eldeden üst haneye bir ok çiz.'], check: 'Her kartın bağlandığı yer çizgiyle belli.', joins: 'Altlığın üstüne, kartların arasına çiz.', connects: ['kaide', 'girisler', 'bellek'] }),
+  },
+  'dijital-sistemler/program': {
+    kaide: base(['program', 'islemci'], 'Masaya yatır; program kutusu ve yazmaç üstüne konur.'),
+    program: {
+      mode: 'mod', difficulty: 1, time: '10 dk',
+      why: 'Bir zarf ya da küçük kutu hazırdır; yalnız etiketlenir.',
+      materials: ['zarf ya da küçük karton kutu', 'kalem'],
+      tools: ['makas'],
+      steps: ['Kutunun üstüne “PROGRAM” yaz.', 'Kartların sırayla dik durması için kutunun bir kenarını kes.', 'Kutuyu altlığın soluna koy.'],
+      check: 'Kartlar kutuda sırası bozulmadan duruyor.',
+      joins: 'Altlığın soluna koy; kartlar içinde sırayla durur.',
+      connects: ['kaide', 'kartlar'],
+      source: { names: ['zarf', 'envelope', 'kartvizit kutusu'], spec: 'Kart boyutunda olsun.', search: ['kartvizit kutusu'], where: ['kırtasiyeler'] },
+    },
+    kartlar: card({ size: '3 kart, 6 × 4 cm', steps: ['Kartlara sırayla “YÜKLE 2”, “EKLE 3” ve “DUR” yaz.', 'Kartları bu sırayla kutuya koy.', 'İlk kartın köşesini işaretle.'], check: 'Kutudan ilk çıkan kart YÜKLE 2.', joins: 'Program kutusuna sırayla koy.', connects: ['program', 'islemci'] }),
+    islemci: card({ size: '10 × 8 cm', steps: ['Karta “İŞLEMCİ” yaz.', 'Altına “AL · ÇÖZ · YÜRÜT” yaz.', 'Kartı kutu ile yazmaç arasına koy.'], check: 'Kartı okuyan kişi her talimatta üç adımı sırayla söylüyor.', joins: 'Program kutusu ile yazmacın arasına koy.', connects: ['kartlar', 'adimlar', 'yazmac'] }),
+    adimlar: card({ size: '3 kart, 3 × 3 cm', steps: ['Kartlara “AL”, “ÇÖZ” ve “YÜRÜT” yaz.', 'Kartları işlemcinin üstüne diz.', 'O anki adımın kartını öne çek.'], check: 'Bir anda yalnız bir adım kartı önde.', joins: 'İşlemci kartının üstüne diz.', connects: ['islemci'] }),
+    yazmac: card({ size: '6 × 6 cm', steps: ['Karta bir kutu çiz ve “YAZMAÇ” yaz.', 'Kutunun içine kurşun kalemle 0 yaz.', 'Her adımda eski sayıyı silip yenisini yaz.'], check: 'Program bitince yazmaçta 5 yazıyor.', joins: 'İşlemcinin sağına koy.', connects: ['islemci', 'iz'] }),
+    kablo: wires({ steps: ['Program kutusundan işlemciye bir ok çiz.', 'İşlemciden yazmaca bir ok çiz.', 'Okların yanına “talimat” ve “sonuç” yaz.'], check: 'Bilgi kutudan yazmaca tek yönde akıyor.', joins: 'Altlığın üstüne, kartların arasına çiz.', connects: ['kaide', 'islemci'] }),
+    iz: card({ size: 'A6', steps: ['Karta “adım · talimat · yazmaç” sütunlarını çiz.', 'Her adımdan sonra bir satır yaz.', 'DUR satırında yeni işlem yazma.'], check: 'Satırlar 2, 5, 5 diye ilerliyor.', joins: 'Yazmacın altına koy.', connects: ['yazmac'] }),
+  },
+  'dijital-sistemler/arsiv': {
+    kaide: base(['kaynak', 'raf'], 'Masaya yatır; iki cihaz ve yedek rafı üstüne konur.'),
+    kaynak: {
+      mode: 'mod', difficulty: 2, time: '20 dk',
+      why: 'Elindeki bilgisayar ya da telefon kaynak cihazdır; yalnız yapay örnek dosya hazırlanır.',
+      materials: ['bilgisayar ya da telefon', 'yapay örnek stok dosyası (ör. CSV ya da düz metin)'],
+      tools: ['metin düzenleyici ya da hesap tablosu programı'],
+      steps: ['Uydurma 5 satırlık bir stok listesi yaz.', 'Dosyayı açık bir biçimde (CSV ya da TXT) kaydet.', 'Dosya adına tarih ve sürüm ekle, örneğin stok-2026-12-10-s3.'],
+      check: 'Dosya başka bir programda da açılıyor.',
+      joins: 'Altlığın soluna koy; kopya buradan alınır.',
+      connects: ['kaide', 'kablo'],
+      source: { names: ['bilgisayar', 'computer'], spec: 'Mevcut cihazın yeter.', where: ['evdeki ya da okuldaki cihaz'] },
+      safety: 'Gerçek kişisel dosyalarla silme ya da kurtarma deneyi yapma; yalnız yapay örnek dosya kullan.',
+    },
+    cihaz: {
+      mode: 'mod', difficulty: 2, time: '15 dk',
+      why: 'İkinci cihaz evdeki başka bir bilgisayar ya da telefondur.',
+      materials: ['ikinci bir cihaz', 'boş bir deneme klasörü'],
+      tools: ['dosya yöneticisi'],
+      steps: ['İkinci cihazda “deneme” adlı boş bir klasör aç.', 'Yedeği bu klasöre kopyala.', 'Dosyayı aç ve son satırı oku.'],
+      check: 'Son satır ve sürüm kaynakla aynı.',
+      joins: 'Altlığın sağına koy.',
+      connects: ['kaide', 'kablo', 'kontrol'],
+      source: { names: ['ikinci cihaz', 'second device'], spec: 'Dosya biçimini açabilsin.', where: ['evdeki ya da okuldaki cihaz'] },
+      safety: 'Asıl klasörün üstüne yazma; yalnız deneme klasörünü kullan.',
+    },
+    kablo: {
+      mode: 'buy', difficulty: 1, time: '5 dk',
+      why: 'Kopyayı taşıyan USB bellek ya da kablo fabrikada üretilir.',
+      joins: 'Kaynak cihaza tak, dosyayı kopyala, çıkarmadan önce “güvenle kaldır” de.',
+      connects: ['kaynak', 'cihaz'],
+      source: {
+        names: ['USB bellek', 'USB flash drive', 'veri kablosu'],
+        spec: 'Yeni ya da boş olsun; içinde başka dosya olmasın.',
+        search: ['USB bellek 16 GB'],
+        where: ['elektronik mağazaları', 'kırtasiyeler'],
+        alt: 'Aynı ağdaki iki cihaz arasında paylaşım klasörü.',
+      },
+    },
+    raf: mark({
+      materials: ['kâğıt', 'kalem'],
+      steps: ['Kâğıda üç kutu çiz: A, B, C.', 'Her kutuya o yedeğin nerede durduğunu yaz.', 'Kutuların altına yedeği oluşturan kişinin adını yaz.'],
+      check: 'Üç yedeğin her birinin yeri ve sahibi yazılı.',
+      joins: 'Altlığın ortasına koy.',
+      connects: ['kaide', 'yedekler'],
+      why: 'Yedek rafı kayıt çizelgesinde bir tablodur.',
+    }),
+    yedekler: {
+      mode: 'mod', difficulty: 1, time: '15 dk',
+      why: 'Üç kopya, örnek dosyanın üç ayrı yerdeki kopyalarıdır.',
+      materials: ['örnek dosyanın üç kopyası'],
+      tools: ['USB bellek', 'ikinci cihaz'],
+      steps: ['Dosyayı A, B ve C adlarıyla üç yere kopyala.', 'Bir kopyayı bilerek eski sürümde bırak.', 'Her kopyanın sürümünü çizelgeye yaz.'],
+      check: 'Çizelgede hangi kopyanın son sürüm olduğu belli.',
+      joins: 'Kayıt çizelgesinde kendi kutusuna yaz.',
+      connects: ['raf', 'kontrol'],
+      source: { names: ['yedek kopya', 'backup copy'], spec: 'Yalnız yapay örnek dosya.', where: ['kendi cihazların'] },
+      safety: 'Gerçek kişisel dosyalarla silme ya da kurtarma deneyi yapma.',
+    },
+    kontrol: mark({
+      materials: ['yeşil kalem'],
+      steps: ['Açtığın kopyanın sürümünü kaynakla karşılaştır.', 'Aynıysa kutusunu yeşille işaretle.', 'Değilse “eski” yaz ve sonraki kopyayı dene.'],
+      check: 'Yalnız hem açılan hem son sürüm olan kopya yeşil.',
+      joins: 'Kayıt çizelgesinde kopyanın kutusuna çiz.',
+      connects: ['cihaz', 'yedekler'],
+      why: 'Eşleşme lambası çizelgede yeşil bir işarettir.',
+    }),
+  },
+} satisfies Record<string, Record<string, Make>>

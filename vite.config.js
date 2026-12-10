@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'post',
       handler(_, { bundle }) {
         const files = Object.keys(bundle ?? {})
-        const scenes = files.filter(path => /^assets\/(?:studio|alignment-(?:view|geometry|renderer))-.+\.js$/.test(path))
+        const scenes = files.filter(path => /^assets\/(?:studio|bench-core|alignment-(?:view|geometry|renderer))-.+\.js$/.test(path))
           .map(path => ({ tag: 'link', attrs: { rel: 'prefetch', href: './' + path }, injectTo: 'head' }))
         // The Kendin dene learning data (one chunk per chapter) is imported only when a learning view opens.
         // The page never fetches these links (the browser does not know the rel); the service worker reads
@@ -32,8 +32,11 @@ export default defineConfig({
           // A chapter's part lists, build guides and making data travel together (src/exhibits/bench.ts).
           const learn = /\/src\/benches\/(?:parts|build|make)\/(\d\d)-/.exec(id)
           if (learn) return 'learn-' + learn[1]
-          // The rig that takes a model apart and the learning panels' markup load with the first chapter's data.
-          if (/\/src\/exhibits\/(?:takeapart|learn)\.ts$/.test(id)) return 'learn-kit'
+          // Modules both the studio and the learning chunks use get their own chunk; Rollup would otherwise
+          // put them into the first learning chunk and the studio would load that chunk up front.
+          if (/\/src\/exhibits\/(?:parts|stage|software)\.ts$/.test(id)) return 'bench-core'
+          // The rig that takes a model apart, the learning panels' markup and the shared making helpers load with the first chapter's data.
+          if (/\/src\/(?:exhibits\/(?:takeapart|learn)|benches\/make\/common)\.ts$/.test(id)) return 'learn-kit'
         },
       },
     },

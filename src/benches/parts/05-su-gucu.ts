@@ -125,7 +125,7 @@ export default {
       plain: 'Durmuş parçanın çapını iki çeneyle ölçen alet.',
       like: 'Bir şeyin kalınlığını iki parmak arasında yoklamak gibidir.',
       without: 'Çapın 19 mm’ye inip inmediği doğrulanamaz.',
-      detail: 'Ölçüm parça durunca yapılır. Kelepçe gevşekken alınan ölçüm güvenilir değildir.',
+      detail: 'Ölçüm parça durunca yapılır. Kelepçe gevşekken alınan ölçüm güvenilir değildir. Ölçülmezken kumpas tezgâhın üstünde yatar.',
     },
   ],
   'atolye-su-gucu/debi': [

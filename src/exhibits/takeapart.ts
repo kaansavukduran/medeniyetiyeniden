@@ -245,8 +245,8 @@ function inside(poly: [number, number][], x: number, z: number) {
  * assembled, a part sitting in another's hollow, are excepted); parts that dip under the floor; and,
  * assembled, the parts that rest on nothing: not on the floor and not, through a chain of touching
  * parts, on the carrier; and the balance: the centre of mass (each part's mass at the centre of its
- * box) must stand inside the hull of what touches the floor. Annotations (drawings) are exempt from
- * support and balance, never from running into a part.
+ * box) must stand inside the hull of what touches the floor and of the carriers.
+ * Annotations (drawings) are exempt from support and balance, never from running into a part.
  */
 function audit(rig: Rig, apartMs: number) {
   const size = new Vector3(), shared = new Box3(), inner = new Vector3(), other = new Vector3(), grown = new Box3()
@@ -297,7 +297,7 @@ function audit(rig: Rig, apartMs: number) {
   const gaps = Object.fromEntries(floating.map(id => [id, +Math.min(...pieces.get(id)!.flatMap(one => [...held].flatMap(other => pieces.get(other)!.map(two => gapOf(one, two))))).toFixed(3)]))
   // A part's size is that of its largest piece (mean of the box sides): a part spread over the scene is not one big block.
   const sizes = new Map(rig.parts.map(part => [part.id, Math.max(0, ...pieces.get(part.id)!.map(piece => (piece.getSize(size).x + size.y + size.z) / 3))]))
-  // Balance at rest: mass-weighted centre of the part boxes against the convex hull of the floor footprints.
+  // Balance at rest: mass-weighted centre of the part boxes against the convex hull of the footprints that bear it.
   const weight = new Vector3()
   let mass = 0
   for (const part of rig.parts) {
@@ -310,7 +310,8 @@ function audit(rig: Rig, apartMs: number) {
   weight.multiplyScalar(mass ? 1 / mass : 0)
   const feet: [number, number][] = []
   for (const part of rig.parts) for (const piece of pieces.get(part.id)!) {
-    if (part.annotation || piece.min.y > .06) continue
+    // What stands on the floor bears the weight, and so does a carrier: a table or a base set on the scene's furniture.
+    if (part.annotation || (piece.min.y > .06 && !part.carrier)) continue
     feet.push([piece.min.x, piece.min.z], [piece.max.x, piece.min.z], [piece.min.x, piece.max.z], [piece.max.x, piece.max.z])
   }
   const hull = convexHull(feet)
