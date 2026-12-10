@@ -2,12 +2,14 @@
  * Page-curl wiring between the book and src/flip.ts. Builds static copies of the leaves the
  * engine shows while a sheet turns: the live leaf as it looks now (scroll position, selected tab
  * and the 3D scene's current frame included) and real renders of the neighbouring entry. A
- * neighbour's 3D stage is not running yet, so its copy shows the empty stage frame, and the manual
- * opens on its default "Adımlar" tab.
+ * neighbour's 3D stage is not running yet: its copy shows the first frame the live scene drew for it
+ * in advance (src/frames.ts), or the empty stage frame before that, and the manual opens on its
+ * default "Adımlar" tab.
  */
 import { connectFlip, type Flip, type FlipDirection } from './flip'
 import { entries, leafMarkup } from './book'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
+import { paintFrame } from './frames'
 
 export interface TurnerHost {
   spread: HTMLElement
@@ -76,6 +78,8 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   const leaf = stage.firstElementChild as HTMLElement
   stripIds(leaf)
   stage.remove()
+  const surface = leaf.querySelector<HTMLElement>('.guide-stage .exhibit-surface')
+  if (surface) paintFrame(entries[index].key, surface)
   return asFace(leaf)
 }
 
