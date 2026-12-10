@@ -235,8 +235,9 @@ const discharge: BenchExhibit = k => {
     for (const { drop, start } of drops) {
       const fall = (start + view.seconds * .9) % 1
       drop.visible = stream.visible && 2.62 - low > .2
-      drop.position.y = 2.62 - (2.62 - low) * fall * fall
-      drop.scale.setScalar(thick * 1.45)
+      // Already moving as it leaves the spout, then falling faster.
+      drop.position.y = 2.62 - (2.62 - low) * fall * (.4 + .6 * fall)
+      drop.scale.setScalar(thick * 1.3)
     }
     handle.rotation.y = Math.PI / 2 * (1 - clamp(rate / 1.2, 0, 1))
     watch.hand.rotation.z = Math.PI * (1.18 - 1.36 * seconds / 60)
