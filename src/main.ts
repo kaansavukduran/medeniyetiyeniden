@@ -1,10 +1,8 @@
 import './style.css'
 import { alignmentHeights } from './guides/mechanical'
 import { connectGuide } from './guides/player'
-import { atlas } from './atlas'
 import { campOf, entries, href, indexOfKey, leafMarkup, navigation, pagerMarkup } from './book'
 import { connectCamp } from './camp-board'
-import { artBase, connectPlate, loadPlate, preloadPlates, type PlateHandle, type Sprites } from './plate'
 import { decodeProgress, markSolved, storageKey } from './state'
 import { connectTurner } from './turning'
 import type { Flip, FlipDirection } from './flip'
@@ -19,9 +17,7 @@ const loadStatus = document.querySelector<HTMLParagraphElement>('#load-status')!
 const loadRetry = document.querySelector<HTMLButtonElement>('#load-retry')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const spreadLayout = matchMedia('(min-width: 940px)')
-const sprites: Sprites = { omer: new Image() }
 const releases = 'https://github.com/kaansavukduran/medeniyetiyeniden/releases'
-const atlasMode = new URLSearchParams(location.search).get('atlas') === '1'
 
 let stored: string | null = null
 try { stored = localStorage.getItem(storageKey) } catch { /* private storage can be disabled */ }
@@ -29,7 +25,6 @@ const progress = decodeProgress(stored)
 let activeIndex = -1
 let booting = false
 let flip: Flip | undefined
-let plate: PlateHandle | undefined
 let cleanups: (() => void)[] = []
 let pendingTarget = -1
 let pendingMode: HistoryMode = 'push'
@@ -151,7 +146,6 @@ function connectTabs(root: HTMLElement, double: boolean) {
 function connectPractice(root: HTMLElement, index: number) {
   const { page, key } = entries[index]
   const onWork = () => {
-    plate?.work()
     if (markSolved(progress, key)) {
       save()
       refreshToc()
@@ -180,8 +174,6 @@ function connectPractice(root: HTMLElement, index: number) {
 function teardown() {
   flip?.destroy()
   flip = undefined
-  plate?.stop()
-  plate = undefined
   cleanups.forEach(cleanup => cleanup())
   cleanups = []
 }
@@ -195,9 +187,6 @@ function render(index: number, setFocus: boolean) {
   document.title = page.title + ' · Medeniyeti Yeniden İnşa'
   refreshToc()
   const spread = book.querySelector<HTMLElement>('.spread')!
-  plate = connectPlate(page, spread.querySelector<HTMLCanvasElement>('.plate-canvas')!, sprites)
-  // The page curl shows the neighbours' banners; have their illustrations decoded by then.
-  preloadPlates([index - 1, index + 1].filter(near => near >= 0 && near < entries.length).map(near => entries[near].page))
   let freeReady = false
   let model: ReturnType<typeof connectLab> | undefined
   let lastExample = -1
@@ -219,7 +208,7 @@ function render(index: number, setFocus: boolean) {
     connectScrollHint(play, play.querySelector<HTMLElement>('.leaf-body')!)
   }
   flip = connectTurner({
-    spread, index, sprites,
+    spread, index,
     double: () => spreadLayout.matches,
     reducedMotion: () => motion.matches,
     target: direction => pendingTarget >= 0 ? pendingTarget : index + direction,
@@ -295,42 +284,21 @@ function reveal() {
   }, 320)
 }
 
-async function start() {
+function start() {
   if (booting) return
   booting = true
   loadRetry.hidden = true
   loadBar.hidden = false
   loadStatus.textContent = 'Kitap hazırlanıyor…'
   try {
-    // Only Baykuş Ömer has a sheet; pages without a guide show the scene alone.
-    const names = atlasMode ? Object.keys(sprites) as (keyof Sprites)[]
-      : [...new Set(entries.map(({ page }) => page.guide).filter((name): name is keyof Sprites => !!name))]
-    const total = names.length + 1
-    let done = 0
-    setLoad(0, total)
-    await Promise.all(names.map(async name => {
-      const sprite = sprites[name]
-      sprite.src = artBase + atlas[name].file + '?v=' + __BOOK_VERSION__
-      await sprite.decode()
-      setLoad(++done, total)
-    }))
-    // The first page's illustration is part of the first screen; a failed one falls back to the drawn scene.
-    if (!atlasMode && entries.length) {
-      const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
-      await loadPlate(entries[Math.max(0, indexOfKey(address))].page)
-    }
-    if (atlasMode) {
-      const { mountAtlasPreview } = await import('./atlas-preview')
-      mountAtlasPreview(app, sprites)
-    } else {
-      if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
-      shell()
-      // Lay the book out under the loading screen so the curl measures real page sizes.
-      app.hidden = false
-      const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
-      land(Math.max(0, indexOfKey(address)), 'replace', false)
-    }
-    setLoad(total, total)
+    setLoad(0, 1)
+    if (!entries.length) throw new Error('Kitap sayfaları bulunamadı.')
+    shell()
+    // Lay the book out under the loading screen so the curl measures real page sizes.
+    app.hidden = false
+    const address = location.hash.startsWith('#/') ? location.hash.slice(2) : progress.lastPage
+    land(Math.max(0, indexOfKey(address)), 'replace', false)
+    setLoad(1, 1)
     reveal()
   } catch {
     loadBar.hidden = true
@@ -362,7 +330,7 @@ app.addEventListener('focusin', event => flip?.hint(hintFor(event.target)))
 app.addEventListener('focusout', () => flip?.hint(0))
 app.addEventListener('mouseover', event => flip?.hint(hintFor(event.target)))
 window.addEventListener('keydown', event => {
-  if (app.hidden || atlasMode || !book || event.defaultPrevented) return
+  if (app.hidden || !book || event.defaultPrevented) return
   if (event.key === 'Escape' && tocOpen()) {
     event.preventDefault()
     closeToc(true)
@@ -384,8 +352,8 @@ spreadLayout.addEventListener?.('change', () => {
   if (book && activeIndex >= 0) render(activeIndex, false)
 })
 document.querySelector('#build-version')!.textContent = 'v' + __BOOK_VERSION__
-loadRetry.addEventListener('click', () => void start())
-void start()
+loadRetry.addEventListener('click', start)
+start()
 
 // Offline copy for the web build only: never in development, never inside the Tauri shells.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !('__TAURI_INTERNALS__' in window)) {

@@ -11,11 +11,11 @@ export function connectAlignmentView(figure: HTMLElement, unavailable: () => voi
   const apart = figure.querySelector<HTMLButtonElement>('.orbit-explode')!
   const reset = figure.querySelector<HTMLButtonElement>('.orbit-reset')!
   const directions = figure.querySelectorAll<HTMLButtonElement>('[data-orbit-turn]')
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true })
   if (!context) return
   let renderer: WebGLRenderer
   try {
-    renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
+    renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true, preserveDrawingBuffer: true })
   } catch {
     return
   }

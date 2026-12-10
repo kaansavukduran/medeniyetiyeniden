@@ -118,7 +118,7 @@ export const benches = {
       hint: ([seen, meaning, other]) => seen !== 1 ? 'Gözlem satırına yalnız gözle görülebilen şeyi yaz.'
         : meaning === 0 ? 'Tek bir iz kesinlik vermez. Yorumu olasılık olarak yaz.'
         : meaning === 2 ? 'Yorum satırı bir açıklama ister. Gözlemi tekrar etme.'
-        : !other ? 'Yorumu sınamak için modeldeki ikinci dala dokun ve izini incele.' : undefined,
+        : !other ? 'Yorumu sınamak için ikinci dalı incele ve izini karşılaştır.' : undefined,
     },
   },
   water: {
@@ -372,7 +372,7 @@ export const benches = {
       met: ([flow, connected, route, load]) => flow > 0 && !!connected && route === 1 && load === 1,
       praise: 'Lamba elektrik istediği için jeneratör gerekti. Dönme isteyen bir işte doğrudan mil aynı işi daha az dönüşümle görür.',
       hint: ([flow, connected, route]) => !flow ? 'Çark dönmüyor. Önce akışı aç.'
-        : !connected ? 'Hareket mile ulaşmıyor. Çark ile mil arasındaki kavramaya dokunup mili bağla.'
+        : !connected ? 'Hareket mile ulaşmıyor. Çark ile mil arasındaki kaplini kapatıp mili bağla.'
         : route === 0 ? 'Mil dönüyor ama lamba elektrikle çalışır. Aktarım yolunu değiştir.' : undefined,
     },
   },

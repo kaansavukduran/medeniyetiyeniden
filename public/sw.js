@@ -13,10 +13,9 @@ self.addEventListener('install', event => {
     if (!shell.ok) return
     const html = await shell.clone().text()
     await cache.put(scope, shell)
-    // The page's own scripts, styles and icons, Baykuş Ömer's versioned sheet, the eight
-    // scene plates and the display font, so every page opens offline.
-    const urls = new Set(['art/atlas/omer.png?v=' + version, 'fonts/source-serif.woff',
-      ...['river', 'field', 'workshop', 'mill', 'power', 'optics', 'digital', 'chip'].map(name => 'art/atlas/' + name + '.webp')])
+    // The page's own scripts, styles and icons, the prefetched 3D scene modules and the display
+    // font, so every page opens offline. The book shows no painted art.
+    const urls = new Set(['fonts/source-serif.woff'])
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) urls.add(match[1])
     await Promise.all([...urls].map(async url => {
       const target = new URL(url, scope)
@@ -57,7 +56,7 @@ self.addEventListener('fetch', event => {
     })())
     return
   }
-  // Everything else is cache first: hashed assets and ?v= sprites change their URL per release.
+  // Everything else is cache first: hashed assets change their URL per release.
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)
     const hit = await cache.match(request, { ignoreVary: true })

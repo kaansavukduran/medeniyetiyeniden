@@ -1,12 +1,10 @@
 /*
  * Markup of the book's leaves. Every function builds the leaf of ANY entry, so the page curl can
- * show real copies of the neighbouring pages. Live behaviour (quests, scene loop, manual tabs) is
+ * show real copies of the neighbouring pages. Live behaviour (3D scene, quests, manual tabs) is
  * attached in main.ts; static copies are prepared in turning.ts and show the default tab.
  */
-import { chapters, plannedChapters, type Chapter, type Page } from './content'
+import { chapters, plannedChapters, themeNames, type Chapter, type Page } from './content'
 import { guideMarkup, guides } from './guides/player'
-import { sceneNames } from './scene'
-import { plateHeight, plateWidth } from './plate'
 import { campMarkup } from './camp-board'
 import { labMarkup } from './workbench'
 import { curriculum, nextRoutes } from './curriculum'
@@ -68,11 +66,6 @@ function chapterRouteMarkup(chapter: Chapter) {
 
 const sourceLink = (source: { label: string; url: string }) => '<a href="' + escape(source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(source.label) + ' <span aria-hidden="true">↗</span></a>'
 
-function diagramsMarkup(page: Page) {
-  return (page.diagrams ?? []).map(diagram => '<figure class="technical-diagram"><img src="' + import.meta.env.BASE_URL +
-    'art/diagrams/' + escape(diagram.image) + '" alt="' + escape(diagram.caption) + '" loading="lazy" width="620" height="92"></figure>').join('')
-}
-
 /** Chapter line, title, lead and the always visible stop condition. */
 function headMarkup(index: number, withStop = true) {
   const { chapter, page } = entries[index]
@@ -96,7 +89,7 @@ export function manualTabs(index: number): ManualTab[] {
   }, {
     id: 'kontroller', label: 'Kontroller',
     body: '<dl class="checks"><dt>Çalışan düzende gözleyeceğin şey</dt><dd>' + escape(page.card.measure) + '</dd><dt>Sorun çıkarsa</dt><dd>' +
-      escape(page.card.troubleshoot) + '</dd></dl>' + diagramsMarkup(page),
+      escape(page.card.troubleshoot) + '</dd></dl>',
   }]
   if (page.history) tabs.push({ id: 'tarih', label: 'Tarih', body: '<p>' + escape(page.history.text) + '</p><p class="source-list">' + sourceLink(page.history.source) + '</p>' })
   if (page.sources?.length) tabs.push({ id: 'kaynaklar', label: 'Kaynaklar', body: '<ul class="source-list">' + page.sources.map(source => '<li>' + sourceLink(source) + '</li>').join('') + '</ul>' })
@@ -124,16 +117,14 @@ function manualMarkup(index: number, withStop = false) {
     '</div></div></section>'
 }
 
-/** Scene banner and quest. */
+/** Guided 3D lesson; its "Kendin dene" half holds the quest and the page's story line. */
 function playMarkup(index: number) {
   const { page } = entries[index]
   const camp = campOf(page)
-  const scene = '<figure class="plate"><div class="plate-view"><canvas class="plate-canvas" width="' + plateWidth + '" height="' + plateHeight +
-    '" aria-hidden="true"></canvas><span class="location">' + escape(sceneNames[page.theme]) + '</span></div>' +
-    '<figcaption class="voice">' + escape(page.story) + '</figcaption></figure>'
+  const story = '<p class="voice"><span class="location">' + escape(themeNames[page.theme]) + '</span> ' + escape(page.story) + '</p>'
   const activity = '<section class="activity" id="duzenek" aria-label="Serbest uygulama">' + (camp ? campMarkup(camp) : labMarkup(page.lab as Exclude<Page['lab'], 'camp' | 'night'>)) + '</section>'
-  if (!guides[entries[index].key]) return activity + scene
-  return guideMarkup(entries[index].key) + '<div class="lesson-free" hidden>' + activity + scene + '</div>'
+  if (!guides[entries[index].key]) return activity + story
+  return guideMarkup(entries[index].key) + '<div class="lesson-free" hidden>' + activity + story + '</div>'
 }
 
 const folio = (number: number, side: 'left' | 'right') => '<span class="folio folio-' + side + '" aria-hidden="true">' + number + '</span>'
@@ -146,7 +137,7 @@ export function leafMarkup(index: number, kind: LeafKind) {
       '</div>' + folio(numbers.left, 'left') + '</section>'
   }
   if (kind === 'play') {
-    return '<section class="leaf leaf-play" aria-label="Görsel anlatım ve uygulama"><div class="leaf-body">' + playMarkup(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
+    return '<section class="leaf leaf-play" aria-label="Üç boyutlu anlatım ve uygulama"><div class="leaf-body">' + playMarkup(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
   }
   return '<section class="leaf leaf-single"><div class="leaf-body">' + headMarkup(index, false) + playMarkup(index) + manualMarkup(index, true) + '</div></section>'
 }

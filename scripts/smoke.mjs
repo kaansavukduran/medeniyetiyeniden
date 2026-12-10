@@ -85,11 +85,19 @@ try {
   await page.keyboard.press('End')
   await page.keyboard.press('Home')
   check('Home returns to the steps tab', await page.evaluate(() => document.activeElement?.textContent === 'Adımlar' && document.activeElement.getAttribute('aria-selected') === 'true'))
-  const plate = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/art/atlas/river.webp')) &&
-    document.querySelector('.plate-canvas').width > 300)
-  check('the scene banner shows the illustrated river plate', plate)
+  await page.waitForSelector('.spread .exhibit-canvas[data-renderer]')
+  const flat = await page.evaluate(() => ({
+    art: performance.getEntriesByType('resource').filter(entry => /\/art\/(?!fragaria)|\.webp/.test(entry.name)).map(entry => entry.name),
+    images: [...document.querySelectorAll('#app img')].filter(image => !image.closest('.brand')).length,
+    svgs: document.querySelectorAll('.spread svg').length,
+    canvases: [...document.querySelectorAll('.spread canvas')].map(canvas => canvas.className),
+    toggle: /Teknik çizim|Teknik levha|Saha sahnesi/.test(document.querySelector('.spread').textContent),
+  }))
+  check('the page shows no painted plate, sprite, picture or 2D drawing; its only canvas is the 3D scene',
+    !flat.art.length && !flat.images && !flat.svgs && !flat.toggle && flat.canvases.join() === 'exhibit-canvas', JSON.stringify(flat))
   await page.click('[data-mode="free"]')
-  await page.click('.branch-target >> nth=1')
+  check('the free practice has no 2D picture either', await page.evaluate(() => !document.querySelector('.lesson-free canvas, .lesson-free svg, .lesson-free img')))
+  await page.click('.lesson-free [data-branch="1"]')
   const record = await page.evaluate(() => {
     const dl = document.querySelector('.field-record')
     return !!dl && !dl.hidden && dl.textContent.includes('İkinci dalda') && document.querySelector('#dial-2').checked
@@ -106,9 +114,17 @@ try {
   await page.waitForTimeout(120)
   const curl = await page.evaluate(() => {
     const back = document.querySelector('.flip-back')
-    return !!document.querySelector('.flip-layer') && !!back && getComputedStyle(back).visibility === 'visible' && !!document.querySelector('.flip-under .plate-canvas, .flip-back .leaf')
+    // The live leaf's 3D frame is copied into the turning sheet; the next page shows its empty 3D stage, never a hole.
+    const copy = document.querySelector('.flip-front canvas.exhibit-canvas')
+    const pixels = copy && copy.width ? copy.getContext('2d').getImageData(0, 0, copy.width, copy.height).data : []
+    let painted = 0
+    for (let i = 3; i < pixels.length; i += 4 * 97) if (pixels[i]) painted++
+    const stage = document.querySelector('.flip-under .exhibit-surface')
+    return { layer: !!document.querySelector('.flip-layer') && !!back && getComputedStyle(back).visibility === 'visible' && !!document.querySelector('.flip-back .leaf'),
+      painted, stage: !!stage && stage.getBoundingClientRect().height > 150 && getComputedStyle(stage).backgroundImage.includes('gradient') }
   })
-  check('corner drag shows a real curl overlay mid-drag', curl)
+  check('corner drag shows a real curl overlay mid-drag', curl.layer)
+  check('the turning sheet carries the 3D frame and the next page shows its 3D stage frame', curl.painted > 50 && curl.stage, JSON.stringify(curl))
   await shot(page, 'desktop-mid-curl')
   for (let step = 13; step <= 22; step++) await page.mouse.move(start.x - step * 40, start.y - step * 10)
   await page.mouse.up()
@@ -187,12 +203,28 @@ try {
   check('the night handoff note lists the exit of the carried-over plan', note.includes('Çıkış · Güney sahanlığı'))
   await night.context.close()
 
-  // The atlas preview is a separate lazy chunk.
-  const preview = await open(browser, '', { query: '?atlas=1', ready: '.atlas-preview canvas' })
-  const sheets = await preview.page.locator('.atlas-sheet').count()
-  check('?atlas=1 shows the one shipped 192 px guide sheet, Baykuş Ömer', sheets === 1 && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('Ömer') && (await preview.page.locator('.atlas-sheet h2').first().innerText()).includes('192'))
-  await shot(preview.page, 'atlas')
-  await preview.context.close()
+  // The camp board works from its two button rows alone: move the exit, try the rain, read the hint.
+  const camp = await open(browser, '#/ilk-72-saat/barinak')
+  await camp.page.click('[data-mode="free"]')
+  await camp.page.click('[data-piece="exit"]')
+  await camp.page.click('[data-site="E"]')
+  await camp.page.click('.camp-rain')
+  const board = await camp.page.evaluate(() => ({
+    exit: document.querySelector('[data-piece="exit"]').textContent,
+    flooded: [...document.querySelectorAll('.camp-site[data-flooded]')].map(site => site.dataset.site).join(''),
+    issue: document.querySelector('.camp-site[data-issue]')?.dataset.site,
+    status: document.querySelector('.camp-board .quest-status').textContent,
+    pictures: document.querySelectorAll('.camp-board canvas, .camp-board svg, .camp-board img').length,
+  }))
+  check('the camp board moves pieces, floods sites and explains the problem without a painted map',
+    board.exit === 'Çıkış · E' && board.flooded === 'AE' && board.issue === 'E' && board.status.length > 10 && !board.pictures, JSON.stringify(board))
+  await camp.page.click('.camp-reset')
+  await camp.context.close()
+
+  // The old sprite preview route is gone; the query string opens the book as usual.
+  const old = await open(browser, '', { query: '?atlas=1' })
+  check('?atlas=1 no longer opens a sprite preview', await old.page.evaluate(() => !document.querySelector('.atlas-preview') && !!document.querySelector('.spread h1')))
+  await old.context.close()
 } finally {
   await browser.close()
 }

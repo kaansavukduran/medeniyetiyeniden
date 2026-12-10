@@ -187,7 +187,7 @@ jobs:
               return colors
 
           model_label = 'Döndürülebilir üç boyutlu sahne'
-          missing_3d = 'Teknik çizim gösteriliyor'
+          missing_3d = '3B sahne açılamadı'
           for _ in range(12):
               tree = snapshot()
               model = next((n for n in tree.iter('node') if model_label in (n.get('text'), n.get('content-desc'))), None)
@@ -219,22 +219,18 @@ jobs:
                       with (Path(os.environ['RUNNER_TEMP']) / 'lesson-model.png').open('wb') as screenshot:
                           subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
                       expect_observation()
-                      tap('Teknik çizim')
-                      expect_observation()
-                      tap('3B sahne', down=False)
-                      expect_observation()
                       visible(model_label, False, False)
                       break
               if locate(tree, missing_3d, False):
-                  # The product keeps the real SVG plate available when both renderers are unsupported.
-                  print('Technical drawing fallback shown on this WebView', flush=True)
-                  tap('İkinci dalı incele', down=False)
+                  # Without any renderer the lesson keeps its stages, readings and captions in text.
+                  print('No renderer on this WebView; the text lesson is shown', flush=True)
+                  tap('Sonraki evre', down=False)
                   visible('Evre 2 / 4', False, False)
                   tap('Önceki evre')
                   break
               scroll(tree, True)
           else:
-              raise SystemExit('Neither the rendered 3D scene nor the technical fallback appeared')
+              raise SystemExit('Neither the rendered 3D scene nor the text fallback appeared')
           def current_stage(tree):
               for node in tree.iter('node'):
                   match = re.fullmatch(r'Evre (\d+) / (\d+)', node.get('text', ''))
@@ -292,13 +288,10 @@ jobs:
           expect_observation()
           tap('Kendin dene', down=False)
           expect_observation()
-          tap('Teknik levha')
-          expect_observation()
-          with (Path(os.environ['RUNNER_TEMP']) / 'branch-plate.png').open('wb') as screenshot:
-              subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
-          contains('Saha defteri · İzometrik düzenek')
           tap('İkinci dalı incele')
           contains('İkinci dalda da aynı hizada çamur çizgisi ve kuru ot var.')
+          with (Path(os.environ['RUNNER_TEMP']) / 'free-practice.png').open('wb') as screenshot:
+              subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=screenshot, check=True)
           # Follow the six page corners to the night lesson. The emulator's Android status bar
           # can intercept touches on the top toolbar even when UIAutomator reports it as visible.
           for _ in range(6):
@@ -381,7 +374,7 @@ jobs:
           name: android-installed-book
           path: |
             ${{ runner.temp }}/installed-book.png
-            ${{ runner.temp }}/branch-plate.png
+            ${{ runner.temp }}/free-practice.png
             ${{ runner.temp }}/lesson-model.png
             ${{ runner.temp }}/book.xml
             ${{ runner.temp }}/emulator.log

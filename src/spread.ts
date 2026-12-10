@@ -63,28 +63,3 @@ export function stackRatio(index: number, count: number) {
 export function edgeWidth(pageWidth: number) {
   return Math.round(Math.max(44, pageWidth * 0.12))
 }
-
-/**
- * Integer-scaled crop of the 720 x 440 scene for a banner of the given device-pixel size.
- * Keeps at least `minimumView` scene pixels across (the guide and the subject), and when the
- * banner is shorter than the scene keeps the guide's head and feet (rows `keep`) in view.
- */
-export function sceneCrop(options: {
-  pixelsWide: number; pixelsHigh: number; sceneWidth: number; sceneHeight: number
-  center: number; minimumView: number; keep: [number, number]
-}) {
-  const { pixelsWide, pixelsHigh, sceneWidth, sceneHeight, center, minimumView, keep } = options
-  const scale = Math.max(1, Math.floor(pixelsWide / minimumView))
-  const visible = Math.min(sceneWidth, Math.max(minimumView, Math.floor(pixelsWide / scale)))
-  const x = Math.max(0, Math.min(sceneWidth - visible, center - Math.floor(visible / 2)))
-  const width = Math.min(pixelsWide, visible * scale)
-  // Narrow, low-density screens show the minimum view slightly reduced, as before.
-  const factor = width / visible
-  const rows = Math.min(sceneHeight, Math.max(1, Math.floor(pixelsHigh / factor)))
-  const [top, bottom] = keep
-  const wanted = bottom - top
-  const y = rows >= wanted
-    ? Math.max(0, Math.min(sceneHeight - rows, Math.round((top + bottom - rows) / 2)))
-    : Math.max(0, Math.min(sceneHeight - rows, top))
-  return { x, y, visible, rows, width, height: Math.max(1, Math.round(rows * factor)) }
-}

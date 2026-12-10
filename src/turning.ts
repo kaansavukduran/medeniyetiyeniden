@@ -1,12 +1,12 @@
 /*
  * Page-curl wiring between the book and src/flip.ts. Builds static copies of the leaves the
  * engine shows while a sheet turns: the live leaf as it looks now (scroll position, selected tab
- * and canvases included) and real renders of the neighbouring entry, with a still scene, a first
- * bench frame and the manual on its default "Adımlar" tab.
+ * and the 3D scene's current frame included) and real renders of the neighbouring entry. A
+ * neighbour's 3D stage is not running yet, so its copy shows the empty stage frame, and the manual
+ * opens on its default "Adımlar" tab.
  */
 import { connectFlip, type Flip, type FlipDirection } from './flip'
 import { entries, leafMarkup } from './book'
-import { drawPlate, type Sprites } from './plate'
 import { edgeWidth, facePlan, neighbour, stackRatio, type FaceSource } from './spread'
 
 export interface TurnerHost {
@@ -14,7 +14,6 @@ export interface TurnerHost {
   index: number
   double: () => boolean
   reducedMotion: () => boolean
-  sprites: Sprites
   /** Entry a turn in this direction lands on. Defaults to the adjacent entry. */
   target: (direction: FlipDirection) => number
   /** Called once a turn completed; render the target entry without any extra animation. */
@@ -34,7 +33,7 @@ function stripIds(root: HTMLElement) {
   root.querySelectorAll('[for]').forEach(element => element.removeAttribute('for'))
 }
 
-/** Static copy of a leaf that is on screen now. Canvases are copied pixel for pixel. */
+/** Static copy of a leaf that is on screen now. Canvases (the 3D stage too) are copied pixel for pixel. */
 function copyLive(source: HTMLElement) {
   const copy = source.cloneNode(true) as HTMLElement
   stripIds(copy)
@@ -67,7 +66,7 @@ function paper() {
 }
 
 /** Real render of another entry's leaf, laid out at page size inside a hidden stage. */
-function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'single', host: TurnerHost, pageWidth: number) {
+function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'single', pageWidth: number) {
   const stage = document.createElement('div')
   stage.className = 'flip-stage'
   stage.style.width = pageWidth + 'px'
@@ -75,9 +74,6 @@ function render(spread: HTMLElement, index: number, kind: 'notes' | 'play' | 'si
   stage.innerHTML = leafMarkup(index, kind)
   spread.append(stage)
   const leaf = stage.firstElementChild as HTMLElement
-  const { page } = entries[index]
-  const plate = leaf.querySelector<HTMLCanvasElement>('.plate-canvas')
-  if (plate) drawPlate(page, plate, host.sprites)
   stripIds(leaf)
   stage.remove()
   return asFace(leaf)
@@ -89,7 +85,7 @@ export function connectTurner(host: TurnerHost): Flip {
   const face = (source: FaceSource) => {
     if ('paper' in source) return paper()
     if (source.live) return copyLive(source.leaf === 'single' ? liveLeaf(spread, 'single') : liveLeaf(spread, source.leaf))
-    return render(spread, source.entry, source.leaf, host, pageWidth())
+    return render(spread, source.entry, source.leaf, pageWidth())
   }
   const flip = connectFlip({
     spread,

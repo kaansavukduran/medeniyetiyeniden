@@ -24,7 +24,7 @@ export default {
       lab: 'experiment',
     },
     {
-      id: 'odak', title: 'Mercekle görüntüyü ekrana düşür', theme: 'optics', guide: 'omer',
+      id: 'odak', title: 'Mercekle görüntüyü ekrana düşür', theme: 'optics',
       story: 'Baykuş Ömer bir kartı yaklaştırıp uzaklaştırdı. Karşı duvardaki görüntü bir yerde keskinleşti.',
       lesson: 'Dışbükey mercek, yeterince uzaktaki aydınlık nesnenin ters gerçek görüntüsünü bir ekrana düşürebilir. Uzak nesnede en keskin görüntünün ekrana uzaklığı, merceğin odak uzaklığına yaklaşır.',
       card: card('Hazır dışbükey eğitim merceği, sabit tutucu, beyaz kâğıt, cetvel ve oda içindeki aydınlatılmış hedef.', [
@@ -40,7 +40,7 @@ export default {
       lab: 'focus',
     },
     {
-      id: 'mercek-uretimi', title: 'Biçim ile optik kaliteyi ayır', theme: 'optics', guide: 'omer',
+      id: 'mercek-uretimi', title: 'Biçim ile optik kaliteyi ayır', theme: 'optics',
       story: 'Baykuş Ömer iki mercek örneğinde aynı görüntünün kenarlarda farklı göründüğünü fark etti.',
       lesson: 'Mercek üretiminde malzeme, iki yüzeyin biçimi, merkezleme, parlatma ve ölçüm ayrı aşamalardır. Bir görüntü çıkması, yüzeyin bütün alanlarda aynı kalitede olduğu anlamına gelmez.',
       card: card('İki hazır eğitim merceği, çizgili hedef ve beyaz ekran. Basit model için şeffaf bir plaka, bir damla su ve kâğıt kesit.', [

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { directionOf, edgeWidth, facePlan, folios, neighbour, sceneCrop, stackRatio } from '../src/spread.ts'
+import { directionOf, edgeWidth, facePlan, folios, neighbour, stackRatio } from '../src/spread.ts'
 
 test('turning faces come from the right leaves of the right entries', () => {
   assert.deepEqual(facePlan(4, 5, true), {
@@ -38,20 +38,4 @@ test('the book ends where it ends', () => {
   assert.equal(stackRatio(0, 1), 0)
   assert.equal(edgeWidth(200), 44)
   assert.equal(edgeWidth(700), 84)
-})
-
-test('scene banners stay integer scaled and keep the guide in view', () => {
-  const base = { sceneWidth: 720, sceneHeight: 440, center: 380, minimumView: 480, keep: [178, 414] as [number, number] }
-  for (const pixelsWide of [696, 1032, 1170, 1392, 2000]) {
-    const crop = sceneCrop({ ...base, pixelsWide, pixelsHigh: 10000 })
-    assert.equal(crop.width % crop.visible, 0, 'integer scale at ' + pixelsWide)
-    assert.ok(crop.width <= pixelsWide)
-    assert.ok(crop.visible >= 480 && crop.x >= 0 && crop.x + crop.visible <= 720)
-    assert.equal(crop.rows, 440)
-  }
-  // A short banner keeps the guide's head and as much of the body as fits.
-  const short = sceneCrop({ ...base, pixelsWide: 696, pixelsHigh: 176 })
-  assert.deepEqual([short.y, short.rows, short.height], [178, 176, 176])
-  const tall = sceneCrop({ ...base, pixelsWide: 696, pixelsHigh: 300 })
-  assert.ok(tall.y <= 178 && tall.y + tall.rows >= 414)
 })

@@ -60,7 +60,6 @@ function snapshot(page) {
     counter: player.querySelector('.guide-counter').textContent,
     heading: player.querySelector('.guide-caption h2').textContent,
     reading: player.querySelector('.guide-reading span:last-child').textContent,
-    svg: player.querySelector('.guide-drawing').innerHTML,
   }))
 }
 
@@ -77,13 +76,14 @@ async function openModel(page) {
   return canvas
 }
 
-async function openDrawing(page) {
-  await openModel(page)
-  const toggle = page.locator('.exhibit-switch')
-  assert.equal(await toggle.innerText(), 'Teknik çizim')
-  await toggle.click()
-  assert.equal(await toggle.innerText(), '3B sahne')
-  await page.locator('.spread .guide-drawing').waitFor({ state: 'visible' })
+// The 3D scene is the only view: no drawing, no toggle, no picture anywhere on the leaf.
+async function onlyModel(page) {
+  const flat = await page.locator('.spread').evaluate(spread => ({
+    drawings: spread.querySelectorAll('svg, img, .guide-drawing, .exhibit-switch, [data-atlas-view]').length,
+    canvases: [...spread.querySelectorAll('canvas')].map(canvas => canvas.className).join(),
+  }))
+  assert.equal(flat.drawings, 0, 'İki boyutlu çizim veya geçiş düğmesi kalmamalı')
+  assert.match(flat.canvases, /^exhibit-canvas(,orbit-canvas)?$/, 'Sayfadaki tuval yalnız 3B sahne olmalı')
 }
 
 async function painted(canvas) {
@@ -102,24 +102,33 @@ async function sweep(context) {
       await ready(page, entry.key)
       const canvas = await openModel(page)
       assert.equal(await canvas.getAttribute('data-renderer'), 'canvas2d')
-      await openDrawing(page)
+      await onlyModel(page)
       const first = await snapshot(page)
+      const firstFrame = await painted(canvas)
       const last = Number(await page.locator('.guide-time').getAttribute('max'))
-      assert(last >= 1 && first.position === 0 && first.heading && first.reading && first.svg.length > 50)
+      assert(last >= 1 && first.position === 0 && first.heading && first.reading)
       assert(await page.locator('.lesson-free').isHidden(), 'Açıklamalı örnek başlangıçta açık olmalı')
       await page.locator('.guide-next').click()
       const second = await snapshot(page)
       assert.equal(second.position, 1, 'Sonraki evre')
       assert.notEqual(second.heading, first.heading, 'Sonraki evre açıklaması')
-      if (second.svg === first.svg) identicalScenes.push(entry.key)
       await page.locator('.guide-back').click()
       assert.deepEqual(await snapshot(page), first, 'Geri adım aynı modeli geri getirir')
+      // Some stages only point at a part and a gear can end on its starting pose,
+      // so the scene only has to differ from the first stage at some stage.
+      let changed = false
+      for (let stage = 1; stage <= last && !changed; stage++) {
+        await seek(page, stage)
+        changed = !(await painted(canvas)).equals(firstFrame)
+      }
+      if (!changed) identicalScenes.push(entry.key)
       await seek(page, last)
       const finish = await snapshot(page)
       assert.equal(finish.position, last, 'Zaman çubuğu son evreye ulaşır')
       assert(await page.locator('.guide-next').isDisabled(), 'Son evreden ileri gidilmez')
       await seek(page, 0)
-      assert.deepEqual(await snapshot(page), first, 'Başa sarma çizimi ve ölçümü geri getirir')
+      assert.deepEqual(await snapshot(page), first, 'Başa sarma evreyi ve ölçümü geri getirir')
+      assert((await painted(canvas)).equals(firstFrame), 'Başa sarma 3B sahneyi geri getirir')
       await seek(page, last)
       assert.deepEqual(await snapshot(page), finish, 'Son evreye tekrar gidiş deterministik')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Yatay taşma')
@@ -142,8 +151,8 @@ async function sweep(context) {
   const solved = await page.evaluate(() => JSON.parse(localStorage.getItem('medeniyet-progress-v1')).solved)
   assert.deepEqual(solved, [], 'Yanıt vermeden bütün kitap çevrilebilmeli')
   await page.close()
-  console.log('41 sayfada yazılım çizimli 3B sahne, teknik çizim, evreler, zaman çubuğu ve yanıtsız sayfa geçişi denendi.')
-  for (const key of identicalScenes) console.error(key + ' · İlk iki evrenin SVG görünümü aynı.')
+  console.log('41 sayfada yazılım çizimli 3B sahne, iki boyutlu çizim yokluğu, evreler, zaman çubuğu ve yanıtsız sayfa geçişi denendi.')
+  for (const key of identicalScenes) console.error(key + ' · 3B sahne hiçbir evrede ilk evreden farklı değil.')
   for (const problem of missedChecks) console.error(problem)
 }
 
@@ -161,9 +170,19 @@ async function freeActivities(context) {
   await water.locator('.lesson-free [data-branch="1"]:visible').click()
   assert.match(await water.locator('.field-record').innerText(), /İkinci dalda/)
   assert(await water.locator('#dial-2').isChecked(), 'İkinci dal seçili')
+  assert.equal(await water.locator('.lesson-free').evaluate(free => free.querySelectorAll('canvas, svg, img').length), 0, 'Serbest uygulamada resim yok')
   await water.locator('[data-mode="guide"]').click()
   assert.deepEqual(await snapshot(water), branchStep, 'Serbest uygulama anlatımın konumunu silmez')
   await water.close()
+
+  const wheel = await open(context, 'atolye-su-gucu/devir')
+  await freeMode(wheel)
+  const coupling = wheel.locator('.lesson-free .coupling')
+  const before = await coupling.getAttribute('aria-pressed')
+  await coupling.click()
+  assert.notEqual(await coupling.getAttribute('aria-pressed'), before, 'Kaplin düğmesi mili bağlar veya ayırır')
+  assert.equal(await wheel.locator('#dial-1').isChecked(), before !== 'true')
+  await wheel.close()
 
   const bits = await open(context, 'dijital-sistemler/bit')
   await freeMode(bits)
@@ -186,16 +205,22 @@ async function freeActivities(context) {
   assert(!turned.equals(front), 'Milin kamera açısı değişmeli')
   await mill.locator('.orbit-explode').click()
   assert.equal(await mill.locator('.orbit-explode').getAttribute('aria-pressed'), 'true')
-  await mill.locator('[data-atlas-view="anatomy"]').click()
-  await mill.locator('.anatomy-svg .iso-model polygon').first().waitFor({ state: 'visible' })
-  assert(await mill.locator('.alignment-orbit').isHidden(), '3B modelin teknik levha alternatifi')
+  const lifted = await canvas.screenshot()
+  await mill.locator('#dial-1').evaluate(range => {
+    range.value = '22'
+    range.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await mill.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)))
+  assert(!(await canvas.screenshot()).equals(lifted), 'Yatak yüksekliği 3B modeli değiştirmeli')
+  assert.match(await mill.locator('.orbit-feedback .bench-reading').innerText(), /Yükseklik farkı · 0 mm/)
+  assert.equal(await mill.locator('[data-atlas-view], .anatomy-svg').count(), 0, 'Teknik levha kaldırıldı')
   await mill.close()
-  console.log('Üç serbest uygulama başarılı: saha gözlemi, ikilik sayı, döndürülebilir mil ve teknik levha.')
+  console.log('Dört serbest uygulama başarılı: saha gözlemi, kaplin, ikilik sayı ve kumandalarla değişen döndürülebilir mil.')
 }
 
 async function controls(context) {
   const page = await open(context, 'dijital-sistemler/mantik')
-  await openDrawing(page)
+  await openModel(page)
   const first = await snapshot(page)
   const timeline = page.locator('.guide-time')
   await timeline.focus()
@@ -205,20 +230,22 @@ async function controls(context) {
   assert.deepEqual(await snapshot(page), first)
   assert.equal(new URL(page.url()).hash, '#/dijital-sistemler/mantik', 'Zaman çubuğunun okları kitabı çevirmemeli')
 
-  const hotspot = page.locator('.guide-drawing [data-guide-step="3"]').first()
-  await hotspot.focus()
-  await page.keyboard.press('Enter')
-  assert.equal((await snapshot(page)).position, 3, 'Şekil üzerinde klavyeyle evre seçimi')
+  await seek(page, 3)
   const selection = await snapshot(page)
   await page.locator('.guide-zoom').click()
   assert(await page.locator('dialog').evaluate(dialog => dialog.open))
   assert.deepEqual(await snapshot(page), selection, 'Büyütme aynı evreyi korur')
+  const enlarged = page.locator('dialog .exhibit-canvas')
+  const wide = await painted(enlarged)
+  await page.locator('dialog .guide-detail').click()
+  assert.equal(await page.locator('dialog .guide-detail').getAttribute('aria-pressed'), 'true')
+  assert(!(await painted(enlarged)).equals(wide), 'Yakınlaş 3B sahneyi büyütür')
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('dialog').evaluate(dialog => dialog.open), false)
   assert(await page.locator('.guide-zoom').evaluate(button => button === document.activeElement), 'Büyütme sonrası odak')
   await seek(page, 0)
   await seek(page, 0.35)
-  assert.equal((await snapshot(page)).svg, first.svg, 'Azaltılmış harekette ara çizim yerine ilk sabit evre')
+  assert.equal((await snapshot(page)).reading, first.reading, 'Azaltılmış harekette ara ölçüm yerine ilk sabit evre')
   await seek(page, 0.75)
   assert.equal((await snapshot(page)).counter, 'Evre 2 / 4', 'Azaltılmış harekette evre seçilebilmeli')
   await page.locator('.guide-next').click()
@@ -234,9 +261,9 @@ async function controls(context) {
   await page.locator('.guide-play').click()
   const paused = await snapshot(page)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  assert.deepEqual(await snapshot(page), paused, 'Duraklatınca konum, çizim ve ölçüm sabit kalır')
+  assert.deepEqual(await snapshot(page), paused, 'Duraklatınca konum ve ölçüm sabit kalır')
   await page.close()
-  console.log('Klavye, şekil seçimi, büyütme, azaltılmış hareket ve oynatma duraklatma başarılı.')
+  console.log('Klavye, büyütme ve yakınlaşma, azaltılmış hareket ve oynatma duraklatma başarılı.')
 }
 
 async function models() {
@@ -306,11 +333,29 @@ async function software() {
     await seek(page, 4)
     assert(!(await painted(canvas)).equals(first), 'WebGL olmadan sahne evreye göre değişmeli')
     assert.match((await snapshot(page)).reading, /1111.*15/)
-    await openDrawing(page)
-    assert.match((await snapshot(page)).reading, /1111.*15/, 'Teknik çizime geçince evre kalır')
-    console.log('WebGL kapalı Chromium’da yazılım çizimi, azaltılmış hareket ve sabit SVG alternatifi doğrulandı.')
+    await onlyModel(page)
+    console.log('WebGL kapalı Chromium’da yazılım çizimi ve azaltılmış hareket doğrulandı.')
   } finally {
     await fallback.close()
+  }
+}
+
+async function noRenderer() {
+  const context = await browser.newContext({ viewport: { width: 1080, height: 800 }, reducedMotion: 'reduce' })
+  // A device that can draw neither WebGL 2 nor Canvas: the lesson must still teach in text.
+  await context.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
+  try {
+    const page = await open(context, 'dijital-sistemler/bit')
+    await page.locator('.spread .exhibit-missing').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('.spread .exhibit-hint').innerText(), '3B sahne açılamadı')
+    assert.equal(await page.locator('.spread svg, .spread img, .spread canvas').count(), 0, 'Yedek görünümde iki boyutlu resim yok')
+    await seek(page, 4)
+    assert.match((await snapshot(page)).reading, /1111.*15/, 'Çizim olmadan da ölçüm ve evreler çalışır')
+    assert.equal((await snapshot(page)).counter, 'Evre 5 / 5')
+    await page.close()
+    console.log('Hiç çizim bağlamı olmayan cihazda sahne yerine açıklama gösterildi, evreler ve ölçümler çalıştı.')
+  } finally {
+    await context.close()
   }
 }
 
@@ -329,10 +374,11 @@ async function phone() {
   await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start.x + 71, y: start.y + 15 }] })
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert(!(await painted(canvas)).equals(initial), 'Telefon dokunuşuyla 3B sahne döner')
-  await page.locator('.exhibit-switch').tap()
-  await page.locator('.spread .guide-drawing').waitFor({ state: 'visible' })
-  await page.locator('.guide-drawing [data-guide-step="3"]').tap()
-  await page.waitForFunction(() => Number(document.querySelector('.guide-time').value) === 3)
+  // The first tap after a camera drag still reaches the transport buttons.
+  for (const expected of [1, 2, 3]) {
+    await page.locator('.guide-next').tap()
+    await page.waitForFunction(value => Number(document.querySelector('.guide-time').value) === value, expected)
+  }
   assert.match((await snapshot(page)).reading, /1011.*11/)
   await page.locator('.guide-next').tap()
   await page.waitForFunction(() => Number(document.querySelector('.guide-time').value) === 4)
@@ -345,7 +391,7 @@ async function phone() {
   await page.touchscreen.tap(box.x + box.width - 8, box.y + box.height - 8)
   await ready(page, 'dijital-sistemler/mantik')
   await context.close()
-  console.log('390×844 dokunmatik görünümde 3B döndürme, çizimden evre seçimi ve sayfa çevirme başarılı.')
+  console.log('390×844 dokunmatik görünümde 3B döndürme, dokunarak evre seçimi ve sayfa çevirme başarılı.')
 }
 
 async function offline() {
@@ -388,10 +434,10 @@ try {
     try { await run(desktop) } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   await desktop.close()
-  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['WebGL olmadan çizim', software], ['Çevrimdışı açılış', offline]]) {
+  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['WebGL olmadan çizim', software], ['Çizim bağlamı olmadan', noRenderer], ['Çevrimdışı açılış', offline]]) {
     try { await run() } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
-  assert.deepEqual([...missedChecks, ...identicalScenes.map(key => key + ' · İlk müdahalenin çizimi değişmedi.'), ...errors], [], 'Tarayıcı doğrulaması')
+  assert.deepEqual([...missedChecks, ...identicalScenes.map(key => key + ' · Anlatım boyunca 3B sahne değişmedi.'), ...errors], [], 'Tarayıcı doğrulaması')
 } finally {
   await browser.close()
 }

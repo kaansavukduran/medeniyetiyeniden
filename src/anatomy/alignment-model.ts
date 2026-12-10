@@ -3,13 +3,14 @@ import {
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, Shape, Path, SphereGeometry,
   SRGBColorSpace, Vector3, type BufferGeometry, type Material,
 } from 'three'
-import { alignmentHeight } from './pilots'
 
 const bearingX = 60
 const dialX = 57
 const dialY = 91
 const dialFront = 33
 const alongBed = new Vector3(1, 0, 0)
+/** Shaft centre height in model units for a bearing height in millimetres. */
+const alignmentHeight = (mm: number) => 18 + mm * 1.65
 
 export function makeAlignmentModel() {
   const scene = new Scene()
