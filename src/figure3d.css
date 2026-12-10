@@ -24,7 +24,7 @@
 }
 .fig3d-stage:empty { padding-bottom: 67%; }
 .fig3d-stage[data-drag] { cursor: grabbing; }
-.fig3d-stage:focus-visible { box-shadow: 0 0 0 2px var(--green); }
+.fig3d .fig3d-stage:focus-visible { outline: 3px solid #ab6c35; outline-offset: -3px; }
 .fig3d-stage > .iso-layer { top: 0; left: 0; }
 .fig3d.is-failed .fig3d-stage:empty::after { content: 'Şekil yüklenemedi.'; position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: var(--muted); font-size: .85rem; }
 .fig3d .voice { margin-top: 8px; }
@@ -37,5 +37,16 @@
 .bench-figure.is-3d { max-width: none; }
 .fig3d .voice { margin: 0; padding: 7px 2px 0; background: none; border: 0; color: #3c4a40; font: italic .95rem/1.4 var(--display); }
 .is-double .fig3d .voice { padding-left: 2px; padding-right: 2px; }
-/* Parts named water.* are water: a cool tint of the paper inks, never a saturated colour. */
-.fig3d-stage [data-name^="water"] { --tn-0: #b9c9c6; --tn-1: #c4d3cf; --tn-2: #cfdcd8; --tn-3: #d9e4e0; --tn-4: #e1ebe7; --anatomy-paper: #d7e3df; --anatomy-faint: #a9bfba; --anatomy-mid: #7f9a95; }
+/* Parts named water.* are water, and so are the low pads of a camp diorama in rain: a cool tint of the paper inks, never a saturated colour. */
+.fig3d-stage [data-name^="water"],
+.fig3d-stage[data-rain="1"] [data-name$=".low"] { --tn-0: #b9c9c6; --tn-1: #c4d3cf; --tn-2: #cfdcd8; --tn-3: #d9e4e0; --tn-4: #e1ebe7; --anatomy-paper: #d7e3df; --anatomy-faint: #a9bfba; --anatomy-mid: #7f9a95; }
+
+/* Camp pages with a diorama: the pieces and sites are plain button rows, not pins on a painted map. */
+.camp-board.is-3d .camp-tools { display: flex; flex-wrap: wrap; margin: 6px -3px 0; }
+.camp-board.is-3d .camp-tools > button { margin: 3px; }
+.camp-board.is-3d .camp-piece,
+.camp-board.is-3d .camp-site { position: static; transform: none; width: auto; height: auto; max-width: none; min-width: 44px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: none; font-size: .84rem; font-weight: 640; }
+.camp-board.is-3d .camp-piece[aria-pressed="true"],
+.camp-board.is-3d .camp-site[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.camp-board.is-3d .camp-site[data-flooded] { background: #d1e9ed; border-color: #2d5c65; }
+.camp-board.is-3d .camp-site[data-issue] { border-color: #7a382a; box-shadow: 0 0 0 2px #7a382a; }

@@ -21,8 +21,8 @@ export interface CampOptions {
   onValues?: (values: number[]) => void
 }
 
-/** The plan as the numbers a camp figure follows: the site index (A = 0) of each role in roleKeys order, then rain. */
-export const campValues = (draft: CampDraft) => [...roleKeys.map(role => siteKeys.indexOf(draft.placements[role] ?? 'A')), draft.rain ? 1 : 0]
+/** Bench values for the camp figure: each role's site index (A = 0, -1 while still on the tray), then rain. */
+export const campValues = (draft: CampDraft) => [...roleKeys.map(role => { const site = draft.placements[role]; return site ? siteKeys.indexOf(site) : -1 }), draft.rain ? 1 : 0]
 
 const points: Record<CampSite, [number, number]> = { A: [60, 76], B: [180, 76], C: [300, 76], D: [60, 166], E: [180, 166], F: [300, 166] }
 const placements = campExamples
@@ -255,6 +255,7 @@ export function connectCamp(root: HTMLElement, id: CampMapId, options: CampOptio
         return li
       }))
     }
+    options.onValues?.(campValues(draft))
   }
 
   function succeed() {

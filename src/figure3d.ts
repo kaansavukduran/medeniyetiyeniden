@@ -20,6 +20,10 @@ export interface DriveModule {
   follow: (bench: number[]) => GroupValues
   readout?: (bench: number[]) => string
   motion?: (from: GroupValues, to: GroupValues, t: number) => GroupValues
+  /** Data attributes for the stage (for CSS states such as rain), from the bench values. */
+  attributes?: (bench: number[]) => Record<string, string>
+  /** Seconds a change of bench values takes to play (default 0.7). */
+  duration?: number
   /** Rest-world points (in the root group) the reader can click: name -> [x, y, z]. */
   targets?: Record<string, [number, number, number]>
 }
@@ -169,6 +173,8 @@ export function mountFigure(card: HTMLElement, key: string, initial: number[], o
     stage.setAttribute('aria-valuenow', String(degrees))
     stage.setAttribute('aria-valuetext', degrees + ' derece')
     const text = (drive?.readout ? drive.readout(bench) + ' · ' : '') + degrees + '°'
+    const attributes = drive?.attributes?.(bench) ?? {}
+    for (const name of Object.keys(attributes)) if (stage.dataset[name] !== attributes[name]) stage.dataset[name] = attributes[name]
     if (readout.textContent !== text) readout.textContent = text
   }
 
@@ -202,7 +208,7 @@ export function mountFigure(card: HTMLElement, key: string, initial: number[], o
       ease = .16
     }
     if (progress < 1) {
-      progress = still ? 1 : Math.min(1, progress + dt / TRANSITION)
+      progress = still ? 1 : Math.min(1, progress + dt / (drive?.duration ?? TRANSITION))
       current = drive?.motion ? drive.motion(from, to, progress) : mix(from, to, smooth(progress))
     }
     if (shake >= 0) {
@@ -335,6 +341,7 @@ export function mountFigure(card: HTMLElement, key: string, initial: number[], o
       progress = calm() ? 1 : 0
       if (progress >= 1) current = to
       draw()
+      describe()
       run()
     },
     react(ok) {

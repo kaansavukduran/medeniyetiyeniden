@@ -85,15 +85,49 @@ try {
   await page.keyboard.press('End')
   await page.keyboard.press('Home')
   check('Home returns to the steps tab', await page.evaluate(() => document.activeElement?.textContent === 'Adımlar' && document.activeElement.getAttribute('aria-selected') === 'true'))
-  const plate = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/art/atlas/river.webp')) &&
-    document.querySelector('.plate-canvas').width > 300)
-  check('the scene banner shows the illustrated river plate', plate)
+  // Chapter 1 pages show a turnable 3D figure instead of the painted plate and the 2D model.
+  await page.waitForSelector('.fig3d.is-ready', { timeout: 10000 })
+  const mounted = await page.evaluate(() => ({
+    live: !!document.querySelector('.fig3d-stage svg[data-live] [data-name]'),
+    plate: !!document.querySelector('.plate-canvas'),
+    model: !!document.querySelector('canvas.model'),
+    readout: document.querySelector('.fig3d-readout')?.textContent ?? '',
+  }))
+  check('the gozlem figure mounts without the 2D plate or model', mounted.live && !mounted.plate && !mounted.model, mounted.readout)
+  const turnOf = () => page.evaluate(() => window.__isoTurn.get().turn)
+  const stage = await page.locator('.fig3d-stage').boundingBox()
+  const before = await turnOf()
+  await page.mouse.move(stage.x + stage.width * 0.3, stage.y + stage.height * 0.5)
+  await page.mouse.down()
+  for (let step = 1; step <= 8; step++) await page.mouse.move(stage.x + stage.width * 0.3 + step * 20, stage.y + stage.height * 0.5)
+  await page.mouse.up()
+  await page.waitForTimeout(700)
+  const dragged = await turnOf()
+  check('dragging the figure turns the object, not the page', Math.abs(dragged - before) > 20 && (await key(page)) === '#/ilk-72-saat/gozlem' && !(await page.evaluate(() => !!document.querySelector('.flip-layer'))),
+    Math.round(before) + '° -> ' + Math.round(dragged) + '°')
+  await page.focus('.fig3d-stage')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(700)
+  const keyedTurn = await turnOf()
+  check('ArrowRight on the focused figure turns the object, not the page', Math.abs(keyedTurn - dragged) > 5 && (await key(page)) === '#/ilk-72-saat/gozlem', Math.round(keyedTurn) + '°')
+  await page.click('.quest-check')
+  check('a wrong observation gives a hint', await page.locator('.quest-status[data-tone="hint"]').count() === 1)
+  await page.focus('#dial-0')
+  await page.keyboard.press('ArrowRight')
+  await page.focus('#dial-1')
+  await page.keyboard.press('ArrowRight')
   await page.click('.branch-target >> nth=1')
   const record = await page.evaluate(() => {
     const dl = document.querySelector('.field-record')
     return !!dl && !dl.hidden && dl.textContent.includes('İkinci dalda') && document.querySelector('#dial-2').checked
   })
   check('the second branch fills in its close-up and field record and counts as the second trace', record)
+  await page.click('.quest-check')
+  await page.waitForTimeout(1200)
+  const follows = await page.evaluate(() => window.__isoTurn.get())
+  check('the observation quest solves and the figure follows the bench', await page.locator('.bench.quest-done').count() === 1 && follows.seen === 11 && follows.meaning === 11 && follows.gauge > 9,
+    JSON.stringify({ seen: follows.seen, meaning: follows.meaning, gauge: follows.gauge }))
+  await shot(page, 'desktop-1440-solved')
   await page.click('.bench-reset')
   await shot(page, 'desktop-1440-first')
 
@@ -105,7 +139,7 @@ try {
   await page.waitForTimeout(120)
   const curl = await page.evaluate(() => {
     const back = document.querySelector('.flip-back')
-    return !!document.querySelector('.flip-layer') && !!back && getComputedStyle(back).visibility === 'visible' && !!document.querySelector('.flip-under .plate-canvas, .flip-back .leaf')
+    return !!document.querySelector('.flip-layer') && !!back && getComputedStyle(back).visibility === 'visible' && !!document.querySelector('.flip-under .fig3d-stage svg, .flip-back .leaf')
   })
   check('corner drag shows a real curl overlay mid-drag', curl)
   await shot(page, 'desktop-mid-curl')
@@ -127,6 +161,8 @@ try {
 
   // A quest can be failed, then solved, and the contents remember it.
   const quest = await open(browser, '#/cark-makine/disli-orani')
+  const painted = await quest.page.evaluate(() => !document.querySelector('.fig3d') && document.querySelector('.plate-canvas')?.width > 300 && !!document.querySelector('canvas.model'))
+  check('pages without a figure keep the painted plate and the 2D model', painted)
   await shot(quest.page, 'gears-before')
   await quest.page.click('.quest-check')
   check('a wrong answer gives a hint', await quest.page.locator('.quest-status[data-tone="hint"]').count() === 1)
@@ -182,6 +218,21 @@ try {
   const tapTarget = await phone.page.evaluate(() => Math.min(...[...document.querySelectorAll('.manual-tab')].map(tab => tab.getBoundingClientRect().height)))
   check('390x844 tabs are at least 44 px tall', tapTarget >= 44, String(tapTarget))
   await phone.context.close()
+
+  // Phone on a figure page: the quest task is still on the first screen.
+  const phoneFigure = await open(browser, '#/ilk-72-saat/gozlem', { view: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } })
+  await phoneFigure.page.waitForSelector('.fig3d.is-ready', { timeout: 10000 })
+  const phoneLayout = await phoneFigure.page.evaluate(() => ({ task: document.querySelector('.quest-task').getBoundingClientRect().top, wide: document.documentElement.scrollWidth - innerWidth }))
+  check('390x844 figure page shows the quest task on the first screen and no horizontal scroll', phoneLayout.task < 844 && phoneLayout.wide <= 0, 'top ' + Math.round(phoneLayout.task) + ', ' + phoneLayout.wide)
+  await shot(phoneFigure.page, 'mobile-390-figure-first')
+  await phoneFigure.context.close()
+
+  // Reduced motion: the figure does not drift.
+  const calm = await open(browser, '#/ilk-72-saat/su', { view: { reducedMotion: 'reduce' } })
+  await calm.page.waitForSelector('.fig3d.is-ready', { timeout: 10000 })
+  await calm.page.waitForTimeout(1200)
+  check('under reduced motion the figure holds still', await calm.page.evaluate(() => window.__isoTurn.get().turn) === 0)
+  await calm.context.close()
 
   // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
   const night = await open(browser, '#/ilk-72-saat/ilk-gece')

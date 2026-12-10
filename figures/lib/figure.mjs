@@ -116,7 +116,7 @@ function buildFigure(spec, { verify = false, audit = false, quick = false, only 
   const wedge = [[PLINTH_R - 4.8, -0.6], [PLINTH_R - 4.8, 0.6], [PLINTH_R - 0.4, 2], [PLINTH_R - 0.4, -2]].map(([r, t]) => [ix * r + tx * t, iy * r + ty * t])
   void front
   const index = `<g data-mat="brass">${S(k.extrude(wedge, 0, 1.4, P, { bevel: 0.25 }), { tone: 'hi', lit: true })}</g>`
-  back.push(plinth + rim + L(ticks.minor, { tone: 'lo' }) + L(ticks.major, { tone: 'mid' }) + index)
+  back.push(plinth + rim + L(ticks.minor, { tone: 'lo', free: true }) + L(ticks.major, { tone: 'mid', free: true }) + index)
   R.put({ name: 'stand.plinth', layer: 'back', at: [0, 0, -PLINTH_H], svg: back.join(''), shapes: [R.solid(A.cylinder(0, 0, PLINTH_R, -PLINTH_H, PLINTH_H, { name: 'stand.plinth', ground: true }))] })
 
   // The platter: the root turn group's base, with a groove, a bolt circle and four rubber pads' screws.

@@ -8,3 +8,4 @@ src-tauri/gen/android/local.properties
 *.jks
 *.keystore
 __pycache__/
+figures/.out/

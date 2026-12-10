@@ -10,6 +10,8 @@ Sayfayı çevirmek için sayfanın dış kenarını veya köşesini tutup sürü
 
 Her düzenekte bir görev vardır. Yanlış denemede ipucu çıkar. Görev tamamlanınca modelde konfeti, sahnede kısa bir ışık belirir, sayfa içindekilerde işaretlenir ve bölüm sayacı ilerler. Tamamlanan görev serbest denemeye açılır. Başlangıç ayarları için **Örneğe dön** düğmesini kullanın.
 
+İlk 72 Saat bölümünün yedi sayfasında sahne şeridi ve düz model yerine döndürülebilir bir 3B düzenek durur: saha gözlem istasyonu, su istasyonu, iki kamp maketi, ateş güvenliği standı, köz tezgâhı ve su defteri sehpası. Nesneyi sürükleyerek veya düzeneğe odaklanıp `←` ve `→` ile çevirin, `Home` başa döndürür. Bu tuşlar düzenekteyken sayfa çevirmez. Görev ayarları nesnenin parçalarını hareket ettirir, kartın sağ altındaki satır durumu yazar. Kamp maketinde düzlüklere, gözlemde ölçüm direklerine dokunmak ilgili düğmeye basar. Başarıda nesne bir kez yavaşça döner, yanlış denemede kısaca sarsılır. Hareket azaltıldığında nesne kendiliğinden dönmez ve değişiklikler anında görünür.
+
 Dere gözleminde dallara dokunulur ve saha kaydı yerinde dolar. Su çarkında mil kavramasına doğrudan modelde dokunulur. Optikte ekran ve bazı modellerde parçalar sürüklenir. Web sürümü ilk açılıştan sonra mekân resimleri ve yazı tipiyle birlikte çevrimdışı da açılır. Hizmet çalışanı yalnızca http(s) üzerinden sunulan üretim derlemesinde kaydolur. Tauri paketlerinde ve geliştirme sunucusunda kullanılmaz.
 
 ## Geliştirme
@@ -22,6 +24,7 @@ Her sayfanın sağ yaprağı bir sahne şeridiyle başlar: `public/art/atlas` al
 `public/art/atlas` ayrıca Baykuş Ömer’in 10 karelik paftasını (192×192 hücre, ayak çizgisi 179. satır) ve atlas önizlemesinde gösterilen 256×256 portresini içerir. Kareler bekleme, gösterme, not alma ve alet tutmadır. Pafta çizildiği gibi yayınlanır. Renk sayıları, ayak çizgisi ve animasyonlar `src/atlas.ts` dosyasındadır.
 `python3 scripts/sprites.py` paftayı `art-src/atlas/` altındaki kaynaklardan ölçer, yayınlar ve `src/atlas.ts` dosyasını yazar. Betik her hücre boyutunu işler. `--preview KLASÖR` 64 renkli temizlik denemesinin önce ve sonra karşılaştırmasını 3 kat büyüklükte yazar. Atlası kare kare incelemek için kitabı `?atlas=1` ile açın (örneğin `http://localhost:5173/?atlas=1`). Bu sayfa geliştirmede ve yayında çalışır.
 Başlıklar Source Serif ile dizilir. Yazı tipi ve SIL OFL lisansı `public/fonts` altındadır.
+3B düzenekler `figures/<bölüm>/<sayfa>.mjs` dosyalarında derleme anında kurulur. `npm run figures` hepsini `public/figures/*.json`, `src/figures-index.ts` ve `src/figure-kit.css` dosyalarına yazar, çıktı her çalıştırmada aynıdır. Yeni düzenek ekleme, sözleşme ve denetimler için [figures/README.md](figures/README.md). Motor ve kit `vendor/anatomy` altındadır (MIT).
 Tarayıcı denetimi için `npm run build`, `npx vite preview --port 4179` ve `node scripts/smoke.mjs http://localhost:4179/`. Betik makinede kurulu Playwright’ı kullanır, projeye bağımlılık eklemez.
 
 ## Yayın

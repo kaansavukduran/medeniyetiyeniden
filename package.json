@@ -1,6 +1,6 @@
 {
   "name": "medeniyetiyeniden",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "check": "tsc --noEmit && node --experimental-strip-types --test tests/*.test.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "figures": "node --experimental-strip-types scripts/figures.mjs",
     "tauri": "tauri"
   },
   "devDependencies": {

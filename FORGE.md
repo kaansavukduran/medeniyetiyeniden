@@ -78,3 +78,26 @@ v1.7.1 Aion karakterini kitaptan çıkarır. Paftası, portresi ve kaynak çizim
 Açılır bölümlerin yerini sekmeler alır. Sol yaprakta durma koşulunun altında Adımlar, Kontroller, notu varsa Tarih, kaynağı varsa Kaynaklar, bölümün ilk sayfasında Yol haritası sekmesi durur. Sekmeler `role="tablist"` ile kurulur, ok tuşları, Home ve End çalışır, sekme şeridindeki ok tuşu sayfa çevirmez. Geniş ekranda panel yaprağın kalanını doldurur ve gerekirse kendi içinde kayar. Dar ekranda panel en uzun sekme kadar yer tutar, sekme değişince sayfa kaymaz. İçindekiler artık bir düğme ve üste açılan paneldir, odak içeri girer, Esc kapatır, bütün bölümlerin sayfaları açık listelenir. Gece nöbeti notu her zaman görünür. Dere gözlemindeki saha kaydı baştan yerindedir, dal seçilince içi dolar. Kitapta `details` öğesi kalmadı.
 
 Doğrulama: `npm run check` 31 sınama (Aion paftasının 4 sınaması kalktı), `node scripts/smoke.mjs http://localhost:4179/` 26 denetim. Belge 1440×900, 1366×768 ve 1280×720 boyutunda 41 sayfanın hiçbirinde kaymaz. APK denetimi gece notunu açmadan okur.
+
+## v1.8.0 · Döndürülebilir 3B düzenekler
+
+İlk 72 Saat bölümünün yedi sayfasında sahne şeridi ve düz model kalktı. Yerlerinde döner bir tabla üstünde tek bir gerçek nesne durur. Okur nesneyi sürükleyerek veya odaklayıp `←`, `→` ve `Home` ile çevirir. Bu tuşlar ve sürükleme düzenekteyken sayfa çevirmez. Görev kontrolleri nesnenin parçalarını kaydırır, kartın sağ altındaki satır durumu yazar. Başarıda nesne bir kez yavaşça döner, yanlış denemede kısa sarsılır. Hareket azaltıldığında kendiliğinden dönme, sarsılma ve geçiş yoktur.
+
+- `gozlem` saha gözlem istasyonu: üç ayaklı yatay kayıt tahtası, iki satırda pirinç sürgüler, kıyıda iki taşkın direği. İkinci dal incelenince pirinç işaret direğin birikinti hizasına çıkar. Direklere dokunmak dal düğmesine basar.
+- `su` su istasyonu: raylı kapaklı içme suyu kabı, ayrı işlem kabı, üç duraklı kova rayı, yakıt izinde yükselen uyarı bayrağı.
+- `barinak` ve `ilk-gece` kamp maketleri: altı düzlük sitelerin yüksekliğinde. Parçalar tepsiden kalkar, maketin üstünden geçip seçilen düzlüğe iner. Yağmurda ölçer yükselir, alçak düzlükler su rengine döner. Düzlüklere dokunmak yer düğmesine basar.
+- `ates` ateş güvenliği standı: kayar söndürme kapağı, sedire kayan kuru minder, raylı rüzgâr siperi, kuvvetli rüzgârda direğe çıkan bayrak.
+- `surtnme` köz tezgâhı: yay matkabı, merceğin altına örnek kaydıran tepsi (A toz, B alev, C köz), döner ibreli defter.
+- `stok` su defteri masası: başlangıç, eklenen, kullanılan ve kalan için dört çubukta pirinç sürgüler, kalan çubuğunda 10 L çentiği.
+
+Şekiller derleme anında `figures/` altında kurulur (Anatomy kiti, `vendor/anatomy`, MIT). `npm run figures` JSON dosyalarını, `src/figures-index.ts` dizinini ve Chrome 83 yedekli kit CSS'ini yazar, ikinci çalıştırma bayt bayt aynıdır. Sözleşme ve yeni şekil ekleme `figures/README.md` içindedir. Diğer bölümler 2B plaka ve modelle aynen kalır. Sayfa kıvrılırken komşu yüzde şeklin dinlenme karesi görünür, canlı şekil durur. Servis çalışanı şekilleri `public/figures/manifest.json` listesinden çevrimdışı önbelleğe alır.
+
+### Doğrulama
+
+`npm run check` 36 sınama (5 yeni: şekil arayüzü, her sayfanın şekli, `follow` aralıkların uçlarında ve ortasında sonlu, kamp yükseklikleri `camp.ts` ile aynı, dosya bütçesi ve belirlenimcilik). `node scripts/smoke.mjs` 33 denetim: gözlem şekli yüklenir ve 2B plaka ile model yoktur, sürükleme nesneyi çevirir sayfayı çevirmez, odaktaki şekilde `→` nesneyi çevirir, görev önce ipucu sonra başarı verir ve şekil tezgâhı izler, kıvrılma, 390×844 ilk ekranda görev ve yatay kaydırma yok, hareket azaltmada şekil durur, şekilsiz sayfada plaka ve model durur.
+
+Her şekil için kit denetimi ve hızlı tur denetimi (`--audit --quick`) sorunsuz biter. Tam tur denetimi (`--audit`) `su` (751 s) ve `barinak` (674 s) için geçti. Bu çalıştırmadan sonra yalnız tabla çentiklerine `free` işareti eklendi, geometri aynı. Diğer beş şekilde yalnız hızlı tur denetimi vardır. `turn-check --order` ile `su` ve `barinak` 360 durumda sırası bozuk çift vermez, `--lines` ile boşta uç yoktur.
+
+### Sınırlar
+
+3B motor Anatomy kitinin beta motorudur. Dönüş yalnız dikey eksen etrafındadır, yükseklik açısı sabittir. Bölüm 2 ile 9 hâlâ 2B'dir. Kamp maketinin kıvrılma karesinde parçalar tepside görünür, canlı şekil yerleşimi açılınca gösterir. 390 piksel ve 4 kat yavaşlatılmış işlemcide bir kare görevi yaklaşık 21 ms sürer, 16 ms hedefinin üstündedir.

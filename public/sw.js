@@ -14,10 +14,16 @@ self.addEventListener('install', event => {
     const html = await shell.clone().text()
     await cache.put(scope, shell)
     // The page's own scripts, styles and icons, Baykuş Ömer's versioned sheet, the eight
-    // scene plates and the display font, so every page opens offline.
+    // scene plates, the display font and the 3D figures, so every page opens offline.
     const urls = new Set(['art/atlas/omer.png?v=' + version, 'fonts/source-serif.woff',
       ...['river', 'field', 'workshop', 'mill', 'power', 'optics', 'digital', 'chip'].map(name => 'art/atlas/' + name + '.webp')])
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) urls.add(match[1])
+    // The 3D figures (public/figures/*.json, content-hashed by scripts/figures.mjs); the turn runtime
+    // chunk is cached on first use by the cache-first rule below.
+    try {
+      const list = await fetch(new URL('figures/manifest.json?v=' + version, scope).href, { cache: 'no-cache' })
+      if (list.ok) for (const url of await list.json()) urls.add(url)
+    } catch { /* figures are then cached on first use */ }
     await Promise.all([...urls].map(async url => {
       const target = new URL(url, scope)
       if (target.origin !== self.location.origin) return
