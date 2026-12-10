@@ -204,7 +204,8 @@ function render(index: number, setFocus: boolean) {
     }
     model?.show(true)
   }
-  if (spread.querySelector('.lesson-view')) cleanups.push(connectGuide(spread, entries[index].key, openPractice, () => model?.show(false)))
+  if (spread.querySelector('.lesson-view')) cleanups.push(connectGuide(spread, entries[index].key, openPractice, () => model?.show(false),
+    [entries[index + 1]?.key, entries[index - 1]?.key].filter((key): key is string => !!key)))
   else openPractice(0)
   connectTabs(spread, double)
   if (double) {

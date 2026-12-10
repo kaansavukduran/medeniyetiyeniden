@@ -1,6 +1,6 @@
 import { Box3, Material, Mesh, Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit } from './kit'
-import { disposeTree, lightScene, makeCanvas } from './stage'
+import { disposeTree, legibleText, lightScene, makeCanvas } from './stage'
 import { digitalExhibits } from './digital'
 import { fieldExhibits } from './field'
 import { infrastructureExhibits } from './infrastructure'
@@ -11,38 +11,60 @@ export { openBench } from './bench'
 const exhibits = {...digitalExhibits,...fieldExhibits,...infrastructureExhibits,...mechanicalExhibits,...scienceExhibits}
 const clamp = (v:number,min:number,max:number) => Math.max(min,Math.min(max,v))
 
-export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,pause:()=>void,onFailure:()=>void) {
+/** A guided scene at its first stage: the parts, lights, camera target and framing of one lesson. */
+function compose(key:string) {
   const scene = new Scene()
   const kit = new Kit()
   const pose = exhibits[key](kit)
   pose(0,0)
   scene.add(kit.root)
   const sun=lightScene(scene)
-  const camera=new OrthographicCamera(-6,6,4,-4,.1,80)
-  const raycaster=new Raycaster()
-  const ndc=new Vector2()
-  const {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
-  surface.textContent = ''
-  surface.append(canvas)
   const size=new Box3().setFromObject(kit.root)
   const center=size.isEmpty()?new Vector3(0,1.4,0):size.getCenter(new Vector3())
   // Keep the centre and field of view stable as parts move off their starting positions.
   const target=new Vector3(clamp(center.x,-.6,.6),clamp(center.y,1.1,1.85),clamp(center.z,-.4,.4))
   // Show enough of the optical receiver's face to read the projected image from the first view.
   const initialAzimuth = key.endsWith('/odak') ? .69 : .37
+  const viewSize = Math.max(5.3,Math.min(6.7,(size.max.x-size.min.x)*.55 + .25))
+  return { scene, kit, pose, sun, target, initialAzimuth, viewSize, text: legibleText(kit) }
+}
+type Composed = ReturnType<typeof compose>
+
+function aim(camera:OrthographicCamera,shot:Composed,width:number,height:number,azimuth:number,elevation:number,zoom:number) {
+  const half=Math.max(shot.viewSize,3.35*width/height)/zoom
+  const {target}=shot
+  camera.left=-half;camera.right=half;camera.top=half*height/width;camera.bottom=-camera.top
+  camera.position.set(target.x+15*Math.sin(azimuth)*Math.cos(elevation),target.y+15*Math.sin(elevation),target.z+15*Math.cos(azimuth)*Math.cos(elevation))
+  camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+}
+
+export const hasExhibit = (key:string) => key in exhibits
+
+export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,pause:()=>void,onFailure:()=>void) {
+  const shot = compose(key)
+  const { scene, kit, pose, sun, target, initialAzimuth } = shot
+  const camera=new OrthographicCamera(-6,6,4,-4,.1,80)
+  const raycaster=new Raycaster()
+  const ndc=new Vector2()
+  const {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
+  surface.textContent = ''
+  surface.append(canvas)
   let azimuth=initialAzimuth, elevation=.42, zoom=1
   let position=0, seconds=0, width=0,height=0, disposed=false
   let pending=0, visible=true
-  const viewSize = Math.max(5.3,Math.min(6.7,(size.max.x-size.min.x)*.55 + .25))
-  function render() {
-    if (!visible||disposed||!width||!height) return
-    const half=Math.max(viewSize,3.35*width/height)/zoom
-    camera.left=-half;camera.right=half;camera.top=half*height/width;camera.bottom=-camera.top
-    camera.position.set(target.x+15*Math.sin(azimuth)*Math.cos(elevation),target.y+15*Math.sin(elevation),target.z+15*Math.cos(azimuth)*Math.cos(elevation))
-    camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  function paint() {
+    aim(camera,shot,width,height,azimuth,elevation,zoom)
+    shot.text.restore()
     pose(position,seconds)
+    const fit=shot.text.fit(camera,width,height)
+    canvas.dataset.textPx=fit.font.toFixed(1)
+    canvas.dataset.textOverlaps=String(fit.overlaps)
     if (gpu) gpu.render(scene,camera)
     else cpu!.draw(scene,camera)
+  }
+  function render() {
+    if (!visible||disposed||!width||!height) return
+    paint()
   }
   function redraw() {
     if (!pending&&!disposed) pending=requestAnimationFrame(()=>{pending=0;render()})
@@ -119,6 +141,31 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
   resize()
   return {
     draw(p:number,t:number){position=p;seconds=t;redraw()},
+    /**
+     * The first frame of another lesson's scene, drawn with this stage's renderer and size and copied
+     * out, so a turning page can show its neighbour's model instead of an empty frame. The other scene
+     * is built, drawn once and released in the same task, then this scene is drawn again: the
+     * screen never shows the neighbour and the page still holds one WebGL context.
+     */
+    snapshot(other:string) {
+      if(disposed||!gpu||!width||!height||!(other in exhibits))return undefined
+      const copy=document.createElement('canvas')
+      copy.width=canvas.width;copy.height=canvas.height
+      const draw=copy.getContext('2d')
+      if(!draw)return undefined
+      const next=compose(other)
+      try {
+        const look=new OrthographicCamera(-6,6,4,-4,.1,80)
+        aim(look,next,width,height,next.initialAzimuth,.42,1)
+        next.text.fit(look,width,height)
+        gpu.render(next.scene,look)
+        draw.drawImage(canvas,0,0)
+      } finally {
+        disposeTree(next.scene);next.sun.shadow.dispose()
+        paint()
+      }
+      return copy
+    },
     zoom(enlarged:boolean){zoom=enlarged?1.62:1;redraw()},
     get renderer(){return gpu?'webgl2':'canvas2d'},
     dispose(){

@@ -38,9 +38,14 @@ export interface Sign {
 }
 const tones = { plain: ['#192f2c', '#fff1ca'], good: ['#2f6b47', '#f3fbe8'], bad: ['#8f3424', '#fff0e2'], note: ['#e9d9ae', '#2a2a1c'] }
 
+/** A sprite that carries text, and the share of its height the letters take up. */
+export interface TextSprite { sprite: Sprite; ink: number }
+
 /** The rail runs along X, heights are measured on Y, the reader stands on the +Z side. */
 export class Kit {
   readonly root = new Group()
+  /** Every label and sign, so the stage can keep their letters legible on a small screen (stage.ts `legibleText`). */
+  readonly texts: TextSprite[] = []
   private readonly cube = new BoxGeometry(1, 1, 1)
   private readonly globe = new SphereGeometry(1, 18, 12)
   private readonly cylinders = new Map<string, CylinderGeometry>()
@@ -114,6 +119,7 @@ export class Kit {
     label.scale.set(width,width*canvas.height/canvas.width,1)
     label.position.set(x,y,z)
     parent.add(label)
+    this.texts.push({sprite:label,ink:48/canvas.height})
     return label
   }
   /** A sign `height` scene units tall whose text is set later; its width follows the text. */
@@ -128,6 +134,7 @@ export class Kit {
     sprite.position.set(x,y,z)
     sprite.visible = false
     parent.add(sprite)
+    this.texts.push({sprite,ink:48/canvas.height})
     let shown = ''
     return { sprite, set(text, tone = 'plain') {
       const key = tone + '|' + text

@@ -9,7 +9,8 @@ import type { BenchStage } from './exhibits/bench'
  * while the practice half is shown, so a page never holds more than one live WebGL context.
  */
 export const benchStageMarkup = '<figure class="bench-stage" hidden aria-busy="true"><div class="exhibit-surface bench-surface"></div>' +
-  '<figcaption class="exhibit-toolbar"><span class="exhibit-hint">Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür</span></figcaption></figure>'
+  '<figcaption class="exhibit-toolbar"><span class="exhibit-hint"><span class="hint-long">Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür</span>' +
+  '<span class="hint-short">Sürükleyerek döndür</span></span><span class="bench-cue" aria-hidden="true"></span></figcaption></figure>'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
 

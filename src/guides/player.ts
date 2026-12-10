@@ -6,6 +6,7 @@ import { scienceGuides } from './science'
 import { digitalGuides } from './digital'
 import type { openStudio } from '../exhibits/studio'
 import './player.css'
+import { hasFrame, keepFrames, storeFrame } from '../frames'
 
 export const guides: Record<string, GuidedLesson> = {
   ...fieldGuides, ...mechanicalGuides, ...infrastructureGuides, ...scienceGuides, ...digitalGuides,
@@ -47,7 +48,7 @@ export function guideMarkup(key: string) {
  * scene. The guided scene's WebGL context is released while the practice half (and its own bench
  * scene) is shown, and opened again on return, so the page holds one live context at a time.
  */
-export function connectGuide(root: HTMLElement, key: string, activateFree: (position: number) => void, leaveFree: () => void = () => undefined) {
+export function connectGuide(root: HTMLElement, key: string, activateFree: (position: number) => void, leaveFree: () => void = () => undefined, neighbours: string[] = []) {
   const lesson = guides[key]
   const last = lesson.steps.length - 1
   const view = root.querySelector<HTMLElement>('.lesson-view')!
@@ -173,7 +174,29 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
       stepShown = -1
       draw(position)
       autoStart()
+      frameNeighbours()
     }).catch(unavailable)
+  }
+  // Once the scene is up and the browser is idle, draw the neighbours' first frames for the page curl.
+  keepFrames(neighbours)
+  let idle = 0
+  const skipped: string[] = []
+  function frameNeighbours() {
+    const missing = neighbours.filter(other => !hasFrame(other) && skipped.indexOf(other) < 0)
+    if (!missing.length || studio?.renderer !== 'webgl2') return
+    const later = (job: () => void) => {
+      const w = window as Window & { requestIdleCallback?: (job: () => void, options: { timeout: number }) => number }
+      return w.requestIdleCallback ? w.requestIdleCallback(job, { timeout: 1500 }) : window.setTimeout(job, 700)
+    }
+    window.clearTimeout(idle)
+    idle = window.setTimeout(() => later(() => {
+      if (disposed || !studio || home.hidden) return
+      const other = missing[0]
+      const frame = studio.snapshot(other)
+      if (frame) storeFrame(other, frame)
+      else skipped.push(other)
+      if (missing.length > 1) frameNeighbours()
+    }), 450)
   }
   function closeScene() {
     studio?.dispose()
@@ -262,6 +285,7 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
   return () => {
     stop()
     disposed = true
+    window.clearTimeout(idle)
     observer.disconnect()
     studio?.dispose()
     dialog.onclose = null

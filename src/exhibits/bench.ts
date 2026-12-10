@@ -7,7 +7,7 @@
  */
 import { Box3, OrthographicCamera, Scene, Vector3 } from 'three'
 import { Kit, type BenchExhibit, type BenchView } from './kit'
-import { disposeTree, lightScene, makeCanvas } from './stage'
+import { disposeTree, legibleText, lightScene, makeCanvas } from './stage'
 
 const chapters = import.meta.glob<Record<string, BenchExhibit>>('../benches/*.ts', { eager: true, import: 'default' })
 const scenes: Record<string, BenchExhibit> = Object.assign({}, ...Object.values(chapters))
@@ -40,11 +40,16 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const center = size.isEmpty() ? new Vector3(0, 1.4, 0) : size.getCenter(new Vector3())
   const target = new Vector3(clamp(center.x, -.6, .6), clamp(center.y, 1.1, 1.75), clamp(center.z, -.4, .4))
   const viewSize = Math.max(4.4, Math.min(5.9, (size.max.x - size.min.x) * .5 + .4))
-  // One shared cue over the model: "Görev tamam" on success, a short red note after a failed check.
-  const cue = document.createElement('p')
-  cue.className = 'bench-cue'
-  cue.setAttribute('aria-hidden', 'true')
-  surface.append(cue)
+  const text = legibleText(kit)
+  // One shared cue for the model: "Görev tamam" on success, a short red note after a failed check. It sits in
+  // the stage's own bar below the model (workbench.ts `benchStageMarkup`), so it never covers a sign.
+  const own = !surface.parentElement?.querySelector('.bench-cue')
+  const cue = surface.parentElement?.querySelector<HTMLElement>('.bench-cue') ?? document.createElement('p')
+  if (own) {
+    cue.className = 'bench-cue'
+    cue.setAttribute('aria-hidden', 'true')
+    surface.append(cue)
+  }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const initialAzimuth = .37, initialElevation = .5
   let azimuth = initialAzimuth, elevation = initialElevation
@@ -75,6 +80,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     camera.left = -half; camera.right = half; camera.top = half * height / width; camera.bottom = -camera.top
     camera.position.set(target.x + 15 * Math.sin(azimuth) * Math.cos(elevation), target.y + 15 * Math.sin(elevation), target.z + 15 * Math.cos(azimuth) * Math.cos(elevation))
     camera.lookAt(target); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+    text.restore()
     pose(view)
     const tone = view.solved > .01 ? 'good' : view.miss > .01 ? 'bad' : ''
     if (cue.dataset.tone !== tone) {
@@ -83,6 +89,9 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     }
     // A failed check shakes the model sideways for a moment; with reduced motion the note stays still.
     kit.root.position.x = motion.matches ? 0 : Math.sin(view.seconds * 34) * .07 * view.miss
+    const fit = text.fit(camera, width, height)
+    canvas.dataset.textPx = fit.font.toFixed(1)
+    canvas.dataset.textOverlaps = String(fit.overlaps)
     if (gpu) gpu.render(scene, camera)
     else cpu!.draw(scene, camera)
     if (!motion.matches && animating(now)) last = now, schedule()
@@ -165,7 +174,9 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
       resizer.disconnect(); intersect.disconnect(); cancelAnimationFrame(frame); clearTimeout(missTimer)
       motion.removeEventListener('change', reduced)
       canvas.removeEventListener('webglcontextlost', lost)
-      disposeTree(scene); sun.shadow.dispose(); gpu?.dispose(); gpu?.forceContextLoss(); canvas.remove(); cue.remove()
+      disposeTree(scene); sun.shadow.dispose(); gpu?.dispose(); gpu?.forceContextLoss(); canvas.remove()
+      if (own) cue.remove()
+      else { cue.textContent = ''; cue.dataset.tone = '' }
     },
   }
 }

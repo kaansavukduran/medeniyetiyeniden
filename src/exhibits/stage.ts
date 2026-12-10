@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, Material, Mesh, Object3D,
-  PCFSoftShadowMap, Scene, Texture, WebGLRenderer, type BufferGeometry } from 'three'
+  PCFSoftShadowMap, Scene, Texture, Vector3, WebGLRenderer, type BufferGeometry, type OrthographicCamera } from 'three'
 import { softwareRenderer } from './software'
+import type { Kit } from './kit'
 
 /** Pieces shared by the guided scene (studio.ts) and the "Kendin dene" bench scene (bench.ts). */
 export function disposeTree(root: Object3D) {
@@ -53,4 +54,83 @@ export function makeCanvas(label: string) {
   const cpu = gpu ? undefined : softwareRenderer(canvas)
   canvas.dataset.renderer = gpu ? 'webgl2' : 'canvas2d'
   return { canvas, gpu, cpu }
+}
+
+/** Smallest letter size, in CSS pixels, a label or sign is drawn with. */
+export const legibleFontPx = 11.5
+const maxGrowth = 2.6
+const gap = 2
+
+interface Placed { x: number; y: number; w: number; h: number }
+const overlaps = (a: Placed, b: Placed) => Math.abs(a.x - b.x) * 2 < a.w + b.w + gap * 2 && Math.abs(a.y - b.y) * 2 < a.h + b.h + gap * 2
+
+function shown(object: Object3D, root: Object3D) {
+  for (let node: Object3D | null = object; node; node = node.parent) {
+    if (!node.visible) return false
+    if (node === root) return true
+  }
+  return false
+}
+
+/**
+ * Keeps the labels and signs of a scene readable on a small stage. After each pose, `fit` grows every
+ * text sprite whose letters would be drawn smaller than `legibleFontPx` and then moves the ones that
+ * would cover each other apart on screen (up or down, whichever is the shorter move) and back inside
+ * the frame. `restore` puts the pose's own sizes and places back before the next pose. `fit` returns
+ * the smallest letter size and the overlaps left, which the stage writes on its canvas for the tests.
+ */
+export function legibleText(kit: Kit) {
+  const saved = new Map<Object3D, { position: Vector3; scale: Vector3 }>()
+  const world = new Vector3(), size = new Vector3(), right = new Vector3(), up = new Vector3()
+  return {
+    restore() {
+      saved.forEach((base, sprite) => { sprite.position.copy(base.position); sprite.scale.copy(base.scale) })
+      saved.clear()
+    },
+    fit(camera: OrthographicCamera, width: number, height: number) {
+      const perUnit = height / (camera.top - camera.bottom) * camera.zoom
+      if (!(perUnit > 0)) return { font: 0, overlaps: 0 }
+      kit.root.updateMatrixWorld(true)
+      right.setFromMatrixColumn(camera.matrixWorld, 0)
+      up.setFromMatrixColumn(camera.matrixWorld, 1)
+      const items: (Placed & { sprite: Object3D; center: Vector3 })[] = []
+      let font = Infinity
+      for (const { sprite, ink } of kit.texts) {
+        if (!shown(sprite, kit.root)) continue
+        sprite.getWorldScale(size)
+        const letters = size.y * perUnit * ink
+        if (!(letters > 0)) continue
+        const grow = Math.min(maxGrowth, Math.max(1, legibleFontPx / letters))
+        saved.set(sprite, { position: sprite.position.clone(), scale: sprite.scale.clone() })
+        sprite.scale.x *= grow
+        sprite.scale.y *= grow
+        font = Math.min(font, letters * grow)
+        const center = sprite.getWorldPosition(new Vector3())
+        world.copy(center).project(camera)
+        items.push({ sprite, center, x: (world.x + 1) / 2 * width, y: (1 - world.y) / 2 * height, w: size.x * grow * perUnit, h: size.y * grow * perUnit })
+      }
+      // Top to bottom: each sign keeps its place unless one already placed covers it.
+      items.sort((a, b) => a.y - b.y || a.x - b.x)
+      const placed: Placed[] = []
+      let left = 0
+      for (const item of items) {
+        const x = Math.min(Math.max(item.x, item.w / 2 + gap), width - item.w / 2 - gap)
+        const free = (y: number) => y >= item.h / 2 + gap && y <= height - item.h / 2 - gap && !placed.some(other => overlaps({ ...item, x, y }, other))
+        const inside = Math.min(Math.max(item.y, item.h / 2 + gap), height - item.h / 2 - gap)
+        let y = inside
+        if (!free(y)) {
+          const options = placed.flatMap(other => [other.y + (other.h + item.h) / 2 + gap * 2 + .5, other.y - (other.h + item.h) / 2 - gap * 2 - .5])
+            .filter(free).sort((a, b) => Math.abs(a - item.y) - Math.abs(b - item.y))
+          if (options.length) y = options[0]
+          else left++
+        }
+        placed.push({ x, y, w: item.w, h: item.h })
+        if (x !== item.x || y !== item.y) {
+          item.center.addScaledVector(right, (x - item.x) / perUnit).addScaledVector(up, (item.y - y) / perUnit)
+          item.sprite.position.copy(item.sprite.parent ? item.sprite.parent.worldToLocal(item.center) : item.center)
+        }
+      }
+      return { font: font === Infinity ? 0 : font, overlaps: left }
+    },
+  }
 }
