@@ -1,13 +1,17 @@
 /*
  * The "Kendin dene" stage: the page's bench scene (src/benches/NN-*.ts) driven by the live quest
  * values. Same lights, renderer choice (WebGL 2, else Canvas 2D) and camera as the guided scene.
- * It renders only when something changed: a new value eases in over about half a second, a solved
- * or failed check plays a short cue, a drag or an arrow key turns the camera. Idle, it is a still
- * frame. Offscreen it does not render at all.
+ * It renders when something changed: a new value eases in over about half a second, a solved or
+ * failed check plays a short cue, a drag or an arrow key turns the camera. A scene whose current state
+ * moves on its own (it sets `view.live`) is drawn continuously, at most about 30 frames a second on a
+ * phone, while the model is on screen, the tab is shown, no page is curling over it and the reader
+ * has not asked for reduced motion. A device that cannot draw it cheaply keeps a still frame. Without
+ * a live state, idle, it is a still frame. Offscreen or in a hidden tab it does not render at all.
  */
 import { Box3, OrthographicCamera, Scene, Vector3 } from 'three'
 import { Kit, type BenchExhibit, type BenchView } from './kit'
 import { disposeTree, legibleText, lightScene, makeCanvas } from './stage'
+import { liveBudgetMs, liveFrameMs } from './motion'
 
 const chapters = import.meta.glob<Record<string, BenchExhibit>>('../benches/*.ts', { eager: true, import: 'default' })
 const scenes: Record<string, BenchExhibit> = Object.assign({}, ...Object.values(chapters))
@@ -15,6 +19,10 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const settleMs = 520
 const missMs = 1100
+/** A live bench that falls behind draws about 15 frames a second; slower than about 9 it stays still. */
+const slowGapMs = 66
+const maxPaceMs = 110
+const warmup = 5
 
 export function openBench(surface: HTMLElement, key: string, initial: number[], onFailure: () => void) {
   const build = scenes[key]
@@ -25,7 +33,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const count = initial.length
   const view: BenchView = {
     values: [...initial], extra: [], shown: [...initial], from: [...initial], progress: initial.map(() => 1),
-    solved: 0, miss: 0, seconds: 0,
+    solved: 0, miss: 0, seconds: 0, live: false,
   }
   const started = initial.map(() => 0)
   pose(view)
@@ -55,6 +63,15 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   let azimuth = initialAzimuth, elevation = initialElevation
   let width = 0, height = 0, visible = true, disposed = false, frame = 0, last = 0
   let solvedTarget = 0, missAt = -1e9, missTimer = 0
+  // Live motion: `urgent` asks for the next display frame (a change to show); `running` keeps drawing a live state.
+  const renderer = gpu ? 'webgl2' : 'canvas2d'
+  let frameGap = liveFrameMs(renderer, devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
+  const budget = liveBudgetMs(renderer)
+  let urgent = false, running = false, costly = false
+  let drawnAt = 0, frames = 0, liveFrames = 0, cost = 0, pace = 0
+  // A sheet curling over the page covers the model with its copy (src/turning.ts): no need to draw under it.
+  const curling = () => !!document.querySelector('.flip-layer')
+  const canRun = () => view.live && !motion.matches && !costly && !document.hidden && visible
 
   function animating(now: number) {
     return started.some(time => now - time < settleMs) || Math.abs(view.solved - solvedTarget) > .001 || (!motion.matches && now - missAt < missMs)
@@ -69,18 +86,31 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     const gap = solvedTarget - view.solved
     view.solved = still || Math.abs(gap) < .02 ? solvedTarget : view.solved + gap * .16
     view.miss = still ? (now - missAt < missMs ? 1 : 0) : clamp(1 - (now - missAt) / missMs, 0, 1)
-    if (!still && animating(now)) view.seconds += Math.min(50, now - (last || now)) / 1000
+    if (!still && (animating(now) || running)) view.seconds += Math.min(100, now - (last || now)) / 1000
     last = now
   }
   function render(now: number) {
     frame = 0
-    if (disposed || !visible || !width || !height || !canvas.isConnected) return
+    if (disposed || !visible || !width || !height || !canvas.isConnected || document.hidden) {
+      running = false
+      last = 0
+      return
+    }
+    const moving = !motion.matches && animating(now)
+    // A live state with nothing new to show waits for its next frame, and for a curling page to land.
+    if (running && !urgent && !moving && (now - drawnAt < frameGap - 4 || curling())) {
+      frame = requestAnimationFrame(render)
+      return
+    }
+    urgent = false
+    const begun = performance.now()
     step(now)
     const half = Math.max(viewSize, 2.75 * width / height)
     camera.left = -half; camera.right = half; camera.top = half * height / width; camera.bottom = -camera.top
     camera.position.set(target.x + 15 * Math.sin(azimuth) * Math.cos(elevation), target.y + 15 * Math.sin(elevation), target.z + 15 * Math.cos(azimuth) * Math.cos(elevation))
     camera.lookAt(target); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
     text.restore()
+    view.live = false
     pose(view)
     const tone = view.solved > .01 ? 'good' : view.miss > .01 ? 'bad' : ''
     if (cue.dataset.tone !== tone) {
@@ -94,10 +124,37 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     canvas.dataset.textOverlaps = String(fit.overlaps)
     if (gpu) gpu.render(scene, camera)
     else cpu!.draw(scene, camera)
-    if (!motion.matches && animating(now)) last = now, schedule()
-    else last = 0
+    const spent = performance.now() - begun
+    const interval = now - drawnAt
+    drawnAt = now
+    canvas.dataset.frames = String(++frames)
+    // A gap longer than a quarter second is a pause (a curling page, a hidden tab), not the device's pace.
+    if (running && !moving && interval < 250) {
+      // What a live frame costs here, and how often one actually comes. A device that cannot keep up
+      // first draws half as often; one that still falls behind, or spends too long drawing, keeps a still frame.
+      // The first few frames of a live state build its shaders and are not counted.
+      const counted = liveFrames++ - warmup
+      cost = counted > 0 ? cost * .8 + spent * .2 : spent
+      pace = counted > 0 ? pace * .8 + interval * .2 : interval
+      if (counted >= 10) {
+        if (cost > budget || pace > maxPaceMs) costly = true
+        else if (pace > Math.max(frameGap, 16.7) * 1.6 && frameGap < slowGapMs) {
+          frameGap = slowGapMs
+          liveFrames = 0
+        }
+      }
+      canvas.dataset.frameMs = cost.toFixed(1)
+      canvas.dataset.frameGap = String(frameGap)
+    }
+    running = canRun()
+    canvas.dataset.live = !view.live ? 'off' : running ? 'on' : costly ? 'costly' : 'held'
+    if (moving || running) {
+      last = now
+      frame = requestAnimationFrame(render)
+    } else last = 0
   }
   function schedule() {
+    urgent = true
     if (!frame && !disposed) frame = requestAnimationFrame(render)
   }
   function resize() {
@@ -113,6 +170,8 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   resizer.observe(canvas)
   const intersect = new IntersectionObserver(entries => { visible = entries[entries.length - 1].isIntersecting; if (visible) schedule() })
   intersect.observe(canvas)
+  const shown = () => { if (!document.hidden) schedule() }
+  document.addEventListener('visibilitychange', shown)
   let drag: { id: number; x: number; y: number; a: number; e: number; moved: boolean } | undefined
   canvas.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return
@@ -173,6 +232,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
       disposed = true
       resizer.disconnect(); intersect.disconnect(); cancelAnimationFrame(frame); clearTimeout(missTimer)
       motion.removeEventListener('change', reduced)
+      document.removeEventListener('visibilitychange', shown)
       canvas.removeEventListener('webglcontextlost', lost)
       disposeTree(scene); sun.shadow.dispose(); gpu?.dispose(); gpu?.forceContextLoss(); canvas.remove()
       if (own) cue.remove()

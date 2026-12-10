@@ -1,6 +1,7 @@
 // "Kendin dene" scenes of chapter 6. Contract: README.md, "Kendin dene sahneleri".
 import { Color, type Mesh, type MeshStandardMaterial } from 'three'
 import type { BenchExhibit } from '../exhibits/kit'
+import { phase } from '../exhibits/motion'
 import {
   axle, benchtop, blue, brass, bulb, cast, dial, endgrain, green, iron, paper, pipe, radio, red, spokeRing, steel, wood,
 } from '../exhibits/infrastructure'
@@ -75,10 +76,13 @@ const generator: BenchExhibit = k => {
   const speedSign = k.sign(-2.4, 3.0, 0, .42)
   const loadSign = k.sign(3.05, 2.65, 0, .4)
   const cableSign = k.sign(1.6, 1.35, 1.5, .4)
+  const crankTurns = phase()
   return view => {
     const [speed, load, cable] = view.shown
     const [s, l, c] = view.values
-    const turns = view.seconds * speed / 60 * 1.5 + speed * .03
+    // The crank and the rotor turn at the set speed, slowed to six tenths so 100 devir/dk can still be followed.
+    view.live = s > 0
+    const turns = crankTurns(view.seconds, speed / 60 * .6)
     crank.rotation.x = rotor.rotation.x = tau * turns
     // Meter reading: speed, lowered by the heavier load and by the long cable.
     const reading = speed * (1 - .3 * load) * (1 - .15 * cable)
@@ -191,6 +195,19 @@ const message: BenchExhibit = k => {
   const reply = k.group(0, 2.2, -.7)
   k.box(0, 0, 0, .9, .18, .55, red, reply)
   const replySign = k.sign(0, .3, 0, .36, reply)
+  // While parts are sent again, a pulse in each part's colour runs along the radio link to the receiver.
+  const link: [number, number, number][] = [[-2.24, 1.24, -1.28], [-2.42, .65, -1.51], [2.45, .65, -1.51], [2.24, 1.24, -1.28]]
+  const legs = link.slice(1).map((to, i) => ({ from: link[i], to, length: Math.hypot(to[0] - link[i][0], to[1] - link[i][1], to[2] - link[i][2]) }))
+  const span = legs.reduce((sum, leg) => sum + leg.length, 0)
+  const pulses = [green, red, blue].map(color => k.sphere(0, 0, 0, .09, color))
+  const along = (part: number): [number, number, number] => {
+    let rest = part * span
+    for (const { from, to, length } of legs) {
+      if (rest <= length) return [0, 1, 2].map(axis => from[axis] + (to[axis] - from[axis]) * rest / length) as [number, number, number]
+      rest -= length
+    }
+    return link[link.length - 1]
+  }
   const channel = k.sign(-.3, 1.3, -1.45, .38)
   const result = k.sign(3.0, 2.15, .9, .4)
   return view => {
@@ -208,6 +225,12 @@ const message: BenchExhibit = k => {
       const t = sent(i) ? (view.from[2] === view.values[2] ? 1 : view.progress[2]) : 0
       row.packet.visible = sent(i) && t < 1
       row.packet.position.set(trays[0] + (trays[1] - trays[0]) * t, row.y + .3 + 1.3 * Math.sin(Math.PI * t), row.z)
+    })
+    view.live = resend > 0
+    pulses.forEach((pulse, i) => {
+      pulse.visible = resend > 0 && sent(i)
+      // The parts sent together leave one after another, a third of the way apart.
+      if (pulse.visible) pulse.position.set(...along((view.seconds * .3 + (resend === 4 ? i / 3 : 0)) % 1))
     })
     const row = rows[missing]
     empty.visible = !arrived(missing) && open > .5

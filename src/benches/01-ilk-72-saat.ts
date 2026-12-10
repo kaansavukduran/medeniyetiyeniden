@@ -16,7 +16,7 @@ function own(mesh: Mesh) {
 }
 /** The mesh most recently added to the scene root, e.g. the pipe `tube` just built. */
 const latest = (k: Kit) => k.root.children[k.root.children.length - 1]
-/** Static marks along a path, showing where water or air goes without running an animation. */
+/** Marks along a path showing where water or air goes; they travel along it as `seconds` runs. */
 function marks(k: Kit, route: ReturnType<typeof tube>, color: string, count: number, parent?: Object3D) {
   const dots = Array.from({ length: count }, (_, i) => {
     const dot = k.sphere(0, 0, 0, .05, color, parent)
@@ -48,6 +48,8 @@ const observation: BenchExhibit = k => {
   return view => {
     const [line1, line2] = view.values
     const branch = view.extra[0] ?? -1
+    // The creek flows past the branches the whole time.
+    view.live = true
     water(.32, view.seconds)
     // The marker sits on the branch being inspected; the second trace appears once it was examined.
     a.inspect.visible = branch === 0
@@ -108,6 +110,8 @@ const water: BenchExhibit = k => {
     held.fill(creek === 1 ? .55 * view.progress[2] : view.from[2] === 1 ? .55 * (1 - view.progress[2]) : 0)
     heldLiquid.color.set(fuel ? copper : aqua)
     routes.forEach((show, route) => show(creek === route, view.seconds))
+    // Water runs along the chosen pipe; with the creek left alone nothing flows.
+    view.live = creek < 2
     pipes.forEach((pipe, route) => { pipe.visible = creek === route })
     refuse.visible = creek === 2
     refuse.scale.setScalar(creek === 2 ? .4 + .6 * view.progress[2] : 1)
@@ -214,7 +218,10 @@ function campScene(map: CampMapId): BenchExhibit {
     pick.rotation.x = Math.PI / 2
     const drops = Array.from({ length: 46 }, (_, i) => {
       const x = -4.3 + ((i * 37) % 86) / 10, z = -2.3 + ((i * 53) % 46) / 10
-      return k.rod([0, 0, 0], [.05, -.32, .02], .012, cyan, k.group(x, 2.2 + (i % 5) * .35, z))
+      const group = k.group(x, 2.2 + (i % 5) * .35, z)
+      k.rod([0, 0, 0], [.05, -.32, .02], .012, cyan, group)
+      // Each drop falls from 3.9 down to the ground under it, then starts again at the top.
+      return { group, floor: elevation(x, z) + .3, start: (i * .37) % 1 }
     })
     const note = k.group(-3.2, elevation(-3.2, 1.6), 1.6)
     k.box(0, .08, 0, 1.48, .15, 1.04, bark, note)
@@ -225,7 +232,12 @@ function campScene(map: CampMapId): BenchExhibit {
       const rain = view.shown[4]
       water(rain * .59, view.seconds)
       const [tool, focus, issue, handed] = view.extra
-      for (const drop of drops) drop.parent!.visible = rain > .5
+      view.live = rain > .5
+      for (const { group, floor, start } of drops) {
+        group.visible = rain > .5
+        const top = 3.9, fall = (start + view.seconds * 2.6 / (top - floor)) % 1
+        group.position.y = top - (top - floor) * fall
+      }
       const sites = view.values.slice(0, 4)
       // Above the flood line, so a problem under water is still marked.
       const flood = .47 + 1.01 * .62 - .02
@@ -318,6 +330,8 @@ const heat: BenchExhibit = k => {
     burning.g.visible = fire > .5
     burning.g.scale.setScalar(Math.max(.05, fire))
     burning.flicker(view.seconds)
+    // The flame flickers, the wind carries its marks and sparks.
+    view.live = view.values[0] > 0 || view.values[3] > 0
     ground.visible = dry < .5
     windLoss.visible = wind > .5 && guard < .5
     const sheltered = guard > .5
@@ -364,6 +378,8 @@ const ember: BenchExhibit = k => {
       halo.visible = i === sample
       ;(halo.material as MeshStandardMaterial).color.set(view.solved > .5 ? mint : brass)
     })
+    // The flame on the middle tray always burns and the smoke over the first one drifts.
+    view.live = true
     burning.flicker(view.seconds)
     vapor.forEach((part, i) => part.position.set(Math.sin(i * 1.7) * .15, .45 + i * .2 + .05 * Math.sin(view.seconds + i), 0))
     const x = blend(view, 0, value => [-2.87 + 2.87 * value, 2.35, .4])

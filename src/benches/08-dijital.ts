@@ -34,6 +34,8 @@ const bits: BenchExhibit = k => {
   return view => {
     const total = view.values.reduce((n, bit) => n * 2 + bit, 0)
     sum.show(total)
+    // Current runs to every lamp that is switched on.
+    view.live = total > 0
     switches.forEach(({ toggle, bulb, trace }, i) => {
       toggle.set(view.shown[i])
       bulb.set(!!view.values[i])
@@ -82,6 +84,7 @@ const logic: BenchExhibit = k => {
       flag(view.shown[2 + i])
       current.set(i === a * 2 + b)
     })
+    view.live = !!ready
     traces.forEach((trace, i) => trace(!!ready, .2 + i * .2 + view.seconds * .45))
     table.set('Tablo · ' + entries.join(' '), view.solved > .5 ? 'good' : 'plain')
   }
@@ -124,6 +127,7 @@ const memory: BenchExhibit = k => {
     carry.show(x & y)
     glow.set(!!(x & y))
     latch(view.shown[3])
+    view.live = !!(x | y)
     const t = .35 + view.seconds * .7
     inputA(!!x, t); inputB(!!y, t + .3)
     sumPath(!!(x ^ y), t); carryPath(!!(x & y), t + .22)
@@ -185,7 +189,10 @@ const processor: BenchExhibit = k => {
       one.position.z = .09 + blend(view, 3, pulled)[2]
     }))
     const running = view.progress[3] < 1 && step > 0
-    const phase = running ? Math.min(2, Math.floor(view.progress[3] * 3)) : step > 0 && step <= at ? 2 : -1
+    // Without a DUR card the processor never stops: past the last card it keeps fetching and executing.
+    const endless = halt < 0 && step >= 3
+    view.live = endless && !running
+    const phase = running ? Math.min(2, Math.floor(view.progress[3] * 3)) : endless ? Math.floor(view.seconds * .8) % 3 : step > 0 && step <= at ? 2 : -1
     stages.forEach((stage, i) => stage.set(i === phase))
     register.show(registers[at])
     trace.forEach((show, i) => show(i <= at ? registers[i] : undefined, i === at))
@@ -232,6 +239,8 @@ const archive: BenchExhibit = k => {
     target.show(!copy ? 0 : !open ? copy : 3 + copy)
     const moving = view.progress[0] < 1
     source.spin(view.seconds, moving)
+    // The second device keeps reading the copy it opened.
+    view.live = !!(copy && open)
     target.spin(view.seconds + .67, !!(copy && open))
     link(moving && !!copy, view.seconds * .45)
     const matched = copy === 3 && !!open

@@ -1,6 +1,7 @@
 // "Kendin dene" scenes of chapter 5. Contract: README.md, "Kendin dene sahneleri".
 import type { Mesh, MeshStandardMaterial } from 'three'
 import type { BenchExhibit } from '../exhibits/kit'
+import { phase } from '../exhibits/motion'
 import {
   axle, benchtop, blue, brass, brightWater, bulb, cast, dial, endgrain, green, house, iron, paper, pipe, red,
   spokeRing, steel, stopcock, wheel, wood,
@@ -134,6 +135,7 @@ const lathe: BenchExhibit = k => {
   const clampSign = k.sign(-2.9, 2.95, 0, .4)
   const stageSign = k.sign(-.25, 3.4, 1.0, .42)
   const sizeSign = k.sign(2.6, 2.75, .2, .4)
+  const turning = phase()
   return view => {
     const [stage, tight, passes] = view.shown
     const [s, c, p] = view.values
@@ -146,8 +148,9 @@ const lathe: BenchExhibit = k => {
     const loose = 1 - tight
     jaws.forEach(jaw => { jaw.position.y = .6 - .17 * tight + .1 * loose })
     stock.rotation.z = -.07 * loose
-    // While working, the chuck and stock turn; a loose part also slides off its axis.
-    const spin = view.seconds * 9 * clamp(stage, 0, 1) * (stage > 1.5 ? 0 : 1) + passes * .9
+    // While working, the chuck and stock turn at a steady speed; they spin up into "İşle" and run down out of it.
+    view.live = s === 1
+    const spin = turning(view.seconds, 7 * clamp(1 - Math.abs(stage - 1), 0, 1))
     chuck.rotation.x = stock.rotation.x = spin
     const cutting = s === 1
     // The carriage travels further along the stock for more passes and parks at the tailstock otherwise.
@@ -198,6 +201,8 @@ const discharge: BenchExhibit = k => {
   const water = k.cylinder(0, 0, 0, .7, .7, 1, blue, bucket, 30)
   const surface = k.cylinder(0, 0, 0, .7, .7, .02, brightWater, bucket, 30)
   const stream = k.cylinder(bucketX, 1.6, z, 1, 1, 1, brightWater)
+  // Drops sliding down the stream show it running; the water in the bucket follows the values only.
+  const drops = Array.from({ length: 6 }, (_, i) => ({ drop: k.sphere(bucketX, 2, z, 1, brightWater), start: i / 6 }))
   // Stopwatch and a rate gauge with the 0,4 L/s target marked in green.
   const watch = dial(k, .95, 1.75, .45)
   k.cylinder(.95, 2.5, .45, .1, .1, .16, brass)
@@ -225,6 +230,14 @@ const discharge: BenchExhibit = k => {
     column(stream, bucketX, deck + .08 + h, 2.62, z)
     stream.visible = litres > .05
     stream.scale.x = stream.scale.z = thick
+    view.live = view.values[0] > 0
+    const low = deck + .08 + h
+    for (const { drop, start } of drops) {
+      const fall = (start + view.seconds * .9) % 1
+      drop.visible = stream.visible && 2.62 - low > .2
+      drop.position.y = 2.62 - (2.62 - low) * fall * fall
+      drop.scale.setScalar(thick * 1.45)
+    }
     handle.rotation.y = Math.PI / 2 * (1 - clamp(rate / 1.2, 0, 1))
     watch.hand.rotation.z = Math.PI * (1.18 - 1.36 * seconds / 60)
     gauge.hand.rotation.z = Math.PI * (1.18 - 1.36 * clamp(rate, 0, 1))
@@ -295,16 +308,24 @@ const waterWheel: BenchExhibit = k => {
   const linkSign = k.sign(-.6, 2.45, .3, .4)
   const routeSign = k.sign(1.5, 3.1, -.2, .4)
   const loadSign = k.sign(3.4, 2.25, .3, .42)
+  // The wheel's speed follows the flow; the shaft and the load turn only while the coupling is closed.
+  const wheelTurn = phase(), shaftPhase = phase(), stonePhase = phase()
   return view => {
     const [flow, connected, route] = view.shown
     const [f, c, r, l] = view.values
-    const turns = view.seconds * f * .35 + flow * .8
+    view.live = f > 0
+    const rate = flow * .35
+    const turns = wheelTurn(view.seconds, rate)
     runner.rotation.z = -turns
     const running = f > 0 && c === 1
-    const shaftTurn = running ? turns : 0
+    // Coupled, the shaft turns with the wheel, the same way and as fast.
+    const shaftTurn = -shaftPhase(view.seconds, running ? rate : 0)
     pour.visible = flow > .05
     pour.scale.set(.03 + .024 * flow, .62, .03 + .024 * flow)
-    drops.forEach(drop => { drop.visible = flow > .05 })
+    drops.forEach((drop, i) => {
+      drop.visible = flow > .05
+      drop.position.y = 2.75 - (i * .1 + view.seconds * .8) % .6
+    })
     sleeve.position.x = -.6 + .5 * (1 - connected)
     lever.rotation.z = connected > .5 ? .45 : -.45
     long.visible = r === 0
@@ -318,7 +339,7 @@ const waterWheel: BenchExhibit = k => {
     stoneShaft.visible = l === 0 && r === 0
     lamp.g.visible = l === 1
     const turning = running && r === 0 && l === 0
-    runnerStone.rotation.y = turning ? turns : 0
+    runnerStone.rotation.y = stonePhase(view.seconds, turning ? rate : 0)
     const lit = running && r === 1 && l === 1
     lamp.glow.visible = lit
     lamp.glass.visible = !lit
@@ -355,10 +376,18 @@ const network: BenchExhibit = k => {
     const stripe = k.box(-.27 + i * .25, .55, .061, .11, .19, .02, red, maintenance)
     stripe.rotation.z = -.35
   }
-  // Water marks along each stretch of pipe; a stretch is wet only while every valve before it is open.
-  const marks = (from: [number, number], to: [number, number], count: number) => Array.from({ length: count }, (_, i) => {
-    const t = (i + .5) / count
-    return k.sphere(from[0] + (to[0] - from[0]) * t, y + .15, from[1] + (to[1] - from[1]) * t, .085, brightWater)
+  // Water marks along each stretch of pipe; a stretch is wet only while every valve before it is open,
+  // and its water moves only while an open branch lets it out at a house.
+  const marks = (from: [number, number], to: [number, number], count: number) => Array.from({ length: count }, (_, i) => ({
+    mesh: k.sphere(0, y + .15, 0, .085, brightWater), from, to, start: (i + .5) / count,
+    length: Math.hypot(to[0] - from[0], to[1] - from[1]),
+  }))
+  type Mark = ReturnType<typeof marks>[number]
+  const place = (marks: Mark[], wet: boolean, flowing: boolean, seconds: number) => marks.forEach(({ mesh, from, to, start, length }) => {
+    mesh.visible = wet
+    const t = flowing ? (start + seconds * .55 / length) % 1 : start
+    mesh.position.x = from[0] + (to[0] - from[0]) * t
+    mesh.position.z = from[1] + (to[1] - from[1]) * t
   })
   const mainMarks = [...marks([-2.6, -.18], [-1.95, -.18], 2), ...marks([-1.55, -.18], [split, -.18], 2)]
   const upperFeed = [...marks([split, -.3], [split, upperZ], 2), ...marks([split, upperZ], [.65, upperZ], 3)]
@@ -374,11 +403,16 @@ const network: BenchExhibit = k => {
     const [main, upper, lower] = view.shown
     const [m, u, l] = view.values
     ;[main, upper, lower].forEach((open, i) => { valves[i].rotation.y = Math.PI / 2 * (1 - open) })
-    for (const mark of [...upperFeed, ...lowerFeed]) mark.visible = m === 1
-    upperEnd.forEach(mark => { mark.visible = m === 1 && u === 1 })
-    lowerEnd.forEach(mark => { mark.visible = m === 1 && l === 1 })
+    const toUpper = m === 1 && u === 1, toLower = m === 1 && l === 1
+    view.live = toUpper || toLower
+    const t = view.seconds
+    place(upperFeed, m === 1, toUpper, t)
+    place(lowerFeed, m === 1, toLower, t)
+    place(upperEnd, toUpper, toUpper, t)
+    place(lowerEnd, toLower, toLower, t)
     // Before the main valve the line is always full; after it only when the valve is open.
-    mainMarks.forEach((mark, i) => { mark.visible = i < 2 || m === 1 })
+    place(mainMarks.slice(0, 2), true, view.live, t)
+    place(mainMarks.slice(2), m === 1, view.live, t)
     windows[0].color.set(m && u ? '#ffe9a8' : '#3b4a48')
     windows[1].color.set(m && l ? '#ffe9a8' : '#3b4a48')
     const good = view.solved > .5 ? 'good' : 'plain'

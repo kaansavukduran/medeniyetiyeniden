@@ -1,6 +1,7 @@
 // "Kendin dene" scenes of chapter 4. The shaft alignment page keeps its own model (src/anatomy).
 // Contract: README.md, "Kendin dene sahneleri".
 import type { BenchExhibit } from '../exhibits/kit'
+import { meshed, phase } from '../exhibits/motion'
 import { axisMesh, bolt, colors as c, dial, gear, moduleRadius, mount, openCollar, rail, stretch, table } from '../exhibits/mechanical'
 
 type Group = ReturnType<Parameters<BenchExhibit>[0]['group']>
@@ -79,20 +80,22 @@ const gears: BenchExhibit = k => {
   k.cylinder(.5, 1.62, 0, .09, .12, .24, c.walnut, crank, 14)
   const inputSign = k.sign(leftX, 2.45, .4, .4)
   const outputSign = k.sign(0, 2.75, .4, .4)
+  // The crank keeps turning the input slowly, one turn in about eight seconds; the pair stays in mesh.
+  const drive = phase()
   return view => {
     const [inTeeth, outTeeth] = view.values
-    const turns = view.shown[2]
+    view.live = true
+    const turns = view.shown[2] + drive(view.seconds, .12)
     const rightX = leftX + (inTeeth + outTeeth) * moduleRadius * size
     rightPost.position.x = rightX
-    const out = turns * inTeeth / outTeeth
     for (const [teeth, wheel] of inputs) {
       wheel.visible = teeth === inTeeth
-      wheel.rotation.y = turns * turn
+      wheel.rotation.y = meshed(turns, teeth, outTeeth).input
     }
     for (const [teeth, wheel] of outputs) {
       wheel.visible = teeth === outTeeth
       wheel.position.x = rightX
-      wheel.rotation.y = Math.PI - Math.PI / teeth - out * turn
+      wheel.rotation.y = meshed(turns, inTeeth, teeth).output
     }
     crank.rotation.y = turns * turn
     crank.position.x = leftX
@@ -136,6 +139,7 @@ const maintenance: BenchExhibit = k => {
   const start: [number, number, number] = [-.98, -.59, .153]
   const tick = (count: number): [number, number, number] => [.98, -.59 + count * .11, .153]
   const result = k.sign(2.34, 3.35, -.3, .4)
+  const spin = phase()
   return view => {
     const [off, support, oiled] = view.shown
     const raised = .28 * support
@@ -155,7 +159,9 @@ const maintenance: BenchExhibit = k => {
     const turns = 4 + a * 4 + b + o * 2
     stretch(initial, start, tick(4))
     stretch(repeated, start, tick(4 + (turns - 4) * Math.min(1, Math.min(...view.progress))))
-    rotor.rotation.x = view.seconds * turns * .6
+    // The rotor runs on at the measured speed: `turns` turns in ten seconds.
+    view.live = true
+    rotor.rotation.x = spin(view.seconds, turns / 10 * turn)
     const changed = a + b + o
     result.set('Önce 4 tur · Sonra ' + turns + ' tur', changed === 1 ? (view.solved > .5 ? 'good' : 'plain') : changed ? 'bad' : 'plain')
   }

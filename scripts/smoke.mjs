@@ -315,6 +315,77 @@ try {
   await camp.page.click('.camp-reset')
   await camp.context.close()
 
+  // Live motion: a bench whose state moves (the gear pair) keeps drawing with no input while it can be
+  // seen, and stops in a hidden tab, under reduced motion, once closed and when scrolled off screen.
+  const benchFrames = page => page.evaluate(() => Number(document.querySelector('.lesson-free .bench-canvas')?.dataset.frames || 0))
+  const drawn = async (page, ms = 800) => {
+    const first = await benchFrames(page)
+    await page.waitForTimeout(ms)
+    return (await benchFrames(page)) - first
+  }
+  const gears = await open(browser, '#/cark-makine/disli-orani', { view: { reducedMotion: 'no-preference' } })
+  await gears.page.click('[data-mode="free"]')
+  const gearBench = gears.page.locator('.lesson-free .bench-canvas[data-renderer]')
+  await gearBench.waitFor({ state: 'visible', timeout: 8000 })
+  await gears.page.waitForSelector('.lesson-free .bench-canvas[data-live="on"]', { timeout: 5000 })
+  const motionA = await gearBench.screenshot()
+  const runFrames = await drawn(gears.page)
+  const motionB = await gearBench.screenshot()
+  check('a live bench keeps moving with no input', runFrames >= 8 && !motionA.equals(motionB), runFrames + ' kare / 0,8 s')
+  await gears.page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await gears.page.waitForTimeout(150)
+  const hiddenFrames = await drawn(gears.page)
+  await gears.page.evaluate(() => {
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const backFrames = await drawn(gears.page)
+  check('a live bench stops drawing while the tab is hidden and goes on when it is shown', hiddenFrames === 0 && backFrames >= 8, hiddenFrames + ' / ' + backFrames)
+  await gears.page.emulateMedia({ reducedMotion: 'reduce' })
+  await gears.page.waitForTimeout(150)
+  const reducedFrames = await drawn(gears.page, 1000)
+  const reducedState = await gearBench.getAttribute('data-live')
+  const reducedA = await gearBench.screenshot()
+  await gears.page.waitForTimeout(400)
+  const reducedSame = reducedA.equals(await gearBench.screenshot())
+  check('under reduced motion a live bench draws no frame without input', reducedFrames === 0 && reducedSame && reducedState === 'held', reducedFrames + ' · ' + reducedState)
+  await gears.page.emulateMedia({ reducedMotion: 'no-preference' })
+  check('the bench moves again once reduced motion is lifted', (await drawn(gears.page)) >= 8)
+  const closedCanvas = await gearBench.elementHandle()
+  await gears.page.click('[data-mode="guide"]')
+  await gears.page.waitForSelector('.guide-stage .exhibit-canvas[data-renderer]')
+  const closedBefore = await closedCanvas.evaluate(canvas => Number(canvas.dataset.frames))
+  await gears.page.waitForTimeout(800)
+  const closedAfter = await closedCanvas.evaluate(canvas => ({ frames: Number(canvas.dataset.frames), attached: canvas.isConnected }))
+  check('a closed bench draws nothing more', !closedAfter.attached && closedAfter.frames === closedBefore, JSON.stringify(closedAfter))
+  await gears.context.close()
+  // On a phone the live debi stream draws at most about 30 frames a second, and nothing once scrolled away.
+  const stream = await open(browser, '#/atolye-su-gucu/debi', { view: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' } })
+  await stream.page.click('[data-mode="free"]')
+  const streamBench = stream.page.locator('.lesson-free .bench-canvas[data-renderer]')
+  await streamBench.waitFor({ state: 'visible', timeout: 8000 })
+  await streamBench.evaluate(canvas => canvas.scrollIntoView({ block: 'center' }))
+  await stream.page.waitForSelector('.lesson-free .bench-canvas[data-live="on"]', { timeout: 5000 })
+  const phoneFrames = await drawn(stream.page, 1000)
+  check('390x844 a live bench moves on its own at no more than about 30 frames a second', phoneFrames >= 6 && phoneFrames <= 36, phoneFrames + ' kare / s')
+  const away = await streamBench.evaluate(canvas => {
+    // Scroll whichever box holds the page so the model leaves the screen, down if there is room, up otherwise.
+    for (const to of [1e6, 0]) {
+      for (let node = canvas.parentElement; node; node = node.parentElement) if (node.scrollHeight > node.clientHeight + 4) node.scrollTop = to
+      scrollTo(0, to)
+      const box = canvas.getBoundingClientRect()
+      if (box.bottom <= 0 || box.top >= innerHeight) return true
+    }
+    return false
+  })
+  await stream.page.waitForTimeout(200)
+  const awayFrames = await drawn(stream.page)
+  check('390x844 a live bench scrolled off screen draws nothing', away && awayFrames === 0, away + ' · ' + awayFrames)
+  await stream.context.close()
+
   // The old sprite preview route is gone; the query string opens the book as usual.
   const old = await open(browser, '', { query: '?atlas=1' })
   check('?atlas=1 no longer opens a sprite preview', await old.page.evaluate(() => !document.querySelector('.atlas-preview') && !!document.querySelector('.spread h1')))

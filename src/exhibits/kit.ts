@@ -21,7 +21,15 @@ export interface BenchView {
   solved: number
   /** 1 right after a check that failed, fading to 0. */
   miss: number
+  /** Scene time in seconds. It runs only while something moves: a transition, a cue, or a live state. */
   seconds: number
+  /**
+   * Set by the scene while it poses: true when the current state has steady motion worth watching (a
+   * turning wheel, flowing water, falling rain). The stage clears it before every pose. While it is
+   * true and the model can be seen, the stage keeps drawing and `seconds` keeps running; otherwise the
+   * model is a still frame. Speeds that follow a value go through `phase()` (motion.ts).
+   */
+  live: boolean
 }
 export type BenchExhibit = (kit: Kit) => (view: BenchView) => void
 
