@@ -289,6 +289,33 @@ try {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await curler.context.close()
 
+  // Turned before the idle moment that draws the neighbours' frames (here it never comes, as on a busy phone):
+  // the curl asks the live scene for the frame there and then.
+  const hastyContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  await hastyContext.addInitScript(() => { window.requestIdleCallback = () => 0 })
+  const hasty = await open(browser, '#/ilk-72-saat/su', { context: hastyContext })
+  await hasty.page.waitForSelector('.guide-stage .exhibit-canvas[data-renderer="webgl2"]')
+  await hasty.page.locator('.guide-stage').evaluate(stage => stage.scrollIntoView({ block: 'center' }))
+  const hastyStage = await hasty.page.locator('.guide-stage').boundingBox()
+  const hastyEdge = await hasty.page.locator('.flip-zone-next').boundingBox()
+  const hastyTouch = await hasty.context.newCDPSession(hasty.page)
+  const hastyFrom = { x: hastyEdge.x + hastyEdge.width - 4, y: hastyStage.y + hastyStage.height * .55 }
+  await hastyTouch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [hastyFrom] })
+  for (let step = 1; step <= 6; step++) await hastyTouch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: hastyFrom.x - step * 14, y: hastyFrom.y }] })
+  await hasty.page.waitForTimeout(150)
+  const under = await hasty.page.evaluate(() => {
+    const canvas = document.querySelector('.flip-under .exhibit-surface canvas')
+    if (!canvas || !canvas.width) return 0
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let i = 3; i < data.length; i += 4 * 97) if (data[i]) count++
+    return count
+  })
+  check('390x844 a page turned at once still shows the next model under the curl', under > 50, 'painted ' + under)
+  await shot(hasty.page, 'mobile-hasty-curl')
+  await hastyTouch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await hasty.context.close()
+
   // A fresh night page carries the river plan over; the handoff note says so (Android CI reads it).
   const night = await open(browser, '#/ilk-72-saat/ilk-gece')
   await night.page.click('[data-mode="free"]')

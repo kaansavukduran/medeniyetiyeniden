@@ -82,7 +82,7 @@ export function connectBenchStage(figure: HTMLElement, key: string, values: () =
 const alignmentViewMarkup = '<figure class="alignment-orbit" aria-busy="true">' +
   '<div class="orbit-title"><strong>Mil hizalama düzeneği</strong><span class="bench-cue" aria-hidden="true"></span><span class="orbit-turns">360°</span></div>' +
   '<p class="orbit-loading" role="status">3B model yükleniyor…</p>' +
-  '<canvas class="orbit-canvas" tabindex="0" role="img" aria-label="Döndürülebilir mil ve rulman modeli" aria-describedby="orbit-instructions"></canvas>' +
+  '<canvas class="orbit-canvas" width="302" height="200" tabindex="0" role="img" aria-label="Döndürülebilir mil ve rulman modeli" aria-describedby="orbit-instructions"></canvas>' +
   '<div class="orbit-tools" role="group" aria-label="Üç boyutlu model kontrolleri">' +
   '<button type="button" data-orbit-turn="-1" aria-label="Sola çevir">↶</button>' +
   '<button type="button" data-orbit-turn="1" aria-label="Sağa çevir">↷</button>' +

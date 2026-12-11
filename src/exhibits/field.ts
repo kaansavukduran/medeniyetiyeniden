@@ -892,7 +892,7 @@ export const fieldExhibits: Record<string, Exhibit> = {
 
 // Parts shared with the "Kendin dene" bench scenes in src/benches/.
 export {
-  bark, wood, soil, dark, muted, grass, fern, mint, copper, brass, ivory, steel, red, aqua, cyan,
-  clamp, interp, curve, tube, ring, board, elevation, riverX, shore, twig, reservoir, streamDots,
-  tent, terrainPath, flag, coals, flame, leafCluster, plotFrame, crate, weighing,
+  bark, wood, soil, dark, muted, grass, mint, copper, brass, ivory, steel, red, aqua, cyan,
+  tube, ring, board, elevation, riverX, shore, twig, reservoir,
+  tent, coals, flame, leafCluster, plotFrame, crate, weighing,
 }

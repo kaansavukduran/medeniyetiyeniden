@@ -17,7 +17,7 @@
  */
 import { Box3, type Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit, type BenchExhibit, type BenchView, type Sign } from './kit'
-import { disposeTree, drawn, legibleText, lightScene, makeCanvas } from './stage'
+import { disposeTree, drawn, keepContext, legibleText, lightScene, makeCanvas } from './stage'
 import { liveBudgetMs, liveFrameMs } from './motion'
 import { buildMs, ease, explodeMs, stageOrder, type BenchPart, type BuildGuide, type LearnPart, type Make } from './parts'
 import type { PartRig } from './takeapart'
@@ -98,7 +98,8 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const muted: Object3D[] = []
   const sun = lightScene(scene)
   const camera = new OrthographicCamera(-6, 6, 4, -4, .1, 80)
-  const { canvas, gpu, cpu } = makeCanvas('Döndürülebilir üç boyutlu düzenek')
+  // A lost WebGL context may come back, or the stage moves to Canvas 2D on a new canvas (keepContext).
+  let { canvas, gpu, cpu } = makeCanvas('Döndürülebilir üç boyutlu düzenek')
   canvas.classList.add('bench-canvas')
   canvas.dataset.learn = 'idle'
   canvas.dataset.colour = 'off'
@@ -135,12 +136,11 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const initialAzimuth = .37, initialElevation = .5
   let azimuth = initialAzimuth, elevation = initialElevation
-  let width = 0, height = 0, visible = true, disposed = false, frame = 0, last = 0
+  let width = 0, height = 0, visible = true, disposed = false, frame = 0, last = 0, contextLost = false
   let solvedTarget = 0, missAt = -1e9, missTimer = 0
   // Live motion: `urgent` asks for the next display frame (a change to show); `running` keeps drawing a live state.
-  const renderer = gpu ? 'webgl2' : 'canvas2d'
-  let frameGap = liveFrameMs(renderer, devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
-  const budget = liveBudgetMs(renderer)
+  let frameGap = liveFrameMs(gpu ? 'webgl2' : 'canvas2d', devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
+  let budget = liveBudgetMs(gpu ? 'webgl2' : 'canvas2d')
   let urgent = false, running = false, costly = false
   let drawnAt = 0, frames = 0, liveFrames = 0, cost = 0, pace = 0
   // A sheet curling over the page covers the model with its copy (src/turning.ts): no need to draw under it.
@@ -179,7 +179,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   }
   function render(now: number) {
     frame = 0
-    if (disposed || !visible || !width || !height || !canvas.isConnected || document.hidden) {
+    if (disposed || contextLost || !visible || !width || !height || !canvas.isConnected || document.hidden) {
       running = false
       last = 0
       return
@@ -785,12 +785,18 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     schedule()
   }
   // Test hooks: where each part can be tapped, and how the parts separate and stand.
-  canvas.addEventListener('bench-part-anchors', () => { canvas.dataset.anchors = JSON.stringify(anchors()) })
-  canvas.addEventListener('bench-part-metrics', () => {
+  const tellAnchors = () => { canvas.dataset.anchors = JSON.stringify(anchors()) }
+  const tellMetrics = () => {
     if (!rig) return
     canvas.dataset.metrics = JSON.stringify(rig.audit(apartMs))
     schedule()
-  })
+  }
+  const hooks = (target: HTMLCanvasElement, on: boolean) => {
+    const method = on ? 'addEventListener' : 'removeEventListener'
+    target[method]('bench-part-anchors', tellAnchors)
+    target[method]('bench-part-metrics', tellMetrics)
+  }
+  hooks(canvas, true)
   function anchors() {
     const rig1 = rig
     if (!rig1) return {}
@@ -815,8 +821,34 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
     }
     return found
   }
-  const lost = (e: Event) => { e.preventDefault(); if (!disposed) onFailure() }
-  canvas.addEventListener('webglcontextlost', lost)
+  const context = keepContext(canvas, {
+    lost() {
+      contextLost = true
+      running = false
+      cancelAnimationFrame(frame)
+      frame = 0
+    },
+    restored() {
+      contextLost = false
+      // The rebuilt programs are compiled again: the live pace is measured afresh.
+      liveFrames = 0
+      if (!visible || !width || !height) { schedule(); return }
+      // Drawn at once, so a context that cannot draw moves this stage to Canvas 2D.
+      render(performance.now())
+      if (gpu?.getContext().isContextLost()) throw new Error('Context lost again')
+    },
+    software(next, painter) {
+      resizer.unobserve(canvas); intersect.unobserve(canvas); hooks(canvas, false)
+      gpu?.dispose()
+      canvas = next; gpu = undefined; cpu = painter; contextLost = false
+      frameGap = liveFrameMs('canvas2d', devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
+      budget = liveBudgetMs('canvas2d')
+      liveFrames = 0; costly = false
+      resizer.observe(canvas); intersect.observe(canvas); hooks(canvas, true)
+      resize()
+    },
+    failed() { if (!disposed) onFailure() },
+  })
   const reduced = () => schedule()
   motion.addEventListener('change', reduced)
   resize()
@@ -851,7 +883,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
       resizer.disconnect(); intersect.disconnect(); cancelAnimationFrame(frame); clearTimeout(missTimer)
       motion.removeEventListener('change', reduced)
       document.removeEventListener('visibilitychange', shown)
-      canvas.removeEventListener('webglcontextlost', lost)
+      context.stop()
       cancelAnimationFrame(hoverFrame)
       panel.remove()
       rig?.unpaint(); rig?.dispose()

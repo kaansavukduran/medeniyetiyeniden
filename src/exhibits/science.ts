@@ -588,4 +588,4 @@ export const scienceExhibits: Record<string, Exhibit> = {
 }
 
 // Parts shared with the "Kendin dene" bench scenes in src/benches/.
-export { iron, frame, brass, steel, paper, teal, plum, red, base, bolts, ring, glassLens, ray, canvasPanel, terminal, stand, opticalRails, sampleCup, witnessCross, folder }
+export { iron, frame, brass, steel, paper, teal, plum, red, base, glassLens, ray, canvasPanel, terminal, stand, opticalRails, sampleCup, witnessCross, folder }

@@ -432,6 +432,6 @@ export const digitalExhibits: Record<string, Exhibit> = {
 
 // Parts shared with the "Kendin dene" bench scenes in src/benches/.
 export {
-  iron, steel, seam, ox, base as baseColor, bakelite, brass, gold, cream, off, lens, dark,
-  engraving, energized, plinth, plate, numberPanel, lamp, rocker, terminal as post, cable, knife, flipFlag, card, drive,
+  iron, steel, seam, ox, bakelite, brass, cream, lens, dark,
+  engraving, plinth, plate, numberPanel, lamp, rocker, terminal as post, cable, knife, flipFlag, card, drive,
 }

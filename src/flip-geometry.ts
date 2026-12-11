@@ -58,7 +58,7 @@ const EPS = 1e-6
 export const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y })
 export const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y
 export const len = (a: Pt) => Math.hypot(a.x, a.y)
-export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 export function rect(left: number, top: number, right: number, bottom: number): Poly {
   return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }]

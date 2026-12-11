@@ -191,7 +191,7 @@ export default {
       safety: 'Çubuğu yalnız kıyı kuru ve sağlamken dalın yanına koy; su varsa yaklaşma. Testereyle keserken çıtayı sabitle.',
     },
     'dal-b': mark({
-      materials: ['farklı renkte ikinci bir kurdele'],
+      bomName: 'Renkli kurdele', materials: ['farklı renkte ikinci bir kurdele'],
       steps: [
         'Birinci daldan birkaç adım uzakta, aynı kıyıda ikinci bir dal seç.',
         'Dala ikinci renkteki kurdeleyi bağla.',
@@ -226,7 +226,7 @@ export default {
       why: 'İz yapılmaz, gözlenir ve kaydedilir.',
     }),
     hat: mark({
-      materials: ['kesik çizgi için kurşun kalem'],
+      bomName: 'Kurşun kalem', materials: ['kesik çizgi için kurşun kalem'],
       steps: [
         'Krokide iki izin yerini işaretle.',
         'İki işareti kesik bir çizgiyle birleştir.',
@@ -379,7 +379,7 @@ export default {
   'ilk-72-saat/ates': {
     tahta: board(['ocak', 'siper', 'minder'], 'Ateş yeri modeli, siper ve yalıtım üstüne kurulur.'),
     ocak: {
-      mode: 'diy', difficulty: 3, time: '45 dk',
+      mode: 'diy', difficulty: 3, time: '45 dk', bomName: 'Kuru taş',
       why: 'Ateş yeri hazır alınmaz; izinli alanda taşlarla çevrilir.',
       materials: ['yumruk büyüklüğünde 10 ile 12 kuru taş', 'söndürme için 10 L su'],
       tools: ['kürek', 'kova'],

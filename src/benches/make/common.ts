@@ -5,9 +5,9 @@ import type { Make } from '../../exhibits/parts.ts'
 export const cutting = 'Keserken parçayı işkence (sıkıştırma aleti) ya da mengeneyle sabitle, bıçağı vücuduna doğru çekme, koruyucu gözlük tak. Kesimden sonra çapakları zımparala.'
 
 /** A drawn or stuck mark on paper or card: arrows, lines, rings, labels. */
-export function mark(o: { materials: string[]; steps: string[]; check: string; joins: string; connects: string[]; time?: string; why?: string }): Make {
+export function mark(o: { materials: string[]; steps: string[]; check: string; joins: string; connects: string[]; time?: string; why?: string; bomName?: string }): Make {
   return {
-    mode: 'diy', difficulty: 1, time: o.time ?? '10 dk', why: o.why ?? 'Bir işarettir: kalem, kâğıt ve bantla yapılır.',
+    mode: 'diy', difficulty: 1, time: o.time ?? '10 dk', why: o.why ?? 'Bir işarettir: kalem, kâğıt ve bantla yapılır.', ...(o.bomName ? { bomName: o.bomName } : {}),
     materials: o.materials, tools: ['cetvel', 'makas'], steps: o.steps, check: o.check, joins: o.joins, connects: o.connects,
   }
 }

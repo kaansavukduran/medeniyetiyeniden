@@ -1,6 +1,6 @@
 import { Box3, Material, Mesh, Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit } from './kit'
-import { disposeTree, legibleText, lightScene, makeCanvas } from './stage'
+import { disposeTree, keepContext, legibleText, lightScene, makeCanvas } from './stage'
 import { digitalExhibits } from './digital'
 import { fieldExhibits } from './field'
 import { infrastructureExhibits } from './infrastructure'
@@ -38,20 +38,19 @@ function aim(camera:OrthographicCamera,shot:Composed,width:number,height:number,
   camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
 }
 
-export const hasExhibit = (key:string) => key in exhibits
-
 export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,pause:()=>void,onFailure:()=>void) {
   const shot = compose(key)
-  const { scene, kit, pose, sun, target, initialAzimuth } = shot
+  const { scene, kit, pose, sun, initialAzimuth } = shot
   const camera=new OrthographicCamera(-6,6,4,-4,.1,80)
   const raycaster=new Raycaster()
   const ndc=new Vector2()
-  const {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
+  // A lost WebGL context may come back, or the stage moves to Canvas 2D on a new canvas (keepContext).
+  let {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
   surface.textContent = ''
   surface.append(canvas)
   let azimuth=initialAzimuth, elevation=.42, zoom=1
   let position=0, seconds=0, width=0,height=0, disposed=false
-  let pending=0, visible=true
+  let pending=0, visible=true, contextLost=false
   function paint() {
     aim(camera,shot,width,height,azimuth,elevation,zoom)
     shot.text.restore()
@@ -63,7 +62,7 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
     else cpu!.draw(scene,camera)
   }
   function render() {
-    if (!visible||disposed||!width||!height) return
+    if (!visible||disposed||contextLost||!width||!height) return
     paint()
   }
   function redraw() {
@@ -136,8 +135,24 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
     else return
     e.preventDefault();pause();redraw()
   }
-  const lost=(e:Event)=>{e.preventDefault();if(!disposed)onFailure()}
-  canvas.addEventListener('webglcontextlost',lost)
+  const context=keepContext(canvas,{
+    lost(){contextLost=true;cancelAnimationFrame(pending);pending=0},
+    restored(){
+      contextLost=false
+      if(!visible||!width||!height)return redraw()
+      // Drawn at once, so a context that cannot draw moves this stage to Canvas 2D.
+      paint()
+      if(gpu?.getContext().isContextLost())throw new Error('Context lost again')
+    },
+    software(next,painter){
+      resizer.unobserve(canvas);intersect.unobserve(canvas)
+      gpu?.dispose()
+      canvas=next;gpu=undefined;cpu=painter;contextLost=false
+      resizer.observe(canvas);intersect.observe(canvas)
+      resize()
+    },
+    failed(){if(!disposed)onFailure()},
+  })
   resize()
   return {
     draw(p:number,t:number){position=p;seconds=t;redraw()},
@@ -148,7 +163,7 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
      * screen never shows the neighbour and the page still holds one WebGL context.
      */
     snapshot(other:string) {
-      if(disposed||!gpu||!width||!height||!(other in exhibits))return undefined
+      if(disposed||contextLost||!gpu||!width||!height||!(other in exhibits))return undefined
       const copy=document.createElement('canvas')
       copy.width=canvas.width;copy.height=canvas.height
       const draw=copy.getContext('2d')
@@ -170,7 +185,7 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
     get renderer(){return gpu?'webgl2':'canvas2d'},
     dispose(){
       disposed=true;resizer.disconnect();intersect.disconnect();cancelAnimationFrame(pending)
-      canvas.removeEventListener('webglcontextlost',lost)
+      context.stop()
       disposeTree(scene);sun.shadow.dispose();gpu?.dispose();gpu?.forceContextLoss();canvas.remove()
     },
   }

@@ -67,6 +67,11 @@ export interface Make {
   time: string
   /** How many, when more than one. */
   qty?: string
+  /**
+   * The short noun the Malzeme listesi shows for it ("Kontrplak", "El telsizi"). Optional: without it the
+   * table shortens the market name or the first material (learn.ts `bomName`); the card keeps the full text.
+   */
+  bomName?: string
   /** Why this way; required for a bought part, with what the bench's version cannot do. */
   why?: string
   /** diy and mod: materials with sizes. */
@@ -145,7 +150,7 @@ export function colorDistance(a: string, b: string) {
 }
 
 /** Time one stage takes to separate, in milliseconds. */
-export const stageMs = 620
+const stageMs = 620
 
 /** The distinct stages of a part list in order, so stage numbers may skip. */
 export function stageOrder(parts: BenchPart[]) {

@@ -29,9 +29,7 @@ function liveLeaf(spread: HTMLElement, kind: string) {
 
 function stripIds(root: HTMLElement) {
   root.removeAttribute('id')
-  root.querySelectorAll('[id]').forEach(element => {
-    if (element.namespaceURI !== 'http://www.w3.org/2000/svg') element.removeAttribute('id')
-  })
+  root.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
   root.querySelectorAll('[for]').forEach(element => element.removeAttribute('for'))
 }
 

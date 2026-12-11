@@ -14,7 +14,7 @@ import type { Progress } from './state'
 export const entries = chapters.flatMap(chapter => chapter.pages.map(page => ({ chapter, page, key: chapter.id + '/' + page.id })))
 export type Entry = typeof entries[number]
 
-export const escape = (value: string) => value.replace(/[&<>"']/g, char => ({
+const escape = (value: string) => value.replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]!))
 export const href = (index: number) => '#/' + entries[index].key
@@ -79,7 +79,7 @@ const stopMarkup = (page: Page) => '<p class="stop-line"><strong>Durma koşulu</
 /** One tab of the manual: its label and panel content. Tabs without content are not built. */
 export interface ManualTab { id: string; label: string; body: string }
 
-export function manualTabs(index: number): ManualTab[] {
+function manualTabs(index: number): ManualTab[] {
   const { chapter, page } = entries[index]
   const tabs: ManualTab[] = [{
     id: 'adimlar', label: 'Adımlar',

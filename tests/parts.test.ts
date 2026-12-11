@@ -200,3 +200,26 @@ test('every part says how to make, adapt or get it, how it joins, and how to sta
   assert.deepEqual([...seen].sort(), [...parts.keys()].sort(), 'making data for every bench')
   assert.ok(modes.mod > 0 && modes.buy > 0 && modes.diy > 0, 'all three paths are used · ' + JSON.stringify(modes))
 })
+
+test('the bill of materials names every part with a short noun, not the full material line', async () => {
+  const { bomName } = await import('../src/exhibits/learn.ts')
+  const parts = await load<BenchPart[]>('parts')
+  const makes = await load<Record<string, Make>>('make')
+  const made = new Map(makes.flatMap(file => Object.entries(file.lists)))
+  let counted = 0
+  for (const file of parts) for (const [key, list] of Object.entries(file.lists)) for (const part of list) {
+    const make = made.get(key)?.[part.id]
+    if (!make) continue
+    const name = bomName({ ...part, make })
+    counted++
+    assert(name.length >= 2 && name.length <= 30, key + ' · ' + part.id + ' · ' + JSON.stringify(name))
+    assert(!/\d\s*(?:mm|cm)\b|\(|,\s*\d/.test(name), key + ' · ' + part.id + ' · ölçü ya da ayraç kaldı: ' + name)
+  }
+  assert(counted > 200, 'Malzeme listesi satırları: ' + counted)
+  const sample = (text: string, bom?: string) => bomName({ ...parts[0].lists[Object.keys(parts[0].lists)[0]][0], make: { mode: 'diy', difficulty: 1, time: '5 dk', joins: '-', connects: [], materials: [text], bomName: bom } })
+  assert.equal(sample('18 mm kontrplak, 60 × 30 cm'), 'Kontrplak')
+  assert.equal(sample('2 adet 12 cm çaplı karton ya da plastik disk'), 'Karton ya da plastik disk')
+  assert.equal(sample('6 × 1,5 cm sert karton şerit'), 'Sert karton şerit')
+  assert.equal(sample('kırmızı, ince uçlu kalem'), 'Kırmızı, ince uçlu kalem')
+  assert.equal(sample('yumruk büyüklüğünde taş', 'Kuru taş'), 'Kuru taş')
+})

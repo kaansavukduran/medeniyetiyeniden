@@ -56,8 +56,80 @@ export function makeCanvas(label: string) {
   return { canvas, gpu, cpu }
 }
 
+/** How long a stage waits for a lost WebGL context to come back before it draws with Canvas 2D. */
+const contextWaitMs = 3000
+/** The handlers a stage sets on its canvas; a replacement canvas takes the same ones. */
+const canvasHandlers = ['onpointerdown', 'onpointermove', 'onpointerup', 'onpointercancel', 'onlostpointercapture', 'onpointerleave', 'onkeydown'] as const
+
+export interface ContextHooks {
+  /** The context is gone: stop drawing until `restored` or `software`. */
+  lost(): void
+  /** The browser gave the context back and three.js rebuilt its state: draw again. Throwing moves to `software`. */
+  restored(): void
+  /** No context came back: from now on draw with `cpu` on `canvas`, which has taken the old canvas's place. */
+  software(canvas: HTMLCanvasElement, cpu: ReturnType<typeof softwareRenderer>): void
+  /** Not even Canvas 2D: the stage shows its fallback text. */
+  failed(): void
+}
+
+/**
+ * Keeps a WebGL stage alive through a lost context (a GPU reset, a driver update, an Android WebView
+ * that reclaimed memory). The loss is kept (preventDefault) so the browser may restore it; on
+ * `webglcontextrestored` three.js rebuilds its programs, buffers and textures from the scene, which
+ * the stage still holds, and the stage draws again. If nothing comes back within `contextWaitMs`, or
+ * drawing after the restore fails, a fresh canvas with the same attributes and handlers takes the
+ * old one's place and the stage goes on with the Canvas 2D painter. `canvas.dataset.context` says
+ * which: `lost`, `restored` or `software` (the browser tests read it).
+ */
+export function keepContext(canvas: HTMLCanvasElement, hooks: ContextHooks, waitMs = contextWaitMs) {
+  let timer = 0
+  const lost = (event: Event) => {
+    event.preventDefault()
+    canvas.dataset.context = 'lost'
+    hooks.lost()
+    window.clearTimeout(timer)
+    timer = window.setTimeout(software, waitMs)
+  }
+  const restored = () => {
+    window.clearTimeout(timer)
+    canvas.dataset.context = 'restored'
+    try {
+      hooks.restored()
+    } catch {
+      software()
+    }
+  }
+  function stop() {
+    window.clearTimeout(timer)
+    canvas.removeEventListener('webglcontextlost', lost)
+    canvas.removeEventListener('webglcontextrestored', restored)
+  }
+  function software() {
+    stop()
+    const next = canvas.cloneNode(false) as HTMLCanvasElement
+    const handlers = next as unknown as Record<string, unknown>, old = canvas as unknown as Record<string, unknown>
+    for (const name of canvasHandlers) handlers[name] = old[name]
+    let cpu: ReturnType<typeof softwareRenderer>
+    try {
+      cpu = softwareRenderer(next)
+    } catch {
+      hooks.failed()
+      return
+    }
+    next.dataset.renderer = 'canvas2d'
+    next.dataset.context = 'software'
+    const focused = document.activeElement === canvas
+    canvas.replaceWith(next)
+    if (focused) next.focus({ preventScroll: true })
+    hooks.software(next, cpu)
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', restored)
+  return { stop }
+}
+
 /** Smallest letter size, in CSS pixels, a label or sign is drawn with. */
-export const legibleFontPx = 11.5
+const legibleFontPx = 11.5
 const maxGrowth = 3
 const gap = 2
 

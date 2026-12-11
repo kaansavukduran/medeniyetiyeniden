@@ -6,7 +6,7 @@ import { scienceGuides } from './science'
 import { digitalGuides } from './digital'
 import type { openStudio } from '../exhibits/studio'
 import './player.css'
-import { hasFrame, keepFrames, storeFrame } from '../frames'
+import { frameSource, hasFrame, keepFrames, storeFrame } from '../frames'
 
 export const guides: Record<string, GuidedLesson> = {
   ...fieldGuides, ...mechanicalGuides, ...infrastructureGuides, ...scienceGuides, ...digitalGuides,
@@ -174,11 +174,14 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
       stepShown = -1
       draw(position)
       autoStart()
+      frameSource(drawNeighbour)
       frameNeighbours()
     }).catch(unavailable)
   }
   // Once the scene is up and the browser is idle, draw the neighbours' first frames for the page curl.
+  // A page turned before then asks for the frame at once (src/frames.ts `frameSource`).
   keepFrames(neighbours)
+  const drawNeighbour = (other: string) => !disposed && studio && !home.hidden && neighbours.indexOf(other) >= 0 ? studio.snapshot(other) : undefined
   let idle = 0
   const skipped: string[] = []
   function frameNeighbours() {
@@ -199,6 +202,7 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     }), 450)
   }
   function closeScene() {
+    frameSource(undefined, drawNeighbour)
     studio?.dispose()
     studio = undefined
   }
@@ -287,6 +291,7 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     disposed = true
     window.clearTimeout(idle)
     observer.disconnect()
+    frameSource(undefined, drawNeighbour)
     studio?.dispose()
     dialog.onclose = null
     if (dialog.open) dialog.close()

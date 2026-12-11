@@ -470,6 +470,10 @@ async function partsAndBuild(context) {
       await page.locator('.lesson-free .build-next').click()
       await waitData(canvas, 'step', '2')
       await onlyPlaced(2)
+      // A finished step keeps its joins (dim); later steps keep theirs hidden.
+      assert(await page.locator('.lesson-free .build-steps > li[data-state="done"] .build-part').first().isVisible(), 'Tamamlanan adımın montaj cümlesi görünmeli')
+      const later = page.locator('.lesson-free .build-steps > li[data-state="next"] .build-part')
+      if (await later.count()) assert(await later.first().isHidden(), 'Sonraki adımın montaj cümlesi gizli kalmalı')
       const second = await painted(canvas)
       assert(!second.equals(first), 'Sonraki adım görüntüyü değiştirmeli')
       await page.locator('.lesson-free .build-prev').click()
@@ -731,6 +735,104 @@ async function phone() {
   console.log('390×844 dokunmatik görünümde 3B döndürme, dokunarak evre seçimi ve sayfa çevirme başarılı.')
 }
 
+// A lost WebGL context (WEBGL_lose_context stands in for a GPU reset or a WebView reclaiming memory).
+// Kept and given back: the stage draws again with WebGL. Never given back: it moves to Canvas 2D.
+async function loseContext(canvas, restore) {
+  await canvas.evaluate(el => {
+    const gl = el.getContext('webgl2')
+    window.__lose = gl && gl.getExtension('WEBGL_lose_context')
+    if (!window.__lose) throw new Error('WEBGL_lose_context yok')
+    window.__lose.loseContext()
+  })
+  await waitData(canvas, 'context', 'lost')
+  if (restore) {
+    await canvas.evaluate(() => window.__lose.restoreContext())
+    await waitData(canvas, 'context', 'restored')
+  }
+}
+
+async function contextLoss() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+  try {
+    // The guided scene: lost, restored, still WebGL and still following the timeline.
+    const page = await open(context, 'dijital-sistemler/bit')
+    let canvas = await openModel(page)
+    assert.equal(await canvas.getAttribute('data-renderer'), 'webgl2')
+    await loseContext(canvas, true)
+    await seek(page, 4)
+    const restored = await painted(canvas)
+    assert(restored.length > 1000, 'Geri gelen bağlamla sahne yeniden çizilmeli')
+    assert.equal(await canvas.getAttribute('data-renderer'), 'webgl2', 'Geri gelen bağlamda WebGL sürer')
+    await seek(page, 0)
+    assert(!(await painted(canvas)).equals(restored), 'Geri gelen bağlamda sahne evreyi izler')
+    // Never given back: the stage moves to the Canvas 2D painter on a new canvas and keeps working.
+    await loseContext(canvas, false)
+    canvas = page.locator('.spread .guide-stage .exhibit-canvas[data-renderer="canvas2d"]')
+    await canvas.waitFor({ state: 'attached', timeout: 8000 })
+    assert.equal(await canvas.getAttribute('data-context'), 'software')
+    const soft = await painted(canvas)
+    await seek(page, 4)
+    assert(!(await painted(canvas)).equals(soft), 'Yazılım çizicisine geçen sahne evreyi izler')
+    assert.equal(await page.locator('.spread .exhibit-missing').count(), 0, 'Bağlam kaybı sahneyi açılamadı durumuna düşürmemeli')
+    assert.equal(await page.locator('.spread canvas').count(), 1)
+
+    // The bench in its learning views: Parçalar (taken apart), then Montaj, across a lost and restored context.
+    await page.goto(address('ilk-72-saat/su'))
+    await ready(page, 'ilk-72-saat/su')
+    await freeMode(page)
+    let bench = page.locator('.lesson-free .bench-canvas[data-renderer]')
+    await bench.waitFor({ state: 'visible' })
+    await page.locator('.lesson-free [data-view="parts"]').click()
+    await waitData(bench, 'mode', 'parts')
+    await page.locator('.lesson-free .part-explode').click()
+    await waitData(bench, 'explode', '1.00')
+    const apart = await painted(bench)
+    await loseContext(bench, true)
+    await page.locator('.lesson-free .part-colour').click()
+    await waitData(bench, 'colour', 'on')
+    const coloured = await painted(bench)
+    assert(coloured.length > 1000 && !coloured.equals(apart), 'Geri gelen bağlamda renk kodu çizilmeli')
+    assert.equal(await bench.getAttribute('data-renderer'), 'webgl2')
+    await page.locator('.lesson-free [data-view="build"]').click()
+    await waitData(bench, 'step', '1')
+    const stepOne = await painted(bench)
+    await page.locator('.lesson-free .build-next').click()
+    await waitData(bench, 'step', '2')
+    assert(!(await painted(bench)).equals(stepOne), 'Geri gelen bağlamda montaj adımı çizilmeli')
+    // Then lost for good: the Canvas 2D painter takes the bench over, in the same view and step.
+    await loseContext(bench, false)
+    bench = page.locator('.lesson-free .bench-canvas[data-renderer="canvas2d"]')
+    await bench.waitFor({ state: 'attached', timeout: 8000 })
+    assert.equal(await bench.getAttribute('data-mode'), 'build')
+    await waitData(bench, 'context', 'software')
+    const softStep = await painted(bench)
+    await page.locator('.lesson-free .build-prev').click()
+    await waitData(bench, 'step', '1')
+    assert(!(await painted(bench)).equals(softStep), 'Yazılım çizicisinde montaj adımı değişmeli')
+    await page.locator('.lesson-free [data-view="parts"]').click()
+    await waitData(bench, 'mode', 'parts')
+    await bench.evaluate(el => el.dispatchEvent(new Event('bench-part-anchors')))
+    assert(Object.keys(JSON.parse(await bench.getAttribute('data-anchors'))).length >= 3, 'Yazılım çizicisinde parçalara dokunulabilmeli')
+    assert.equal(await page.locator('.lesson-free .exhibit-missing').count(), 0)
+    assert.equal(await page.locator('.spread canvas').count(), 1)
+
+    // The shaft alignment model: lost and restored, it keeps its place and draws again.
+    await page.goto(address('cark-makine/mil-yatak'))
+    await ready(page, 'cark-makine/mil-yatak')
+    await freeMode(page)
+    const orbit = page.locator('.lesson-free .orbit-canvas')
+    await orbit.waitFor({ state: 'visible' })
+    await loseContext(orbit, true)
+    await page.locator('.lesson-free .orbit-explode').click()
+    assert(await page.locator('.lesson-free .alignment-orbit').isVisible(), 'Mil modeli bağlam geri gelince yerinde kalmalı')
+    assert((await painted(orbit)).length > 1000)
+    await page.close()
+  } finally {
+    await context.close()
+  }
+  console.log('WebGL bağlam kaybı: sahne, düzeneğin Parçalar ve Montaj görünümleri ve mil modeli geri gelen bağlamla yeniden çizildi; geri gelmeyince sahne ve düzenek yazılım çizicisiyle sürdü.')
+}
+
 async function offline() {
   const context = await browser.newContext({ reducedMotion: 'reduce' })
   const old = { lastPage: 'dijital-sistemler/program', solved: ['ilk-72-saat/gozlem'], camp: { stock: 13 } }
@@ -771,7 +873,7 @@ try {
     try { await run(desktop) } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   await desktop.close()
-  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['Telefonda parçalar', partsPhone], ['WebGL olmadan çizim', software], ['Çizim bağlamı olmadan', noRenderer], ['Çevrimdışı açılış', offline]]) {
+  for (const [name, run] of [['3B sahneler', models], ['Otomatik oynatma', autoplay], ['Telefon', phone], ['Telefonda parçalar', partsPhone], ['WebGL olmadan çizim', software], ['Çizim bağlamı olmadan', noRenderer], ['WebGL bağlam kaybı', contextLoss], ['Çevrimdışı açılış', offline]]) {
     try { await run() } catch (error) { missedChecks.push(name + ' · ' + error.message.split('\n')[0]) }
   }
   assert.deepEqual([...missedChecks, ...identicalScenes.map(key => key + ' · Anlatım boyunca 3B sahne değişmedi.'), ...errors], [], 'Tarayıcı doğrulaması')

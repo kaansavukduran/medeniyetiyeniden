@@ -2,6 +2,9 @@ import { ACESFilmicToneMapping, OrthographicCamera, WebGLRenderer } from 'three'
 import { trackDrag } from '../drag'
 import { makeAlignmentModel } from './alignment-model'
 
+/** As src/exhibits/stage.ts `contextWaitMs`; not imported, so this view does not load the bench modules. */
+const contextWaitMs = 3000
+
 const initialAzimuth = .58
 const initialElevation = .47
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
@@ -39,11 +42,14 @@ export function connectAlignmentView(figure: HTMLElement, unavailable: () => voi
   let last = 0
   let inView = true
   let disposed = false
+  // A lost WebGL context: drawing waits for the browser to restore it (contextWaitMs), else the controls carry on alone.
+  let contextLost = false
+  let contextTimer = 0
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
   function render(time: number) {
     frame = 0
-    if (disposed || !inView || figure.hidden || !figure.isConnected) return
+    if (disposed || contextLost || !inView || figure.hidden || !figure.isConnected) return
     const mix = still.matches ? 1 : 1 - Math.exp(-clamp(time - last, 14, 34) / 78)
     last = time
     const follow = (value: number, target: number) => Math.abs(value - target) < .002 ? target : value + (target - value) * mix
@@ -60,7 +66,7 @@ export function connectAlignmentView(figure: HTMLElement, unavailable: () => voi
     if (azimuth !== targetAzimuth || elevation !== targetElevation || lift !== second || spread !== Number(exploded)) schedule()
   }
   function schedule() {
-    if (frame || disposed || !inView || figure.hidden) return
+    if (frame || disposed || contextLost || !inView || figure.hidden) return
     frame = requestAnimationFrame(render)
   }
   const resize = new ResizeObserver(() => {
@@ -118,18 +124,32 @@ export function connectAlignmentView(figure: HTMLElement, unavailable: () => voi
     if (disposed) return
     disposed = true
     cancelAnimationFrame(frame)
+    window.clearTimeout(contextTimer)
+    canvas.removeEventListener('webglcontextlost', lost)
+    canvas.removeEventListener('webglcontextrestored', restored)
     resize.disconnect()
     visibility.disconnect()
     model.dispose()
     renderer.dispose()
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
   }
-  canvas.addEventListener('webglcontextlost', event => {
-    if (disposed) return
+  function lost(event: Event) {
     event.preventDefault()
-    dispose()
-    unavailable()
-  }, { once: true })
+    contextLost = true
+    canvas.dataset.context = 'lost'
+    cancelAnimationFrame(frame)
+    frame = 0
+    window.clearTimeout(contextTimer)
+    contextTimer = window.setTimeout(() => { dispose(); unavailable() }, contextWaitMs)
+  }
+  function restored() {
+    window.clearTimeout(contextTimer)
+    contextLost = false
+    canvas.dataset.context = 'restored'
+    schedule()
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', restored)
   return {
     update([a, b]: number[]) {
       first = a

@@ -64,21 +64,41 @@ export function cardMarkup(part: LearnPart, list: LearnPart[]) {
   return html
 }
 
+const number = String.raw`\d+(?:[.,]\d+)?`
+const unit = String.raw`(?:mm|cm|m|L)`
+/** A size such as "18 mm", "60 × 30 cm", "2 adet 12 cm çaplı" or "1 m uzunluğunda". */
+const measure = new RegExp(String.raw`(?:^|\s)(?:\d+\s+adet\s+)?${number}\s*${unit}?(?:\s*×\s*${number}\s*${unit}?)*\s*${unit}(?=\s|$)(?:\s+(?:çaplı|uzunluğunda|boy))?`, 'g')
+
+/**
+ * The Malzeme listesi's short noun for a part: its `bomName`, else the market name or first material
+ * without sizes, counts, a parenthesis or a second choice when long ("18 mm kontrplak, 60 × 30 cm" is
+ * "Kontrplak"). The card still gives the full text.
+ */
+export function bomName(part: LearnPart) {
+  const make = part.make
+  if (!make) return ''
+  if (make.bomName) return make.bomName
+  const full = make.source?.names[0] ?? make.materials?.[0] ?? ''
+  let name = full.split(/,\s(?=.*\d)|\s\(|\s·\s|;\s/)[0]
+  name = name.replace(measure, ' ').replace(/^\s*\d+\s+(?:adet\s+)?(?=[a-zçğıöşü])/, '').replace(/\s+/g, ' ').trim()
+  if (name.length > 28) {
+    const cut = name.indexOf(' ya da ')
+    if (cut > 3) name = name.slice(0, cut)
+  }
+  if (!name) name = full
+  return name.charAt(0).toLocaleUpperCase('tr') + name.slice(1)
+}
+
 /** The bill of materials: one row per part, then the tools of the whole job. */
 export function bomMarkup(list: LearnPart[]) {
   const count = (mode: MakeMode) => list.filter(part => part.make?.mode === mode).length
-  const main = (part: LearnPart) => {
-    const make = part.make
-    if (!make) return ''
-    return make.source?.names[0] ?? make.materials?.[0] ?? ''
-  }
   const tools: string[] = []
   for (const part of list) for (const tool of part.make?.tools ?? []) if (!tools.some(seen => seen.toLocaleLowerCase('tr') === tool.toLocaleLowerCase('tr'))) tools.push(tool)
   return '<p class="bom-sum">' + list.length + ' parça · ' + (['diy', 'mod', 'buy'] as const).map(mode => pathNames[mode].name + ' ' + count(mode)).join(' · ') + '</p>' +
     '<table class="bom"><thead><tr><th scope="col">Parça</th><th scope="col">Yol</th><th scope="col">Adet</th><th scope="col">Piyasadaki adı ya da ana malzeme</th></tr></thead><tbody>' +
     list.map(part => '<tr data-part="' + part.id + '"><td><button type="button" class="bom-open" data-part="' + part.id + '">' + swatch(part.color) + escapeHtml(part.name) +
       '</button></td><td>' + (part.make ? '<span class="path-tag" data-path="' + part.make.mode + '">' + pathNames[part.make.mode].name + '</span>' : '') + '</td><td>' +
-      escapeHtml(part.make?.qty ?? '1') + '</td><td>' + escapeHtml(main(part)) + '</td></tr>').join('') + '</tbody></table>' +
+      escapeHtml(part.make?.qty ?? '1') + '</td><td>' + escapeHtml(bomName(part)) + '</td></tr>').join('') + '</tbody></table>' +
     (tools.length ? '<p class="bom-tools"><strong>Bütün iş için araçlar</strong> ' + escapeHtml(tools.join(', ')) + '</p>' : '')
 }
 

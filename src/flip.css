@@ -24,8 +24,11 @@
   background: linear-gradient(to bottom left, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
 .flip-zone-prev::after { left: 0; top: 0; transform-origin: 0 0;
   background: linear-gradient(to top left, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
-.flip-zone:hover::before, .flip-zone.flip-hint::before, .flip-zone:focus-visible::before { transform: scale(.55); }
-.flip-zone:hover::after, .flip-zone.flip-hint::after, .flip-zone:focus-visible::after { transform: scale(.35); }
+/* :focus-visible on its own line: Chrome 83 drops a whole selector list holding a pseudo-class it does not know. */
+.flip-zone:hover::before, .flip-zone.flip-hint::before { transform: scale(.55); }
+.flip-zone:focus-visible::before { transform: scale(.55); }
+.flip-zone:hover::after, .flip-zone.flip-hint::after { transform: scale(.35); }
+.flip-zone:focus-visible::after { transform: scale(.35); }
 @media (hover: none) {
   .flip-zone:hover::before, .flip-zone:hover::after { transform: scale(0); }
 }

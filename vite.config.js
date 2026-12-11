@@ -22,9 +22,12 @@ export default defineConfig({
       },
     },
   }],
-  // The Android 11 offline release test runs on WebView 83.
+  // The Android 11 offline release test runs on WebView 83. The scripts are lowered to ES2019 (no `?.`,
+  // `??`, class fields or logical assignment), which every target reads; dynamic import() and
+  // import.meta stay (Chrome 63 and 64). scripts/compat-scan.mjs checks the output after each build.
   build: {
-    target: ['chrome83', 'edge107', 'firefox104', 'safari16'],
+    target: ['es2019', 'chrome83'],
+    cssTarget: ['chrome83'],
     rollupOptions: {
       output: {
         manualChunks(id) {
