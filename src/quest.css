@@ -1,43 +1,44 @@
-/* Quest layer for benches and camp boards. Uses the custom properties from style.css. */
-.quest-head { margin: 0 0 4px; }
+/* Quest layer for benches and camp boards. Uses the tokens from src/tokens.css. */
+.quest-head { margin: 0 0 6px; }
 .quest-task {
-  display: block; margin: 0;
-  padding: 9px 11px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 4px;
-  background: #fbf7ea; color: var(--ink); font-weight: 650; line-height: 1.4;
+  display: block; margin: 0; max-width: var(--measure);
+  padding: 8px 12px; border: var(--rule) solid var(--color-line); border-left: 4px solid var(--color-accent); border-radius: var(--radius-1);
+  background: var(--color-bg); color: var(--color-ink); font-weight: 600; line-height: 1.45;
 }
 .quest-badge {
-  display: inline-block; margin: 0 6px 2px 0; padding: 1px 7px; border-radius: 3px; background: var(--green); color: var(--paper);
-  font: 700 .72rem/1.6 ui-monospace, monospace; letter-spacing: .03em;
+  display: inline-block; margin: 0 8px 2px 0; padding: 0 6px; border: var(--rule) solid var(--color-accent); border-radius: var(--radius-1);
+  color: var(--color-accent); font: 600 .78rem/1.5 var(--font-label); letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px;
 }
-.quest-done .quest-task { border-left-color: #8a7a45; background: #f3eedd; font-weight: 560; color: var(--muted); }
-.quest-done .quest-badge { background: #6f6233; }
-.quest-free { margin: 6px 0 0; color: var(--muted); font-size: .88rem; }
-.quest-status { min-height: 0; margin: 0 0 8px; font-size: .93rem; }
+.quest-done .quest-task { border-left-color: var(--color-brass); font-weight: 400; color: var(--color-muted); }
+.quest-done .quest-badge { border-color: var(--color-brass); color: var(--color-brass); }
+.quest-free { margin: 6px 0 0; color: var(--color-muted); font-size: .9rem; }
+.quest-status { min-height: 0; margin: 0 0 8px; font-size: .95rem; max-width: var(--measure); }
 .quest-status:empty { display: none; }
-.quest-status[data-tone="hint"] { padding: 8px 11px; border-radius: 4px; background: #f4e5d2; color: #5a3a24; }
-.quest-status[data-tone="praise"] { padding: 8px 11px; border-radius: 4px; background: #dfe9d6; color: #224232; font-weight: 650; }
+.quest-status[data-tone="hint"] { padding: 6px 11px; border-left: 4px solid var(--color-brass); color: var(--color-ink); }
+.quest-status[data-tone="praise"] { padding: 6px 11px; border-left: 4px solid var(--color-accent); color: var(--color-ink); font-weight: 600; }
 .quest-given { opacity: .72; }
 .quest-given input, .quest-given select { cursor: not-allowed; }
 .bench .form-actions .quest-check, .camp-board .form-actions .primary { min-width: 96px; }
 .quest-check, .quest-retry, .camp-handoff-send { min-height: 44px; }
 .bench-toggle select:disabled { opacity: .8; }
 
-/* "Kendin dene" 3D scene, driven by the controls below it (src/exhibits/bench.ts). */
-.bench-stage { margin: 8px 0 10px; border: 1px solid #bdb59b; border-radius: 5px; overflow: hidden; background: #162e2a; }
+/* "Kendin dene" 3D scene, driven by the controls below it (src/exhibits/bench.ts). The stage and its bar
+   keep the stage colour in both themes; the views' panels under it are printed on the page. */
+.bench-stage { margin: 8px 0 12px; border: var(--rule) solid var(--color-ink); border-radius: var(--radius-2); overflow: hidden; background: var(--color-surface); }
 .bench-stage[hidden] { display: none !important; }
 .bench-stage .exhibit-surface { height: clamp(210px, 23vw, 300px); }
 .bench-stage .exhibit-toolbar { min-height: 40px; }
-.bench-stage .exhibit-hint { flex: 1 1 auto; min-width: 0; color: #f0e9d4; }
+.bench-stage .exhibit-hint { flex: 1 1 auto; min-width: 0; color: var(--stage-muted); }
 .hint-short { display: none; }
 /* With the view switch in the bar, the short hint leaves it room on every width. */
 .bench-stage.has-views .hint-long { display: none; }
 .bench-stage.has-views .hint-short { display: inline; }
 /* The quest cue lives in the stage's bar, never over the model. Its slot keeps one width, so nothing moves when it shows. */
-.bench-cue { flex: none; min-width: 8.6em; margin: 0 0 0 10px; padding: 4px 10px; border-radius: 4px; text-align: center;
-  font: 700 .86rem/1.3 var(--body); pointer-events: none; white-space: nowrap; visibility: hidden; }
+.bench-cue { flex: none; min-width: 8.6em; margin: 0 0 0 10px; padding: 3px 10px; border-radius: var(--radius-1); text-align: center;
+  font: 600 .88rem/1.3 var(--font-label); pointer-events: none; white-space: nowrap; visibility: hidden; }
 .bench-cue[data-tone="good"], .bench-cue[data-tone="bad"] { visibility: visible; }
-.bench-cue[data-tone="good"] { background: #2f6b47; color: #f3fbe8; box-shadow: inset 0 0 0 1px #8fc59f; }
-.bench-cue[data-tone="bad"] { background: #8f3424; color: #fff0e2; box-shadow: inset 0 0 0 1px #e09a84; }
+.bench-cue[data-tone="good"] { background: var(--stage-accent); color: var(--stage-ground); }
+.bench-cue[data-tone="bad"] { background: var(--stage-signal); color: var(--stage-ground); }
 /* A cue the stage had to place itself (no bar around it) still stays clear of the top-centre signs. */
 .bench-surface > .bench-cue { position: absolute; z-index: 1; right: 8px; bottom: 8px; margin: 0; }
 @media (max-width: 939px) {
@@ -53,134 +54,138 @@
 }
 
 /* The stage's views and their tools (src/exhibits/bench.ts): the switch sits in the bar, the tools open under the model. */
-.bench-modes { display: flex; flex: none; margin-left: 8px; border: 1px solid #6f8b80; border-radius: 5px; overflow: hidden; }
-.bench-modes button { min-height: 32px; padding: 4px 10px; border: 0; border-left: 1px solid #6f8b80; background: #24403a; color: #f3ead2;
-  font: 600 .8rem/1.2 var(--body); cursor: pointer; white-space: nowrap; }
+.bench-modes { display: flex; flex: none; margin-left: 8px; border: var(--rule) solid var(--stage-muted); border-radius: var(--radius-2); overflow: hidden; }
+.bench-modes button { min-height: 32px; padding: 4px 10px; border: 0; border-left: var(--rule) solid var(--stage-muted); background: transparent; color: var(--stage-ink);
+  font: 600 .88rem/1.2 var(--font-label); cursor: pointer; white-space: nowrap; }
 .bench-modes button:first-child { border-left: 0; }
-.bench-modes button[aria-pressed="true"] { background: #e7c780; color: #1c2a26; }
-.bench-modes button:focus-visible { outline: 3px solid #e7c780; outline-offset: -3px; }
+.bench-modes button:hover { background: var(--stage-line); }
+.bench-modes button[aria-pressed="true"] { background: var(--stage-ink); color: var(--stage-ground); }
+.bench-modes button:focus-visible { outline: 3px solid var(--stage-brass); outline-offset: -3px; }
 .mode-short { display: none; }
-.bench-parts, .bench-bom, .bench-build, .bench-loading { padding: 6px 10px 9px; background: #1b332e; border-top: 1px solid #6b82724d; color: #f0e9d4; }
+.bench-parts, .bench-bom, .bench-build, .bench-loading { padding: 8px 12px 10px; background: var(--color-surface); border-top: var(--rule) solid var(--color-ink); color: var(--color-ink); }
 .bench-parts[hidden], .bench-bom[hidden], .bench-build[hidden], .bench-loading[hidden] { display: none; }
-.bench-loading { margin: 0; font-size: .86rem; }
+.bench-loading { margin: 0; font-size: .9rem; color: var(--color-muted); }
 .part-tools { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -3px 4px; }
 .part-tools button, .part-chip, .build-nav button {
-  margin: 3px; padding: 5px 10px; min-height: 34px; border: 1px solid #6f8b80; border-radius: 4px;
-  background: #24403a; color: #f3ead2; font: 600 .82rem/1.2 var(--body); cursor: pointer;
+  margin: 3px; padding: 5px 10px; min-height: 34px; border: var(--rule) solid var(--color-muted); border-radius: var(--radius-2);
+  background: transparent; color: var(--color-ink); font: 600 .88rem/1.2 var(--font-label); cursor: pointer;
 }
-.part-tools button[aria-pressed="true"] { background: #e7c780; border-color: #e7c780; color: #1c2a26; }
-.part-tools button:focus-visible, .part-chip:focus-visible, .part-close:focus-visible, .build-nav button:focus-visible, .build-step:focus-visible { outline: 3px solid #e7c780; outline-offset: 1px; }
+.part-tools button:hover, .part-chip:hover, .build-nav button:hover:not(:disabled) { background: var(--color-bg); }
+.part-tools button[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-surface); }
+.part-tools button:focus-visible, .part-chip:focus-visible, .part-close:focus-visible, .build-nav button:focus-visible, .build-step:focus-visible { outline: 3px solid var(--color-brass); outline-offset: 1px; }
 .part-list { display: flex; flex-wrap: wrap; margin: 0 -3px; }
-.part-chip { display: inline-flex; align-items: center; padding: 4px 9px 4px 6px; min-height: 32px; font-weight: 560; }
-.part-chip[aria-pressed="true"] { background: #f3ead2; color: #1c2a26; border-color: #f3ead2; }
-/* The way to have a part: Kendin yap (green), Uyarla (blue), Hazır al (sand). Always written out, never colour alone. */
-.path-tag, .path-badge { display: inline-block; flex: none; padding: 1px 6px; border-radius: 3px; font: 700 .7rem/1.5 var(--body); letter-spacing: .01em; white-space: nowrap; }
+.part-chip { display: inline-flex; align-items: center; padding: 4px 9px 4px 6px; min-height: 32px; font-weight: 400; }
+.part-chip[aria-pressed="true"] { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 600; }
+/* The way to have a part: Kendin yap, Uyarla, Hazır al. Always written out, never colour alone; told apart by the line around it. */
+.path-tag, .path-badge { display: inline-block; flex: none; padding: 0 5px; border: var(--rule) solid currentColor; border-radius: var(--radius-1); font: 600 .74rem/1.45 var(--font-label); letter-spacing: .02em; white-space: nowrap; }
 .part-chip .path-tag { margin-left: 7px; }
-.path-tag[data-path="diy"], .path-badge[data-path="diy"] { background: #cfe8c4; color: #1d4a2a; }
-.path-tag[data-path="mod"], .path-badge[data-path="mod"] { background: #cfe0f4; color: #1d3c63; }
-.path-tag[data-path="buy"], .path-badge[data-path="buy"] { background: #eadcbc; color: #5a3f14; }
-.part-swatch { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px #0000004d; }
-.part-empty { margin: 6px 2px 0; color: #c9c3ad; font-size: .82rem; }
+.path-tag[data-path="diy"], .path-badge[data-path="diy"] { color: var(--color-accent); }
+.path-tag[data-path="mod"], .path-badge[data-path="mod"] { color: var(--color-ink); border-style: dashed; }
+.path-tag[data-path="buy"], .path-badge[data-path="buy"] { color: var(--color-brass); }
+.part-swatch { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; border-radius: var(--radius-1); border: var(--rule) solid var(--color-ink); }
+.part-empty { margin: 6px 2px 0; color: var(--color-muted); font-size: .88rem; }
 .part-empty[hidden] { display: none; }
-.part-card { margin: 8px 0 2px; padding: 9px 11px; border-radius: 4px; background: #f8f1df; color: #1f2b27; border-left: 5px solid #e7c780; }
+.part-card { margin: 8px 0 2px; padding: 10px 12px; border: var(--rule) solid var(--color-line); border-left: 4px solid var(--color-accent); border-radius: var(--radius-1); background: var(--color-bg); color: var(--color-ink); }
 .part-card[hidden] { display: none; }
 .part-head { display: flex; align-items: flex-start; }
-.part-head .part-swatch { width: 16px; height: 16px; margin-top: 2px; }
-.part-name { flex: 1 1 auto; margin: 0; font-size: .95rem; }
-.part-group { color: #5c665f; font-size: .8rem; font-weight: 500; margin-left: 4px; }
-.part-close { flex: none; width: 32px; height: 32px; margin: -5px -6px 0 6px; border: 0; border-radius: 4px; background: transparent; color: #33423c; font-size: 1.3rem; line-height: 1; cursor: pointer; }
-.part-card p { margin: 6px 0 0; font-size: .88rem; line-height: 1.42; }
-.part-card b { color: #3f5a4c; }
-.part-detail { margin-top: 6px; font-size: .86rem; }
-.part-detail summary { cursor: pointer; color: #3f5a4c; font-weight: 650; }
+.part-head .part-swatch { width: 16px; height: 16px; margin-top: 5px; }
+.part-name { flex: 1 1 auto; margin: 0; font: 700 1.05rem/1.3 var(--font-text); }
+.part-group { color: var(--color-muted); font: 400 .82rem/1.3 var(--font-label); margin-left: 4px; letter-spacing: .04em; text-transform: uppercase; }
+.part-close { flex: none; width: 36px; height: 36px; margin: -6px -8px 0 6px; border: 0; border-radius: var(--radius-2); background: transparent; color: var(--color-ink); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.part-close:hover { background: var(--color-line); }
+.part-card p { margin: 6px 0 0; font-size: .93rem; line-height: 1.5; max-width: var(--measure); }
+.part-card b { color: var(--color-ink); font-weight: 600; }
+.part-detail { margin-top: 6px; font-size: .9rem; }
+.part-detail summary { cursor: pointer; color: var(--color-accent); font: 600 .88rem/1.4 var(--font-label); }
 /* The card's sections: Ne işe yarar, Yapılabilir mi, Nasıl yapılır, Nereden temin edilir, Nasıl bağlanır, Güvenlik. */
-.card-sec { margin: 9px 0 0; padding: 7px 0 0; border-top: 1px solid #d9cdb0; }
-.card-sec h4 { margin: 0; color: #2f4a3e; font: 750 .8rem/1.3 var(--body); letter-spacing: .03em; text-transform: uppercase; }
-.make-meta span { display: inline-block; margin: 2px 10px 0 0; font-size: .82rem; color: #33423c; }
-.make-meta .path-badge { margin-right: 10px; font-size: .76rem; color: inherit; }
-.make-meta .path-badge[data-path="diy"] { color: #1d4a2a; }
-.make-meta .path-badge[data-path="mod"] { color: #1d3c63; }
-.make-meta .path-badge[data-path="buy"] { color: #5a3f14; }
-.make-steps { margin: 6px 0 0; padding: 0 0 0 22px; font-size: .88rem; line-height: 1.42; }
+.card-sec { margin: 10px 0 0; padding: 6px 0 0; border-top: var(--rule) solid var(--color-line); }
+.card-sec h4 { margin: 0; color: var(--color-muted); font: 600 .78rem/1.4 var(--font-label); letter-spacing: .08em; text-transform: uppercase; }
+.make-meta span { display: inline-block; margin: 2px 10px 0 0; font: .86rem/1.4 var(--font-label); color: var(--color-ink); }
+.make-meta .path-badge { margin-right: 10px; font-size: .78rem; }
+.make-steps { margin: 6px 0 0; padding: 0 0 0 22px; font-size: .93rem; line-height: 1.5; max-width: var(--measure); }
 .make-steps li { margin: 3px 0 0; }
-.copy-chip, .connect { display: inline-flex; align-items: center; max-width: 100%; margin: 3px 6px 0 0; padding: 3px 8px; min-height: 30px; border: 1px solid #b9ab86;
-  border-radius: 4px; background: #fffaf0; color: #1f2b27; font: 600 .8rem/1.25 var(--body); text-align: left; cursor: pointer; vertical-align: middle; }
+.make-steps li::marker { color: var(--color-accent); font-family: var(--font-label); font-weight: 600; }
+.copy-chip, .connect { display: inline-flex; align-items: center; max-width: 100%; margin: 4px 6px 0 0; padding: 3px 8px; min-height: 32px; border: var(--rule) solid var(--color-muted);
+  border-radius: var(--radius-2); background: transparent; color: var(--color-ink); font: 400 .86rem/1.25 var(--font-label); text-align: left; cursor: pointer; vertical-align: middle; }
 .copy-chip span { -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
-.copy-chip::after { content: "⧉"; margin-left: 6px; color: #6b6a5c; }
-.copy-chip[data-copied]::after { content: "✓"; color: #2f6b47; }
-.connect:hover, .copy-chip:hover { border-color: #3f5a4c; }
-.copy-chip:focus-visible, .connect:focus-visible, .card-nav button:focus-visible, .bom-open:focus-visible { outline: 3px solid #b8892d; outline-offset: 1px; }
-.card-safety { margin-top: 10px; padding: 7px 9px; border: 1px solid #d47a68; border-radius: 4px; background: #fbe3dc; }
-.card-safety h4 { color: #8f3424; }
-.card-safety p { color: #5a1d12; }
-.card-nav { display: flex; justify-content: space-between; margin: 10px 0 0; }
-.card-nav button { padding: 5px 10px; min-height: 34px; border: 1px solid #b9ab86; border-radius: 4px; background: #efe5cc; color: #1f2b27;
-  font: 600 .82rem/1.2 var(--body); cursor: pointer; }
+.copy-chip::after { content: "⧉"; margin-left: 6px; color: var(--color-muted); }
+.copy-chip[data-copied]::after { content: "✓"; color: var(--color-accent); }
+.connect:hover, .copy-chip:hover { border-color: var(--color-ink); background: var(--color-surface); }
+.copy-chip:focus-visible, .connect:focus-visible, .card-nav button:focus-visible, .bom-open:focus-visible { outline: 3px solid var(--color-brass); outline-offset: 1px; }
+/* Safety: the signal colour, a plain rule, no fill, no shadow. */
+.card-safety { margin-top: 12px; padding: 7px 10px 8px; border: var(--rule) solid var(--color-signal); border-radius: var(--radius-1); background: transparent; }
+.card-safety h4 { color: var(--color-signal); }
+.card-safety p { color: var(--color-ink); }
+.card-nav { display: flex; justify-content: space-between; margin: 12px 0 0; }
+.card-nav button { padding: 5px 12px; min-height: 36px; border: var(--rule-strong) solid var(--color-ink); border-radius: var(--radius-2); background: transparent; color: var(--color-ink);
+  font: 600 .88rem/1.2 var(--font-label); cursor: pointer; }
+.card-nav button:hover:not(:disabled) { background: var(--color-line); }
 .card-nav button + button { margin-left: 8px; }
 .card-nav button:disabled { opacity: .45; cursor: default; }
-.part-card a { color: #1d4f7a; }
-/* Malzeme listesi: one row per part, a tap opens its card. */
-.bom-sum { margin: 2px 0 6px; font-size: .84rem; color: #e6dfc8; }
-.bom { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .84rem; line-height: 1.35; }
-.bom th { padding: 4px 5px; text-align: left; color: #e7c780; font-size: .74rem; font-weight: 700; border-bottom: 1px solid #6f8b80; }
+.part-card a { color: var(--color-accent); }
+/* Malzeme listesi: one row per part, a tap opens its card. A ruled table, heavy rule on top. */
+.bom-sum { margin: 2px 0 8px; font: .9rem/1.4 var(--font-label); color: var(--color-muted); }
+.bom { width: 100%; table-layout: fixed; border-collapse: collapse; border-top: var(--rule-strong) solid var(--color-ink); font-size: .9rem; line-height: 1.4; }
+.bom th { padding: 5px 6px; text-align: left; color: var(--color-muted); font: 600 .74rem/1.3 var(--font-label); letter-spacing: .03em; text-transform: uppercase; border-bottom: var(--rule) solid var(--color-ink); }
 .bom th:nth-child(1) { width: 32%; }
 .bom th:nth-child(2) { width: 20%; }
 .bom th:nth-child(3) { width: 11%; }
-.bom td { padding: 5px; vertical-align: top; border-bottom: 1px solid #6b82724d; overflow-wrap: break-word; word-wrap: break-word; }
+.bom td { padding: 6px; vertical-align: top; border-bottom: var(--rule) solid var(--color-line); overflow-wrap: break-word; word-wrap: break-word; }
 .bom tr[data-part] { cursor: pointer; }
-.bom tr[data-part]:hover td { background: #24403a; }
-.bom-open { display: inline; padding: 0; border: 0; background: transparent; color: #f3ead2; font: 650 .84rem/1.35 var(--body); text-align: left; cursor: pointer; }
+.bom tr[data-part]:hover td { background: var(--color-bg); }
+.bom-open { display: inline; padding: 0; border: 0; background: transparent; color: var(--color-ink); font: 600 .9rem/1.4 var(--font-text); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-line); text-underline-offset: .2em; }
+.bom-open:hover { text-decoration-color: var(--color-ink); }
 .bom-open .part-swatch { vertical-align: -1px; }
 .bom .path-tag { white-space: normal; }
-.bom-tools { margin: 8px 0 0; font-size: .84rem; line-height: 1.42; }
-.bom-tools strong { color: #e7c780; margin-right: 4px; }
-.part-tip { position: absolute; z-index: 2; padding: 3px 8px; border-radius: 4px; background: #192f2c; color: #fff1ca;
-  font: 600 .8rem/1.3 var(--body); pointer-events: none; white-space: nowrap; box-shadow: 0 2px 6px #0006; }
+.bom-tools { margin: 10px 0 0; font-size: .9rem; line-height: 1.5; }
+.bom-tools strong { color: var(--color-muted); font: 600 .78rem/1.4 var(--font-label); letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+.part-tip { position: absolute; z-index: 2; padding: 3px 8px; border: var(--rule) solid var(--stage-muted); border-radius: var(--radius-1); background: var(--color-stage); color: var(--stage-ink);
+  font: 600 .84rem/1.3 var(--font-label); pointer-events: none; white-space: nowrap; }
 .part-tip[hidden] { display: none; }
 /* "Montaj sırası": what is needed, the step control, the steps, the check and the stop line. */
-.bench-build p { margin: 4px 0; font-size: .86rem; line-height: 1.42; }
-.bench-build strong { color: #e7c780; margin-right: 4px; }
+.bench-build p { margin: 4px 0; font-size: .92rem; line-height: 1.5; max-width: var(--measure); }
+.bench-build strong { color: var(--color-muted); font: 600 .78rem/1.4 var(--font-label); letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
 .build-nav { display: flex; align-items: center; margin: 4px -3px; }
 .build-nav button { flex: none; }
 .build-nav button:disabled { opacity: .45; cursor: default; }
-.build-progress { flex: 1 1 auto; margin: 0 8px !important; text-align: center; font-weight: 700; }
-.build-line { display: block; height: 4px; margin: 5px 0 0; border-radius: 2px; background: #3a564e; overflow: hidden; }
-.build-line span { display: block; height: 100%; background: #e7c780; transition: width .3s; }
-.build-steps { margin: 4px 0 6px; padding: 0; list-style: none; counter-reset: build; }
+.bench-build .build-progress { flex: 1 1 auto; margin: 0 8px; text-align: center; font: 600 .92rem/1.3 var(--font-label); }
+.build-line { display: block; height: 4px; margin: 5px 0 0; border-radius: var(--radius-1); background: var(--color-line); overflow: hidden; }
+.build-line span { display: block; height: 100%; background: var(--color-accent); transition: width var(--dur-2); }
+.build-steps { margin: 6px 0 8px; padding: 0; list-style: none; counter-reset: build; }
 .build-steps > li { counter-increment: build; }
-.build-step { display: block; width: 100%; margin: 2px 0; padding: 6px 8px 6px 34px; position: relative; border: 1px solid transparent; border-radius: 4px;
-  background: transparent; color: #c9c3ad; font: 500 .86rem/1.4 var(--body); text-align: left; cursor: pointer; }
-.build-step::before { content: counter(build); position: absolute; left: 8px; top: 6px; width: 19px; height: 19px; border-radius: 50%;
-  background: #3a564e; color: #f3ead2; font-size: .74rem; font-weight: 700; line-height: 19px; text-align: center; }
-.build-steps li[data-state="done"] .build-step { color: #e6dfc8; }
-.build-steps li[data-state="done"] .build-step::before { background: #6f8b80; }
-.build-steps li[data-state="now"] .build-step { background: #f8f1df; border-color: #e7c780; color: #1f2b27; font-weight: 600; }
-.build-steps li[data-state="now"] .build-step::before { background: #e7c780; color: #1c2a26; }
-.build-steps li[data-state="next"] .build-step { opacity: .62; }
-.build-parts { margin: 0 0 6px 34px; padding: 0; list-style: none; }
+.build-step { display: block; width: 100%; margin: 2px 0; padding: 6px 8px 6px 36px; position: relative; border: var(--rule) solid transparent; border-radius: var(--radius-2);
+  background: transparent; color: var(--color-muted); font: 400 .93rem/1.45 var(--font-text); text-align: left; cursor: pointer; }
+.build-step:hover { background: var(--color-bg); }
+.build-step::before { content: counter(build); position: absolute; left: 8px; top: 7px; width: 20px; height: 20px; border: var(--rule) solid var(--color-muted); border-radius: var(--radius-1);
+  color: var(--color-muted); font: 600 .8rem/18px var(--font-label); text-align: center; }
+.build-steps li[data-state="done"] .build-step { color: var(--color-ink); }
+.build-steps li[data-state="done"] .build-step::before { border-color: var(--color-ink); color: var(--color-ink); }
+.build-steps li[data-state="now"] .build-step { background: var(--color-bg); border-color: var(--color-ink); border-left: 4px solid var(--color-accent); color: var(--color-ink); font-weight: 600; }
+.build-steps li[data-state="now"] .build-step::before { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); left: 5px; }
+.build-parts { margin: 0 0 6px 36px; padding: 0; list-style: none; }
 /* The current step's joins in full; a finished step keeps its joins, small and dim; later steps wait. */
 .build-steps li[data-state="next"] .build-parts { display: none; }
-.build-steps li[data-state="done"] .build-parts { margin-bottom: 3px; opacity: .74; }
-.build-steps li[data-state="done"] .build-part { margin-top: 2px; font-size: .76rem; line-height: 1.32; }
-.build-part { display: flex; align-items: flex-start; margin: 5px 0 0; font-size: .82rem; line-height: 1.4; color: #f0e9d4; }
-.build-part .part-swatch { margin-top: 3px; }
-.build-part b { color: #e7c780; }
-.build-stop { color: #ffd9c9; }
-.build-stop strong { color: #ffb39b !important; }
+.build-steps li[data-state="done"] .build-parts { margin-bottom: 3px; opacity: .8; }
+.build-steps li[data-state="done"] .build-part { margin-top: 2px; font-size: .8rem; line-height: 1.35; }
+.build-part { display: flex; align-items: flex-start; margin: 5px 0 0; font-size: .88rem; line-height: 1.45; color: var(--color-ink); }
+.build-part .part-swatch { margin-top: 4px; }
+.build-part b { color: var(--color-ink); font-weight: 600; }
+.build-stop { padding: 6px 10px; border: var(--rule) solid var(--color-signal); border-radius: var(--radius-1); color: var(--color-ink); }
+.build-stop strong { color: var(--color-signal) !important; }
 /* A part the quest state does not draw right now. */
-.part-chip[data-absent], .build-part[data-absent] { opacity: .55; font-style: italic; }
-.build-absent { margin: 6px 0 0; font-size: .86rem; color: #d8d0b8; }
+.part-chip[data-absent], .build-part[data-absent] { opacity: .6; font-style: italic; }
+.build-absent { margin: 6px 0 0; font-size: .9rem; color: var(--color-muted); }
 .build-absent[hidden] { display: none; }
 /* The view switch takes the bar's first row; the hint and the cue share the second. */
 .bench-stage.has-views .exhibit-toolbar { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .bench-stage.has-views .bench-modes { order: -1; flex: 1 1 100%; margin: 0 0 6px; }
 .bench-stage.has-views .bench-modes button { flex: 1 1 auto; min-height: 36px; padding: 4px 6px; }
 @media (max-width: 560px) {
-  .bench-parts, .bench-bom, .bench-build { padding: 4px 8px 6px; }
+  .bench-parts, .bench-bom, .bench-build { padding: 6px 8px 8px; }
   .bench-stage.has-views .mode-long { display: none; }
   .bench-stage.has-views .mode-short { display: inline; }
   .build-parts { margin-left: 8px; }
-  .bom { font-size: .8rem; }
+  .bom { font-size: .86rem; }
   .bom th:nth-child(1) { width: 34%; }
   .bom th:nth-child(2) { width: 22%; }
   .bom th:nth-child(3) { width: 12%; }

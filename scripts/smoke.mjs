@@ -155,7 +155,7 @@ try {
     for (let i = 3; i < pixels.length; i += 4 * 97) if (pixels[i]) painted++
     const stage = document.querySelector('.flip-under .exhibit-surface')
     return { layer: !!document.querySelector('.flip-layer') && !!back && getComputedStyle(back).visibility === 'visible' && !!document.querySelector('.flip-back .leaf'),
-      painted, stage: !!stage && stage.getBoundingClientRect().height > 150 && getComputedStyle(stage).backgroundImage.includes('gradient') }
+      painted, stage: !!stage && stage.getBoundingClientRect().height > 150 && !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(stage).backgroundColor) }
   })
   check('corner drag shows a real curl overlay mid-drag', curl.layer)
   check('the turning sheet carries the 3D frame and the next page shows its 3D stage frame', curl.painted > 50 && curl.stage, JSON.stringify(curl))
@@ -412,6 +412,98 @@ try {
   const awayFrames = await drawn(stream.page)
   check('390x844 a live bench scrolled off screen draws nothing', away && awayFrames === 0, away + ' · ' + awayFrames)
   await stream.context.close()
+
+  // Design system (1.10.0): the self-hosted typefaces really render Turkish text, both colour themes keep every
+  // visible text readable, and a phone never scrolls sideways in either theme.
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [1440, 390]) {
+      const phoneView = width < 940 ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}
+      const look = await open(browser, '#/cark-makine/disli-orani', { view: { colorScheme: scheme, ...phoneView } })
+      const label = scheme + ' ' + width + ' px'
+      if (scheme === 'dark') {
+        // Emulated after load too, as the device would switch while the book is open.
+        await look.page.emulateMedia({ colorScheme: 'dark' })
+      }
+      const theme = await look.page.evaluate(() => ({
+        bg: getComputedStyle(document.body).backgroundColor,
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+        leaf: getComputedStyle(document.querySelector('.spread .leaf')).backgroundColor,
+      }))
+      const expected = scheme === 'dark' ? { bg: 'rgb(20, 26, 22)', leaf: 'rgb(28, 36, 31)' } : { bg: 'rgb(243, 236, 219)', leaf: 'rgb(250, 246, 236)' }
+      check(label + ': the page uses the ' + scheme + ' tokens', theme.bg === expected.bg && theme.leaf === expected.leaf && theme.scheme === scheme, JSON.stringify(theme))
+      if (scheme === 'light' && width === 1440) {
+        const fonts = await look.page.evaluate(async () => {
+          await document.fonts.ready
+          const sample = 'ğüşıöçİĞŞ'
+          await Promise.all(['400 17px "Source Serif 4"', '700 17px "Source Serif 4"', '600 14px "IBM Plex Sans Condensed"'].map(font => document.fonts.load(font, sample)))
+          const faces = [...document.fonts].filter(face => /Source Serif 4|IBM Plex Sans Condensed/.test(face.family))
+          const loaded = faces.filter(face => face.status === 'loaded').map(face => face.family.replace(/"/g, '') + ' ' + face.weight + ' ' + face.style + ' ' + (/U\+0*100-/i.test(face.unicodeRange) ? 'latin-ext' : 'latin'))
+          // A canvas measures the sample with the web font and with the fallback alone: equal widths would mean fallback.
+          const ctx = document.createElement('canvas').getContext('2d')
+          const width = font => { ctx.font = font; return ctx.measureText(sample + ' ' + sample.toUpperCase()).width }
+          return {
+            loaded,
+            serif: document.fonts.check('400 17px "Source Serif 4"', sample) && Math.abs(width('400 17px "Source Serif 4", serif') - width('400 17px serif')) > 1,
+            label: document.fonts.check('600 14px "IBM Plex Sans Condensed"', sample) && Math.abs(width('600 14px "IBM Plex Sans Condensed", sans-serif') - width('600 14px sans-serif')) > 1,
+            body: getComputedStyle(document.querySelector('.spread .lead')).fontFamily,
+            tab: getComputedStyle(document.querySelector('.spread .manual-tab')).fontFamily,
+            heading: document.querySelector('.spread h1').textContent,
+          }
+        })
+        const need = ['Source Serif 4 400 normal latin', 'Source Serif 4 400 normal latin-ext', 'Source Serif 4 700 normal latin', 'Source Serif 4 700 normal latin-ext',
+          'IBM Plex Sans Condensed 600 normal latin', 'IBM Plex Sans Condensed 600 normal latin-ext']
+        check('Turkish text (ğüşıöçİĞŞ) renders in Source Serif 4 and IBM Plex Sans Condensed, not a fallback', need.every(face => fonts.loaded.includes(face)) && fonts.serif && fonts.label &&
+          /^"?Source Serif 4/.test(fonts.body) && /^"?IBM Plex Sans Condensed/.test(fonts.tab), JSON.stringify({ missing: need.filter(face => !fonts.loaded.includes(face)), serif: fonts.serif, label: fonts.label, body: fonts.body }))
+      }
+      // Open Kendin dene with a part card, so the card, the stage bar and the quest are measured too.
+      await look.page.click('.spread [data-mode="free"]')
+      await look.page.locator('.spread .bench-modes button').first().waitFor({ state: 'visible', timeout: 8000 })
+      const readable = []
+      for (const view of [1, 2, 3]) {
+        await look.page.evaluate(index => document.querySelectorAll('.spread .bench-modes button')[index].click(), view)
+        await look.page.waitForSelector(['', '.spread .bench-parts .part-chip', '.spread .bench-bom .bom', '.spread .bench-build .build-step'][view], { timeout: 8000 })
+        if (view === 1) await look.page.evaluate(() => document.querySelector('.spread .part-chip').click())
+        await look.page.waitForTimeout(200)
+        readable.push(await look.page.evaluate(() => {
+          const channel = value => { value /= 255; return value <= .03928 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4 }
+          const parse = text => (text.match(/[\d.]+/g) || []).map(Number)
+          const lum = ([r, g, b]) => .2126 * channel(r) + .7152 * channel(g) + .0722 * channel(b)
+          const ground = element => {
+            for (let node = element; node; node = node.parentElement) {
+              const colour = parse(getComputedStyle(node).backgroundColor)
+              if (colour.length === 3 || (colour.length === 4 && colour[3] >= .9)) return colour
+            }
+            return parse(getComputedStyle(document.body).backgroundColor)
+          }
+          const fails = []
+          let lowest = 99
+          for (const element of document.querySelectorAll('.top, .spread .leaf:not(.is-face) *')) {
+            const own = [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())
+            if (!own || element.closest('[hidden], :disabled, .sr-only, .flip-stage, canvas')) continue
+            const box = element.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            if (!box.width || !box.height || style.visibility === 'hidden' || Number(style.opacity) < 1) continue
+            const fg = parse(style.color), bg = ground(element)
+            const [high, low] = [lum(fg), lum(bg)].sort((a, b) => b - a)
+            const ratio = (high + .05) / (low + .05)
+            const size = parseFloat(style.fontSize), bold = Number(style.fontWeight) >= 700
+            const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5
+            lowest = Math.min(lowest, ratio)
+            if (ratio < need) fails.push(element.className + ' "' + element.textContent.trim().slice(0, 24) + '" ' + ratio.toFixed(2))
+          }
+          return { lowest: Number(lowest.toFixed(2)), fails: fails.slice(0, 6) }
+        }))
+      }
+      check(label + ': every visible text meets WCAG AA contrast in the Parçalar, Malzeme and Montaj views', readable.every(view => !view.fails.length),
+        'lowest ' + readable.map(view => view.lowest).join(' / ') + ' ' + readable.flatMap(view => view.fails).join(' | '))
+      if (width < 940) {
+        const overflow = await look.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        check(label + ': no horizontal scroll with the Montaj view open', overflow <= 0, String(overflow))
+      }
+      await shot(look.page, 'theme-' + scheme + '-' + width)
+      await look.context.close()
+    }
+  }
 
   // The old sprite preview route is gone; the query string opens the book as usual.
   const old = await open(browser, '', { query: '?atlas=1' })

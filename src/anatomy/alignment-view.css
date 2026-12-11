@@ -1,10 +1,10 @@
 .alignment-orbit {
   position: relative;
   margin: 0;
-  color: #fcf0d4;
-  background: #192521;
-  border: 1px solid #426255;
-  border-radius: 8px;
+  color: var(--stage-ink);
+  background: var(--color-stage);
+  border: var(--rule) solid var(--color-ink);
+  border-radius: var(--radius-2);
   overflow: hidden;
 }
 .orbit-title {
@@ -12,18 +12,18 @@
   justify-content: space-between;
   align-items: baseline;
   padding: 13px 12px 9px;
-  border-bottom: 1px solid #4a5e51;
+  border-bottom: var(--rule) solid var(--stage-line);
 }
 .orbit-title strong {
   margin-right: 10px;
-  font: 700 clamp(1.04rem, 2.3vw, 1.38rem)/1.15 var(--display);
+  font: 700 clamp(1.04rem, 2.1vw, 1.3rem)/1.2 var(--font-text);
 }
 .orbit-title { position: relative; }
-.orbit-title span { color: #e6c58c; font-variant-numeric: tabular-nums; }
+.orbit-title span { color: var(--stage-brass); font-family: var(--font-label); font-variant-numeric: tabular-nums; }
 /* The quest cue takes the place of the turn mark in the title bar, never over the model. */
 .orbit-title .bench-cue { position: absolute; right: 10px; top: 50%; margin: 0; transform: translateY(-50%); min-width: 0; }
 .orbit-title .bench-cue[data-tone="good"] ~ .orbit-turns, .orbit-title .bench-cue[data-tone="bad"] ~ .orbit-turns { visibility: hidden; }
-.orbit-loading { display: none; position: absolute; z-index: 1; top: 80px; right: 12px; left: 12px; margin: 0; text-align: center; color: #fff2d4; }
+.orbit-loading { display: none; position: absolute; z-index: 1; top: 80px; right: 12px; left: 12px; margin: 0; text-align: center; color: var(--stage-ink); }
 .alignment-orbit[aria-busy="true"] .orbit-loading { display: block; }
 .alignment-orbit[aria-busy="true"] .orbit-canvas, .alignment-orbit[aria-busy="true"] .orbit-tools { visibility: hidden; }
 .orbit-canvas {
@@ -32,35 +32,34 @@
   height: auto;
   /* compat-ok: Chrome 83 has no aspect-ratio; the canvas's width and height attributes (workbench.ts) give the same 1.51 shape. */
   aspect-ratio: 1.51;
-  background: radial-gradient(ellipse at 50% 57%, #486055, #293e35 53%, #14211c 100%);
+  background: var(--color-stage);
   cursor: grab;
   touch-action: pan-y;
 }
 .orbit-canvas:active { cursor: grabbing; }
-.orbit-canvas:focus-visible { outline: 2px solid #efcc87; outline-offset: -3px; }
+.orbit-canvas:focus-visible { outline: 2px solid var(--stage-brass); outline-offset: -3px; }
 /* Margins, not flex gap: Chrome 83 has no gap for flex boxes. */
-.orbit-tools { display: flex; flex-wrap: wrap; padding: 8px 4px 0 8px; border-top: 1px solid #4a5e51; }
+.orbit-tools { display: flex; flex-wrap: wrap; padding: 8px 4px 0 8px; border-top: var(--rule) solid var(--stage-line); }
 .orbit-tools button {
   margin: 0 4px 4px 0;
   min-inline-size: 44px;
   min-block-size: 44px;
   padding: 5px 8px;
-  color: #fff1d3;
-  background: #293b32;
-  border: 1px solid #718272;
-  border-radius: 4px;
-  font-size: .8rem;
-  font-weight: 650;
+  color: var(--stage-ink);
+  background: transparent;
+  border: var(--rule) solid var(--stage-muted);
+  border-radius: var(--radius-2);
+  font: 600 .88rem/1.2 var(--font-label);
 }
 .orbit-tools button:hover,
-.orbit-tools button[aria-pressed="true"] { background: #ead1a0; border-color: #ead1a0; color: #201a11; }
+.orbit-tools button[aria-pressed="true"] { background: var(--stage-ink); border-color: var(--stage-ink); color: var(--stage-ground); }
 .orbit-tools button[data-orbit-turn] { padding: 3px; font-size: 1.22rem; }
-.alignment-orbit figcaption { margin: 0; padding: 8px 12px; color: #e1d6bd; font-size: .84rem; }
+.alignment-orbit figcaption { margin: 0; padding: 8px 12px; color: var(--stage-muted); font: .86rem/1.35 var(--font-label); }
 .orbit-feedback .bench-reading {
   margin: 0;
   padding: 8px 12px 11px;
-  border-top: 1px solid #4a5e51;
-  color: #fff3d4;
+  border-top: var(--rule) solid var(--stage-line);
+  color: var(--stage-ink);
   font-size: .91rem;
   font-variant-numeric: tabular-nums;
 }

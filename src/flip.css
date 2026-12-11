@@ -1,5 +1,5 @@
-/* Page-curl overlay and grab zones for src/flip.ts. Colours follow the book's --paper / --line
-   variables; --flip-shadow (an "r, g, b" triplet) and --flip-back-tint may be overridden. */
+/* Page-curl overlay and grab zones for src/flip.ts. Colours follow the book's tokens (--color-surface,
+   --color-bg, --color-line, --sheen); --flip-shadow (an "r, g, b" triplet) and --flip-back-tint may be overridden. */
 
 .flip-zone {
   position: absolute; top: 0; bottom: 0; z-index: 5;
@@ -14,16 +14,16 @@
    the crease reveals paper underneath. Scales in from the corner. */
 .flip-zone::before, .flip-zone::after {
   content: ''; position: absolute; width: var(--flip-corner, 28px); height: var(--flip-corner, 28px);
-  transform: scale(0); transition: transform .18s ease-out; pointer-events: none;
+  transform: scale(0); transition: transform var(--dur-1, 120ms) ease-out; pointer-events: none;
 }
 .flip-zone-next::before { right: 0; bottom: 0; transform-origin: 100% 100%;
-  background: linear-gradient(to bottom right, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
+  background: linear-gradient(to bottom right, transparent 0, var(--color-bg, #f3ecdb) 36%, var(--color-line, #d6cbb0) 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
 .flip-zone-next::after { right: 0; top: 0; transform-origin: 100% 0;
-  background: linear-gradient(to top right, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
+  background: linear-gradient(to top right, transparent 0, var(--color-bg, #f3ecdb) 36%, var(--color-line, #d6cbb0) 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
 .flip-zone-prev::before { left: 0; bottom: 0; transform-origin: 0 100%;
-  background: linear-gradient(to bottom left, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
+  background: linear-gradient(to bottom left, transparent 0, var(--color-bg, #f3ecdb) 36%, var(--color-line, #d6cbb0) 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
 .flip-zone-prev::after { left: 0; top: 0; transform-origin: 0 0;
-  background: linear-gradient(to top left, transparent 0, #e9dfc8 36%, #d4c6a6 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
+  background: linear-gradient(to top left, transparent 0, var(--color-bg, #f3ecdb) 36%, var(--color-line, #d6cbb0) 49%, rgba(var(--flip-shadow, 75, 57, 40), .45) 50%, rgba(var(--flip-shadow, 75, 57, 40), .08) 56%, transparent 66%); }
 /* :focus-visible on its own line: Chrome 83 drops a whole selector list holding a pseudo-class it does not know. */
 .flip-zone:hover::before, .flip-zone.flip-hint::before { transform: scale(.55); }
 .flip-zone:focus-visible::before { transform: scale(.55); }
@@ -39,7 +39,7 @@
 /* Thin layered page edges outside the spread. */
 .flip-stack {
   position: absolute; top: 3px; bottom: 3px; z-index: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, var(--paper, #f6f1e5) 0 2px, var(--line, #dcd2ba) 2px 3px);
+  background: repeating-linear-gradient(90deg, var(--color-surface, #faf6ec) 0 2px, var(--color-line, #d6cbb0) 2px 3px);
 }
 .flip-stack-left { right: 100%; border-radius: 3px 0 0 3px; box-shadow: inset 1px 0 rgba(var(--flip-shadow, 75, 57, 40), .25); }
 .flip-stack-right { left: 100%; border-radius: 0 3px 3px 0; box-shadow: inset -1px 0 rgba(var(--flip-shadow, 75, 57, 40), .25); }
@@ -48,12 +48,12 @@
 .flip-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
 .flip-page { position: absolute; top: 0; }
 .flip-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.flip-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--paper, #f6f1e5); }
+.flip-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--color-surface, #faf6ec); }
 .flip-face > * { width: 100%; min-height: 100%; margin: 0; box-sizing: border-box; }
 .flip-under, .flip-front { overflow: hidden; }
 .flip-front, .flip-back { will-change: transform; }
 .flip-back { transform-origin: 0 0; visibility: hidden; }
-.flip-tint { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--flip-back-tint, rgba(120, 96, 58, .09)); }
+.flip-tint { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--flip-back-tint, rgba(var(--flip-shadow, 75, 57, 40), .07)); }
 .flip-cast { position: absolute; top: 0; left: 0; width: 100%; height: 100%; visibility: hidden; }
 
 .flip-strip { position: absolute; top: 0; left: 0; height: 100px; transform-origin: 0 0; will-change: transform; }
@@ -66,7 +66,7 @@
    a gentle darkening toward the free edge. */
 .flip-back-shade {
   background: linear-gradient(to bottom, rgba(var(--flip-shadow, 75, 57, 40), .34) 0, rgba(var(--flip-shadow, 75, 57, 40), .1) 4%,
-    rgba(255, 252, 242, .38) 13%, rgba(255, 252, 242, .1) 32%, rgba(255, 252, 242, 0) 52%, rgba(var(--flip-shadow, 75, 57, 40), .1) 100%);
+    rgba(var(--sheen, 255, 252, 242), .38) 13%, rgba(var(--sheen, 255, 252, 242), .1) 32%, rgba(var(--sheen, 255, 252, 242), 0) 52%, rgba(var(--flip-shadow, 75, 57, 40), .1) 100%);
 }
 /* Soft shadow the flap casts beyond its free edge. */
 .flip-cast-shade {

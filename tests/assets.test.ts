@@ -15,3 +15,14 @@ test('the interactive book ships no painted plates, sprite sheets or 2D scene ar
     assert.doesNotMatch(source, /\.webp|art\/atlas|art\/diagrams/, name)
   }
 })
+
+test('every self-hosted typeface file is declared, precached offline and licensed', () => {
+  const fonts = list('public/fonts/').filter(name => name.endsWith('.woff2')).sort()
+  const tokens = readFileSync(fileURLToPath(new URL('src/tokens.css', root)), 'utf8')
+  const worker = readFileSync(fileURLToPath(new URL('public/sw.js', root)), 'utf8')
+  const declared = [...tokens.matchAll(/url\('\/fonts\/([^']+)'\)/g)].map(match => match[1]).sort()
+  assert.deepEqual(declared, fonts)
+  for (const name of fonts) assert.ok(worker.includes("'" + name.replace(/\.woff2$/, '') + "'"), name + ' is precached by the service worker')
+  for (const licence of ['OFL-source-serif-4.txt', 'OFL-ibm-plex-sans-condensed.txt']) assert.ok(list('public/fonts/').includes(licence), licence)
+  assert.match(readFileSync(fileURLToPath(new URL('CREDITS.md', root)), 'utf8'), /Source Serif 4[\s\S]*IBM Plex Sans Condensed/)
+})

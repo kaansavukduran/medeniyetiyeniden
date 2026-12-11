@@ -29,7 +29,7 @@ export function campOf(page: Page) {
 export function navigation(current: Entry, progress: Progress) {
   return plannedChapters.map((name, index) => {
     const chapter = chapters[index]
-    const number = String(index + 1).padStart(2, '0')
+    const number = String(index + 1)
     if (!chapter) return '<li class="planned"><span class="chapter-number">' + number + '</span><span>' + escape(name) + '</span><span class="chapter-progress">Hazırlanıyor</span></li>'
     // quest progress: begin
     const done = chapter.pages.filter(candidate => progress.solved.includes(chapter.id + '/' + candidate.id)).length
@@ -69,9 +69,12 @@ const sourceLink = (source: { label: string; url: string }) => '<a href="' + esc
 /** Chapter line, title, lead and the always visible stop condition. */
 function headMarkup(index: number, withStop = true) {
   const { chapter, page } = entries[index]
-  return '<div class="context"><a href="' + href(firstOf(chapter)) + '">' + escape(chapter.title) + '</a><span>' +
-    (chapter.pages.indexOf(page) + 1) + ' / ' + chapter.pages.length + '</span></div>' +
-    '<h1 tabindex="-1">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' + (withStop ? stopMarkup(page) : '')
+  const chapterNumber = chapters.indexOf(chapter) + 1
+  const pageNumber = chapter.pages.indexOf(page) + 1
+  // The section number (chapter.page) is drawn by CSS from data-sec, so the heading's text stays the page title.
+  return '<div class="context"><a href="' + href(firstOf(chapter)) + '">Bölüm ' + chapterNumber + ' · ' + escape(chapter.title) + '</a><span>' +
+    pageNumber + ' / ' + chapter.pages.length + '</span></div>' +
+    '<h1 tabindex="-1" data-sec="' + chapterNumber + '.' + pageNumber + '">' + escape(page.title) + '</h1><p class="lead">' + escape(page.lesson) + '</p>' + (withStop ? stopMarkup(page) : '')
 }
 
 const stopMarkup = (page: Page) => '<p class="stop-line"><strong>Durma koşulu</strong> ' + escape(page.card.stop) + '</p>'
@@ -127,6 +130,15 @@ function playMarkup(index: number) {
   return guideMarkup(entries[index].key) + '<div class="lesson-free" hidden>' + activity + story + '</div>'
 }
 
+/** The book's one credit line, at its end: the typefaces and their licence (CREDITS.md has the full list). */
+function colophon(index: number) {
+  if (index !== entries.length - 1) return ''
+  const base = import.meta.env.BASE_URL
+  const licence = (file: string, name: string) => '<a href="' + base + 'fonts/' + file + '" target="_blank" rel="noopener">' + name + '</a>'
+  return '<p class="colophon">Yazı tipleri: ' + licence('OFL-source-serif-4.txt', 'Source Serif 4') + ' (Source Serif 4 Project Authors) ve ' +
+    licence('OFL-ibm-plex-sans-condensed.txt', 'IBM Plex Sans Condensed') + ' (IBM), SIL Open Font License 1.1.</p>'
+}
+
 const folio = (number: number, side: 'left' | 'right') => '<span class="folio folio-' + side + '" aria-hidden="true">' + number + '</span>'
 
 /** One leaf of an entry. `single` holds both halves in reading order for narrow screens. */
@@ -137,9 +149,9 @@ export function leafMarkup(index: number, kind: LeafKind) {
       '</div>' + folio(numbers.left, 'left') + '</section>'
   }
   if (kind === 'play') {
-    return '<section class="leaf leaf-play" aria-label="Üç boyutlu anlatım ve uygulama"><div class="leaf-body">' + playMarkup(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
+    return '<section class="leaf leaf-play" aria-label="Üç boyutlu anlatım ve uygulama"><div class="leaf-body">' + playMarkup(index) + colophon(index) + '</div>' + folio(numbers.right, 'right') + '</section>'
   }
-  return '<section class="leaf leaf-single"><div class="leaf-body">' + headMarkup(index, false) + playMarkup(index) + manualMarkup(index, true) + '</div></section>'
+  return '<section class="leaf leaf-single"><div class="leaf-body">' + headMarkup(index, false) + playMarkup(index) + manualMarkup(index, true) + colophon(index) + '</div></section>'
 }
 
 /** Corner controls; they sit over the page corners the reader can also drag or tap. */

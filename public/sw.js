@@ -16,8 +16,13 @@ self.addEventListener('install', event => {
     // The page's own scripts, styles and icons, the prefetched 3D scene modules (the guide scenes
     // and, since 1.9.5, the Kendin dene models live in the same studio chunk), the Kendin dene
     // learning data (since 1.9.10 one chunk per chapter, listed as rel="offline-module" links that
-    // only this worker fetches) and the display font, so every page opens offline. The book shows no painted art.
-    const urls = new Set(['fonts/source-serif.woff'])
+    // only this worker fetches) and the typefaces (since 1.10.0 every self-hosted woff2 file, listed here because the
+    // stylesheet asks for them only when a page uses that weight), so every page opens offline. The book shows no painted art.
+    const fonts = ['source-serif-4-latin-400-normal', 'source-serif-4-latin-ext-400-normal', 'source-serif-4-latin-400-italic',
+      'source-serif-4-latin-ext-400-italic', 'source-serif-4-latin-600-normal', 'source-serif-4-latin-ext-600-normal',
+      'source-serif-4-latin-700-normal', 'source-serif-4-latin-ext-700-normal', 'ibm-plex-sans-condensed-latin-400-normal',
+      'ibm-plex-sans-condensed-latin-ext-400-normal', 'ibm-plex-sans-condensed-latin-600-normal', 'ibm-plex-sans-condensed-latin-ext-600-normal']
+    const urls = new Set(fonts.map(name => 'fonts/' + name + '.woff2'))
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) urls.add(match[1])
     await Promise.all([...urls].map(async url => {
       const target = new URL(url, scope)
