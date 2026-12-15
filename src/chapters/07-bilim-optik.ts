@@ -62,7 +62,7 @@ export default {
       card: card('Öğretim senaryosu, saat, sıcaklık kaydı ve yetkili ürün rehberi.', [
         'Ürün için gerekli koşulu yetkili rehberden bul.',
         'Ölçüm noktasını ve kayıt sıklığını yaz. Kayıt kesintisini fark edecek kişiyi belirle.',
-        'Kesinti halinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.',
+        'Kesinti hâlinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.',
         'Bir ikinci kişiyle kayıt devrini sına. Gıda, sağlık malzemesi ve ölçüm ekipmanı ayrı işaretlensin.',
       ], 'Kayıt, koşulun ne zaman değiştiğini ve hangi ürünün değerlendirilmesi gerektiğini gösteriyor.', 'Ölçüm yoksa ürünün güvenli olduğunu görünüşe dayanarak varsayma.', 'Tıbbi ve gıda ürünleri için ürüne özel geçerli saklama talimatlarını kullan.'),
       history: note('Aşı depolarında sıcaklığı zamanıyla birlikte kaydeden cihazlar kullanılır. CDC’nin saklama rehberinde, sınır dışına çıkıldığında sürenin ve sıcaklıkların belgelenmesi istenir. Gerçek bir üründe kararı yetkili ekip ürünün kendi koşullarına göre verir.', 'CDC · Saklama ve taşıma sırasında sıcaklık kaydı', 'https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-5-vaccine-storage-and-handling.html'),

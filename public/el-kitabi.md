@@ -1,6 +1,6 @@
 # Medeniyeti Yeniden İnşa Etme El Kitabı
 
-Sürüm 1.10.0
+Sürüm 2.0.0
 
 İnteraktif kitaba eşlik eden teknik edisyon. Bir işe başlamadan önce önkoşulları ve durma koşulunu oku. Düşük riskli eğitim modelleriyle pratiği tekrarla ve başka birinin aynı sonucu elde etmesini sağla.
 
@@ -1807,7 +1807,7 @@ Yalıtım ısı geçişini yavaşlatır, soğutucu ısıyı başka yere taşır.
 
 1. Ürün için gerekli koşulu yetkili rehberden bul.
 2. Ölçüm noktasını ve kayıt sıklığını yaz. Kayıt kesintisini fark edecek kişiyi belirle.
-3. Kesinti halinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.
+3. Kesinti hâlinde etkilenmiş ürünü ayır ve yetkili değerlendirme iste.
 4. Bir ikinci kişiyle kayıt devrini sına. Gıda, sağlık malzemesi ve ölçüm ekipmanı ayrı işaretlensin.
 
 **Kurulmuş örnek** Örnek kayıt 4 °C’den 7 °C’ye çıkıyor. Değişim +3 °C. Saat, süre ve ürüne ait kayıt farkla birlikte değerlendirilir.
@@ -2306,7 +2306,7 @@ Bir yongada transistörler durumları denetler, metal yollar sinyali ve gücü t
 
 ### İleri sistemi çalışır halde devret
 
-Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hale gelir.
+Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hâle gelir.
 
 **Gerekenler** Kâğıt bağımlılık tablosu, bakım ve yedek kayıtları, bir eğitim senaryosu.
 

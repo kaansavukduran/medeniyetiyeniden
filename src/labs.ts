@@ -127,7 +127,7 @@ export const benches = {
       steps('Dere suyu', ['İçme kabına dök', 'Ayrı kaba al, işleme bırak', 'Kullanma, başka kaynak ara'], 1)],
     reading: ([fuel, lid, creek]) => [
       'Dere suyu içme kabına karıştı. Temiz su da artık güvenilir değil. ',
-      fuel ? 'Yakıt izli su ayrı kapta duruyor ama işlemle güvenli hale gelmeyebilir. ' : 'Dere suyu işlem bekleyen su olarak ayrı kapta duruyor. ',
+      fuel ? 'Yakıt izli su ayrı kapta duruyor ama işlemle güvenli hâle gelmeyebilir. ' : 'Dere suyu işlem bekleyen su olarak ayrı kapta duruyor. ',
       fuel ? 'Yakıt izli su kullanılmıyor. Güvenilir başka bir kaynak aranıyor. ' : 'Dere suyu bırakıldı. İz yokken ayrı kapta işleme alınabilirdi. ',
     ][creek] + (lid ? 'Kapalı içme suyu kabı taşıma sırasında korunuyor.' : 'Kap açık. Taşıma sırasında temiz su yeniden kirlenebilir.'),
     quest: {

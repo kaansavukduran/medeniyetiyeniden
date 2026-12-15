@@ -186,7 +186,7 @@ export default {
       materials: ['küçük temiz sehpa', 'etiket'],
       tools: ['kalem'],
       steps: ['Sehpayı raftan ayrı bir yere koy.', 'Sehpanın üstünü bezle sil.', 'Önüne “TÜKETİM” yaz.'],
-      check: 'Tezgâh ile raf arasında el uzanacak bir karışma yok.',
+      check: 'Tezgâh raftan ayrı duruyor, uzanan el iki yeri karıştırmıyor.',
       joins: 'Tahtanın öbür yanına, raftan uzak koy.',
       connects: ['tahta', 'sol-kap'],
       source: { names: ['sehpa', 'side table'], spec: 'Silinebilir yüzeyli olsun.', search: ['küçük sehpa'], where: ['mobilya mağazaları', 'ikinci el eşya satıcıları'] },

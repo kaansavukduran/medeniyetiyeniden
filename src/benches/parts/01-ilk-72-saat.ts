@@ -174,7 +174,7 @@ export default {
     {
       id: 'ayri', name: 'Ayrı kap', mass: 5.5, group: 'Kaplar', color: hue.green[0], explode: [0, 0, -1.2], stage: 1,
       plain: 'Dere suyunu içme suyundan ayrı tutan, işlem bekleyen kap.',
-      like: 'Kirli çamaşırların temizlerle karışmasın diye ayrı sepette durması gibidir.',
+      like: 'Kirli çamaşırların temizlerle karışmaması için ayrı sepette durması gibidir.',
       without: 'Dere suyu içme kabına karışır, temiz su da güvenilmez olur.',
       detail: 'Yakıt izi yokken dere suyu bu kapta işleme alınabilir. İz varsa ayrı kap da yetmez.',
     },

@@ -56,7 +56,7 @@ export default {
     {
       id: 'devir', title: 'İleri sistemi çalışır halde devret', theme: 'chip',
       story: 'Son defter açık. Atölyeden arşive uzanan her hizmetin bir sahibi, yedeği ve sınaması var.',
-      lesson: 'Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hale gelir.',
+      lesson: 'Bir topluluk hizmeti tekrar üretebiliyor, onarıyor, doğruluyor ve yeni kişiye devredebiliyorsa ilerleme kalıcı hâle gelir.',
       card: card('Kâğıt bağımlılık tablosu, bakım ve yedek kayıtları, bir eğitim senaryosu.', [
         'Hizmetin ihtiyaçlarını yaz. Enerji, malzeme, ölçüm, personel ve bilgi için ayrı bağlantı göster.',
         'Her bağlantı için bir kontrol, sorumlu ve yedek belirle.',
