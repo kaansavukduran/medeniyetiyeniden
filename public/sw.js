@@ -5,12 +5,16 @@ const version = new URL(self.location.href).searchParams.get('v') || 'dev'
 const prefix = 'medeniyet-'
 const cacheName = prefix + version
 const scope = new URL('./', self.location.href).href
+/** A navigation to the book itself (any hash or query), as opposed to the PDF or a licence text in the same scope. */
+const isBook = url => url.origin === self.location.origin && (url.pathname === new URL(scope).pathname || url.pathname === new URL('index.html', scope).pathname)
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName)
+    // Every file below must arrive. A failed install keeps the previous worker and its complete cache,
+    // and the browser tries this version again on a later visit; an incomplete cache would replace it.
     const shell = await fetch(scope, { cache: 'no-cache' })
-    if (!shell.ok) return
+    if (!shell.ok) throw new Error('Book page ' + shell.status)
     const html = await shell.clone().text()
     await cache.put(scope, shell)
     // The page's own scripts, styles and icons, the prefetched 3D scene modules (the guide scenes
@@ -27,20 +31,33 @@ self.addEventListener('install', event => {
     await Promise.all([...urls].map(async url => {
       const target = new URL(url, scope)
       if (target.origin !== self.location.origin) return
-      try {
-        const response = await fetch(target.href)
-        if (response.ok) await cache.put(target.href, response)
-      } catch { /* the rest still works offline; this file is fetched on first use */ }
+      const response = await fetch(target.href, { cache: 'no-cache' })
+      if (!response.ok) throw new Error(target.pathname + ' ' + response.status)
+      await cache.put(target.href, response)
     }))
   })())
   self.skipWaiting()
 })
 
+/**
+ * Caches of earlier versions are deleted as soon as no other book page is open. A page that was
+ * already open when this version took over still runs the earlier version's code and may ask for its
+ * hashed files (a 3D scene, a chapter's learning data), which are gone from the server; until it
+ * closes or reloads, those files still come from the earlier cache. `others` is how many open pages
+ * may remain: none on activation, one (the page being reloaded or replaced) on a navigation.
+ */
+async function dropEarlierCaches(others) {
+  const earlier = (await caches.keys()).filter(name => name.startsWith(prefix) && name !== cacheName)
+  if (!earlier.length) return
+  const open = await self.clients.matchAll({ type: 'window' })
+  if (open.length > others) return
+  await Promise.all(earlier.map(name => caches.delete(name)))
+}
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const names = await caches.keys()
-    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName).map(name => caches.delete(name)))
     await self.clients.claim()
+    await dropEarlierCaches(0)
   })())
 })
 
@@ -49,16 +66,20 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  // Pages go to the network first so a new release is picked up; the copy serves offline.
+  // Pages go to the network first so a new release is picked up; the copy serves offline. Only the
+  // book's own page refreshes the stored book page: the PDF or a licence text opened in a new tab is
+  // stored under its own address, never in the book's place.
   if (request.mode === 'navigate') {
+    const book = isBook(url)
+    if (book) event.waitUntil(dropEarlierCaches(1))
     event.respondWith((async () => {
       const cache = await caches.open(cacheName)
       try {
         const response = await fetch(request)
-        if (response.ok) await cache.put(scope, response.clone())
+        if (response.ok && response.type === 'basic') await cache.put(book ? scope : request, response.clone())
         return response
       } catch {
-        return (await cache.match(scope, { ignoreVary: true })) || (await cache.match(request, { ignoreVary: true })) || Response.error()
+        return (await cache.match(book ? scope : request, { ignoreVary: true, ignoreSearch: book })) || Response.error()
       }
     })())
     return
@@ -66,7 +87,7 @@ self.addEventListener('fetch', event => {
   // Everything else is cache first: hashed assets change their URL per release.
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)
-    const hit = await cache.match(request, { ignoreVary: true })
+    const hit = (await cache.match(request, { ignoreVary: true })) || (await caches.match(request, { ignoreVary: true }))
     if (hit) return hit
     const response = await fetch(request)
     if (response.ok && response.type === 'basic') await cache.put(request, response.clone())

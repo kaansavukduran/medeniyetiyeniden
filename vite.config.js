@@ -1,9 +1,20 @@
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 
+// The desktop and Android packages run under this Content-Security-Policy (src-tauri/tauri.conf.json).
+// The web build carries the same policy in a meta tag, so the browser tests see what the packages see.
+// A build for the packages (the Tauri CLI sets TAURI_ENV_PLATFORM) leaves it out: Tauri sends the policy
+// itself and adds what its own scripts need.
+const csp = JSON.parse(readFileSync(new URL('./src-tauri/tauri.conf.json', import.meta.url))).app.security.csp
+const forPackage = !!process.env.TAURI_ENV_PLATFORM
+
 export default defineConfig({
   base: './',
   plugins: [{
+    name: 'content-security-policy',
+    apply: (_, { command }) => command === 'build' && !forPackage,
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' }],
+  }, {
     name: 'offline-teaching-scenes',
     // The renderer is imported only on its lesson. The service worker reads these HTML
     // links to cache the same modules even if the reader goes offline from another page.

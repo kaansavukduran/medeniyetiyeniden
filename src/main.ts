@@ -7,6 +7,7 @@ import { connectCamp } from './camp-board'
 import { decodeProgress, markSolved, storageKey } from './state'
 import { connectTurner } from './turning'
 import type { Flip, FlipDirection } from './flip'
+import { reloadIfStale, watchRelease } from './update'
 import { connectLab } from './workbench'
 
 declare const __BOOK_VERSION__: string
@@ -237,6 +238,8 @@ function land(index: number, mode: HistoryMode, focus: boolean) {
   }
   progress.lastPage = entries[index].key
   save()
+  // A newer release took over this page: open the new page in the new release (src/update.ts).
+  if (reloadIfStale()) return
   render(index, focus)
 }
 
@@ -363,6 +366,7 @@ start()
 
 // Offline copy for the web build only: never in development, never inside the Tauri shells.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !('__TAURI_INTERNALS__' in window)) {
+  watchRelease(__BOOK_VERSION__)
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js?v=' + encodeURIComponent(__BOOK_VERSION__), { scope: './' }).catch(() => undefined)
   })

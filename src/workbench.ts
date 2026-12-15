@@ -2,6 +2,7 @@ import './quest.css'
 import { benches, format, questValues, type Bench, type LabName } from './labs'
 import type { connectAlignmentView } from './anatomy/alignment-view'
 import './anatomy/alignment-view.css'
+import { reloadIfStale } from './update'
 import type { BenchStage } from './exhibits/bench'
 
 /**
@@ -11,6 +12,24 @@ import type { BenchStage } from './exhibits/bench'
 export const benchStageMarkup = '<figure class="bench-stage" hidden aria-busy="true"><div class="exhibit-surface bench-surface"></div>' +
   '<figcaption class="exhibit-toolbar"><span class="exhibit-hint"><span class="hint-long">Kumandalar düzeneği değiştirir · sürükleyerek veya oklarla döndür</span>' +
   '<span class="hint-short">Sürükleyerek döndür</span></span><span class="bench-cue" aria-hidden="true"></span></figcaption></figure>'
+
+/**
+ * A screen reader hears a 3D canvas as one picture with a short name. The texts that say what the scene
+ * shows now (the task, the live reading, the inspected camp site, a guide's step) describe it, so the
+ * reader gets the same facts as the picture. A replacement canvas (WebGL lost, src/exhibits/stage.ts)
+ * copies the attribute.
+ */
+export function describeScene(canvas: Element | null, root: Element | null, selectors: string[]) {
+  if (!canvas || !root) return
+  const ids: string[] = []
+  selectors.forEach(selector => {
+    const element = root.querySelector(selector)
+    if (!element) return
+    if (!element.id) element.id = 'scene-text-' + selector.replace(/\W+/g, '')
+    ids.push(element.id)
+  })
+  if (ids.length) canvas.setAttribute('aria-describedby', ids.join(' '))
+}
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
 
@@ -53,8 +72,9 @@ export function connectBenchStage(figure: HTMLElement, key: string, values: () =
       }
       figure.hidden = false
       figure.removeAttribute('aria-busy')
+      describeScene(surface.querySelector('canvas'), figure.closest('fieldset'), ['.quest-text', '.bench-reading', '.camp-inspect'])
       stage.set(now.values, now.extra, now.solved)
-    }).catch(() => { loading = false; if (active) unavailable() })
+    }).catch(() => { loading = false; if (active && !reloadIfStale()) unavailable() })
   }
   return {
     show(on: boolean) {
@@ -376,7 +396,7 @@ export function connectLab(root: HTMLElement, name: LabName, options: LabOptions
         orbit.removeAttribute('aria-busy')
         paint()
       }
-    }).catch(() => { if (!disposed) showOrbitFallback() })
+    }).catch(() => { if (!disposed && !reloadIfStale()) showOrbitFallback() })
   }
   return {
     setExample(next: number[]) {

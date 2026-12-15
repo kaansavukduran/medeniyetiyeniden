@@ -7,6 +7,8 @@ import { digitalGuides } from './digital'
 import type { openStudio } from '../exhibits/studio'
 import './player.css'
 import { frameSource, hasFrame, keepFrames, storeFrame } from '../frames'
+import { reloadIfStale } from '../update'
+import { describeScene } from '../workbench'
 
 export const guides: Record<string, GuidedLesson> = {
   ...fieldGuides, ...mechanicalGuides, ...infrastructureGuides, ...scienceGuides, ...digitalGuides,
@@ -168,6 +170,7 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
     void import('../exhibits/studio').then(({openStudio}) => {
       if (disposed || studio || home.hidden) return
       studio = openStudio(surface,key,seek,()=>{userControlled=true;stop()},unavailable)
+      describeScene(surface.querySelector('canvas'), player, ['.guide-counter', '.guide-caption h2', '.guide-caption p', '.guide-reading span:last-child'])
       if (detail.getAttribute('aria-pressed') === 'true') studio.zoom(true)
       hint.textContent = key.endsWith('/odak') ? 'Ekranı rayda taşı · Sahneyi sürükle' : 'Sürükleyerek döndür'
       staged = true
@@ -176,7 +179,7 @@ export function connectGuide(root: HTMLElement, key: string, activateFree: (posi
       autoStart()
       frameSource(drawNeighbour)
       frameNeighbours()
-    }).catch(unavailable)
+    }).catch(() => { if (!reloadIfStale()) unavailable() })
   }
   // Once the scene is up and the browser is idle, draw the neighbours' first frames for the page curl.
   // A page turned before then asks for the frame at once (src/frames.ts `frameSource`).

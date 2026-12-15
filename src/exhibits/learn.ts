@@ -15,7 +15,13 @@ export const pathNames: Record<MakeMode, { name: string; tag: string; how: strin
   buy: { name: 'Hazır al', tag: 'Al', how: '' },
 }
 
-const swatch = (color: string) => '<span class="part-swatch" style="background:' + color + '"></span>'
+// The colour is set through the CSSOM (paintSwatches), not a style attribute: the desktop and Android
+// packages run under a Content-Security-Policy without 'unsafe-inline', which drops style attributes.
+export const swatch = (color: string) => '<span class="part-swatch" data-color="' + escapeHtml(color) + '"></span>'
+/** Colours every swatch written by `swatch` inside `root`. Call after setting the markup. */
+export function paintSwatches(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.part-swatch[data-color]').forEach(element => { element.style.backgroundColor = element.dataset.color! })
+}
 const line = (label: string, text: string | undefined) => text ? '<p><b>' + label + ' · </b>' + escapeHtml(text) + '</p>' : ''
 const section = (id: string, title: string, body: string, extra = '') =>
   body ? '<section class="card-sec' + extra + '" data-sec="' + id + '"><h4>' + title + '</h4>' + body + '</section>' : ''

@@ -45,7 +45,7 @@ export function openStudio(surface:HTMLElement,key:string,seek:(n:number)=>void,
   const raycaster=new Raycaster()
   const ndc=new Vector2()
   // A lost WebGL context may come back, or the stage moves to Canvas 2D on a new canvas (keepContext).
-  let {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne')
+  let {canvas,gpu,cpu}=makeCanvas('Döndürülebilir üç boyutlu sahne. Odaktayken oklar döndürür, Home ilk açıya döndürür.')
   surface.textContent = ''
   surface.append(canvas)
   let azimuth=initialAzimuth, elevation=.42, zoom=1

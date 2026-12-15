@@ -18,6 +18,7 @@
 import { Box3, type Object3D, OrthographicCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
 import { Kit, type BenchExhibit, type BenchView, type Sign } from './kit'
 import { disposeTree, drawn, keepContext, legibleText, lightScene, makeCanvas } from './stage'
+import { reloadIfStale } from '../update'
 import { liveBudgetMs, liveFrameMs } from './motion'
 import { buildMs, ease, explodeMs, stageOrder, type BenchPart, type BuildGuide, type LearnPart, type Make } from './parts'
 import type { PartRig } from './takeapart'
@@ -99,7 +100,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
   const sun = lightScene(scene)
   const camera = new OrthographicCamera(-6, 6, 4, -4, .1, 80)
   // A lost WebGL context may come back, or the stage moves to Canvas 2D on a new canvas (keepContext).
-  let { canvas, gpu, cpu } = makeCanvas('Döndürülebilir üç boyutlu düzenek')
+  let { canvas, gpu, cpu } = makeCanvas('Döndürülebilir üç boyutlu düzenek. Odaktayken oklar döndürür, Home ilk açıya döndürür.')
   canvas.classList.add('bench-canvas')
   canvas.dataset.learn = 'idle'
   canvas.dataset.colour = 'off'
@@ -437,6 +438,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
         return list.length > 0
       }, () => {
         learn = undefined
+        if (reloadIfStale()) return false
         canvas.dataset.learn = 'failed'
         panel.failed()
         return false
@@ -646,10 +648,11 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
         }
         if (!guide) views.find(button => button.dataset.view === 'build')?.remove()
         listBox.innerHTML = list.map(part => '<button type="button" class="part-chip" data-part="' + part.id + '" aria-pressed="false">' +
-          '<span class="part-swatch" style="background:' + part.color + '"></span>' + escapeHtml(part.name) + ui!.pathTag(part) + '</button>').join('')
+          ui!.swatch(part.color) + escapeHtml(part.name) + ui!.pathTag(part) + '</button>').join('')
         chips = [...listBox.querySelectorAll<HTMLButtonElement>('.part-chip')]
         bom.innerHTML = ui!.bomMarkup(list)
         if (guide) how.innerHTML = ui!.stepsMarkup(guide, list)
+        for (const box of [listBox, bom, how]) ui!.paintSwatches(box)
         items = [...how.querySelectorAll<HTMLElement>('.build-steps > li')]
       },
       show() {
@@ -685,6 +688,7 @@ export function openBench(surface: HTMLElement, key: string, initial: number[], 
         shownCard = part.id
         card.style.borderLeftColor = part.color
         card.innerHTML = ui!.cardMarkup(part, list)
+        ui!.paintSwatches(card)
       },
       tip(id: string, x: number, y: number) {
         const part = list.find(item => item.id === id)

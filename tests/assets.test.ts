@@ -26,3 +26,13 @@ test('every self-hosted typeface file is declared, precached offline and license
   for (const licence of ['OFL-source-serif-4.txt', 'OFL-ibm-plex-sans-condensed.txt']) assert.ok(list('public/fonts/').includes(licence), licence)
   assert.match(readFileSync(fileURLToPath(new URL('CREDITS.md', root)), 'utf8'), /Source Serif 4[\s\S]*IBM Plex Sans Condensed/)
 })
+
+test('no markup carries a style attribute, which the packages\' Content-Security-Policy would drop', () => {
+  const policy = JSON.parse(readFileSync(fileURLToPath(new URL('src-tauri/tauri.conf.json', root)), 'utf8')).app.security.csp as string
+  assert.match(policy, /style-src 'self'(;|$)/)
+  for (const name of list('src/').filter(file => file.endsWith('.ts'))) {
+    const source = readFileSync(fileURLToPath(new URL('src/' + name, root)), 'utf8')
+    assert.doesNotMatch(source, /style=["\\]|setAttribute\(\s*'style'/, name)
+  }
+  assert.doesNotMatch(readFileSync(fileURLToPath(new URL('index.html', root)), 'utf8'), /style=|<style/)
+})
